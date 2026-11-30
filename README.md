@@ -127,8 +127,6 @@ Some code in this repo is derived from Swift.org projects:
 
 Find a copy of the Swift.org open source project license [here](LICENSE-swift_org.md).
 
-This repo also contains the [BrowserRuntime](BrowserRuntime) JavaScript package which bundles source code from [JavaScriptKit](https://github.com/swiftwasm/JavaScriptKit) (see [license](./BrowserRuntime/LICENSE.md))
-
 ---
 
 *SwiftUI is a trademark of Apple Inc. This project is not affiliated with or connected to Apple in any way.*
