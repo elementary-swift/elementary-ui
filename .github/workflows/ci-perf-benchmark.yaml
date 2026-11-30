@@ -6,14 +6,12 @@ on:
     paths:
       - "Sources/**"
       - "Benchmarks/**"
-      - "BrowserRuntime/**"
       - "Package.swift"
   pull_request:
     branches: [main]
     paths:
       - "Sources/**"
       - "Benchmarks/**"
-      - "BrowserRuntime/**"
       - "Package.swift"
   workflow_dispatch:
 

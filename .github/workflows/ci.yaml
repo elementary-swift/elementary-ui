@@ -55,7 +55,7 @@ jobs:
 
       - run: swift build --swift-sdk ${{ env.SWIFT_SDK_ID }}
 
-  bundled-runtime:
+  bridgejs-codegen:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     container: "swift:6.4.2"
@@ -63,25 +63,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "20"
-
-      - name: Install pnpm
-        run: npm install -g pnpm
-
-      - name: Resolve Swift dependencies
-        run: swift package resolve
-
-      - name: Build runtime
-        run: ./Scripts/build-runtime.sh
+      - name: Generate BridgeJS code
+        run: ./Scripts/generate-bridgejs.sh
 
       - name: Check for uncommitted changes
         run: |
           if [ -n "$(git status --porcelain)" ]; then
-            echo "Error: Bundled runtime has uncommitted changes"
-            echo "Please run './Scripts/build-runtime.sh' and commit the changes"
+            echo "Error: Generated BridgeJS code is out of date"
+            echo "Please run './Scripts/generate-bridgejs.sh' and commit the changes"
             git status
             git diff
             exit 1
