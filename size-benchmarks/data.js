@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796062335756,
+  "lastUpdate": 1796075381626,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -15937,6 +15937,55 @@ window.BENCHMARK_DATA = {
           {
             "name": "KeyedRows",
             "value": 143.11,
+            "unit": "kB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "52261246+sliemeobn@users.noreply.github.com",
+            "name": "Simon Leeb",
+            "username": "sliemeobn"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "57b475fe3121017c85a4eda1dfdb40c7a5b2c6c2",
+          "message": "fix stale DOM when a removed parent's child updates in the same pass (#169)",
+          "timestamp": "2026-11-30T22:41:24+01:00",
+          "tree_id": "88b545e8fe56f812459f6f9c45df614f0f24ff49",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/57b475fe3121017c85a4eda1dfdb40c7a5b2c6c2"
+        },
+        "date": 1796075380524,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Animations",
+            "value": 171.84,
+            "unit": "kB"
+          },
+          {
+            "name": "Counter",
+            "value": 97.96,
+            "unit": "kB"
+          },
+          {
+            "name": "HelloWorld",
+            "value": 81.53,
+            "unit": "kB"
+          },
+          {
+            "name": "Inputs",
+            "value": 130.15,
+            "unit": "kB"
+          },
+          {
+            "name": "KeyedRows",
+            "value": 143.22,
             "unit": "kB"
           }
         ]
