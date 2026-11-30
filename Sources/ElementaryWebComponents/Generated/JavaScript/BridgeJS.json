@@ -17,6 +17,18 @@
             "name" : "connect",
             "parameters" : [
               {
+                "label" : "id",
+                "name" : "id",
+                "type" : {
+                  "integer" : {
+                    "_0" : {
+                      "isSigned" : true,
+                      "width" : "word"
+                    }
+                  }
+                }
+              },
+              {
                 "label" : "element",
                 "name" : "element",
                 "type" : {
@@ -42,11 +54,14 @@
             "name" : "disconnect",
             "parameters" : [
               {
-                "label" : "element",
-                "name" : "element",
+                "label" : "id",
+                "name" : "id",
                 "type" : {
-                  "jsObject" : {
-                    "_0" : "JSHTMLElement"
+                  "integer" : {
+                    "_0" : {
+                      "isSigned" : true,
+                      "width" : "word"
+                    }
                   }
                 }
               }
@@ -67,11 +82,14 @@
             "name" : "setAttribute",
             "parameters" : [
               {
-                "label" : "element",
-                "name" : "element",
+                "label" : "id",
+                "name" : "id",
                 "type" : {
-                  "jsObject" : {
-                    "_0" : "JSHTMLElement"
+                  "integer" : {
+                    "_0" : {
+                      "isSigned" : true,
+                      "width" : "word"
+                    }
                   }
                 }
               },

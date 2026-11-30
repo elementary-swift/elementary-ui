@@ -1,3 +1,5 @@
+let nextElementId = 0;
+
 export function defineCustomElement(name, implementation) {
   if (import.meta.hot) {
     const existing = customElements.get(name);
@@ -29,13 +31,15 @@ function makeCustomElement() {
 
           const instances = [...this.__instances];
           for (const element of instances) {
-            this.__elementaryImplementation.disconnect(element);
+            this.__elementaryImplementation.disconnect(element.__elementaryId);
           }
 
           this.setImplementation(implementation);
 
           for (const element of instances) {
-            if (element.isConnected) implementation.connect(element);
+            if (element.isConnected) {
+              implementation.connect(element.__elementaryId, element);
+            }
           }
         };
       }
@@ -52,16 +56,22 @@ function makeCustomElement() {
 
     constructor() {
       super();
+      this.__elementaryId = nextElementId++;
     }
 
     connectedCallback() {
       if (import.meta.hot) this.constructor.__instances.add(this);
-      this.constructor.__elementaryImplementation.connect(this);
+      this.constructor.__elementaryImplementation.connect(
+        this.__elementaryId,
+        this,
+      );
     }
 
     disconnectedCallback() {
       if (import.meta.hot) this.constructor.__instances.delete(this);
-      this.constructor.__elementaryImplementation.disconnect(this);
+      this.constructor.__elementaryImplementation.disconnect(
+        this.__elementaryId,
+      );
     }
 
     connectedMoveCallback() {}
@@ -69,7 +79,7 @@ function makeCustomElement() {
     attributeChangedCallback(name, oldValue, newValue) {
       if (oldValue !== newValue) {
         this.constructor.__elementaryImplementation.setAttribute(
-          this,
+          this.__elementaryId,
           name,
           newValue,
         );
