@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1795355925349,
+  "lastUpdate": 1796075482857,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -6417,6 +6417,90 @@ window.BENCHMARK_DATA = {
           {
             "name": "09_clear1k_x8",
             "value": 62.42,
+            "unit": "ms"
+          },
+          {
+            "name": "21_ready-memory",
+            "value": 1.04,
+            "unit": "MB"
+          },
+          {
+            "name": "22_run-memory",
+            "value": 2.07,
+            "unit": "MB"
+          },
+          {
+            "name": "25_run-clear-memory",
+            "value": 1.36,
+            "unit": "MB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "52261246+sliemeobn@users.noreply.github.com",
+            "name": "Simon Leeb",
+            "username": "sliemeobn"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "57b475fe3121017c85a4eda1dfdb40c7a5b2c6c2",
+          "message": "fix stale DOM when a removed parent's child updates in the same pass (#169)",
+          "timestamp": "2026-11-30T22:41:24+01:00",
+          "tree_id": "88b545e8fe56f812459f6f9c45df614f0f24ff49",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/57b475fe3121017c85a4eda1dfdb40c7a5b2c6c2"
+        },
+        "date": 1796075482006,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "01_run1k",
+            "value": 75.51,
+            "unit": "ms"
+          },
+          {
+            "name": "02_replace1k",
+            "value": 95.77,
+            "unit": "ms"
+          },
+          {
+            "name": "03_update10th1k_x16",
+            "value": 186.64,
+            "unit": "ms"
+          },
+          {
+            "name": "04_select1k",
+            "value": 10.54,
+            "unit": "ms"
+          },
+          {
+            "name": "05_swap1k",
+            "value": 49.55,
+            "unit": "ms"
+          },
+          {
+            "name": "06_remove-one-1k",
+            "value": 32.15,
+            "unit": "ms"
+          },
+          {
+            "name": "07_create10k",
+            "value": 909.7,
+            "unit": "ms"
+          },
+          {
+            "name": "08_create1k-after1k_x2",
+            "value": 97.53,
+            "unit": "ms"
+          },
+          {
+            "name": "09_clear1k_x8",
+            "value": 53.72,
             "unit": "ms"
           },
           {
