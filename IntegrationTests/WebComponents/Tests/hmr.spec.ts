@@ -24,11 +24,15 @@ test("reconstructs shadow-tree instances and stops tracking disconnected hosts",
   const events = await page.evaluate(() => {
     const define = (globalThis as any).defineCustomElement;
     const events: string[] = [];
+    const names = new Map<number, string>();
     const implementation = (version: string) => ({
       observedAttributes: ["count"],
-      connect(element: HTMLElement) { events.push(`${version}:connect:${element.id}`); },
-      disconnect(element: HTMLElement) { events.push(`${version}:disconnect:${element.id}`); },
-      setAttribute(element: HTMLElement) { events.push(`${version}:attribute:${element.id}`); },
+      connect(id: number, element: HTMLElement) {
+        names.set(id, element.id);
+        events.push(`${version}:connect:${element.id}`);
+      },
+      disconnect(id: number) { events.push(`${version}:disconnect:${names.get(id)}`); },
+      setAttribute(id: number) { events.push(`${version}:attribute:${names.get(id)}`); },
     });
     define("test-nested", implementation("old"));
     const parent = document.createElement("div");

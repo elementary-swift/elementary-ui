@@ -10,7 +10,7 @@ func defineCustomElement(
 @JS
 final class CustomElementBridge {
     let factory: (JSHTMLElement) throws(JSException) -> MountedCustomElement
-    var elements = UniqueDictionary<JSHTMLElement, MountedCustomElement>()
+    var elements = UniqueDictionary<Int, MountedCustomElement>()
 
     init(
         observedAttributes: [String],
@@ -24,36 +24,28 @@ final class CustomElementBridge {
     var observedAttributes: [String]
 
     @JS
-    func connect(element: JSHTMLElement) throws(JSException) {
-        let existing = elements.insertValue(try factory(element), forKey: element)
+    func connect(id: Int, element: JSHTMLElement) throws(JSException) {
+        let existing = elements.insertValue(try factory(element), forKey: id)
         existing?.unmount()
     }
 
     @JS
-    func disconnect(element: JSHTMLElement) {
-        guard let mounted = elements.removeValue(forKey: element) else { return }
+    func disconnect(id: Int) {
+        guard let mounted = elements.removeValue(forKey: id) else { return }
         mounted.unmount()
     }
 
     @JS
-    func setAttribute(element: JSHTMLElement, name: String, value: String?) {
-        elements.withValue(forKey: element) { $0.setAttribute(name: name, value: value) }
+    func setAttribute(id: Int, name: String, value: String?) {
+        elements.withValue(forKey: id) { $0.setAttribute(name: name, value: value) }
     }
 }
 
 @JSClass(jsName: "HTMLElement")
-struct JSHTMLElement: Hashable {
+struct JSHTMLElement {
     @JSGetter var shadowRoot: JSShadowRoot?
     @JSFunction func getAttribute(_ name: String) throws(JSException) -> String?
     @JSFunction func attachShadow(_ options: JSShadowRootInit) throws(JSException) -> JSShadowRoot
-
-    static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.jsObject == rhs.jsObject
-    }
-
-    func hash(into hasher: inout Hasher) {
-        hasher.combine(jsObject)
-    }
 }
 
 @JSClass(jsName: "ShadowRoot")

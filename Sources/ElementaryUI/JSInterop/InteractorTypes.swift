@@ -13,12 +13,14 @@ extension DOM {
             self.ref = ref
         }
 
+        // Identity of the Swift-side reference, not the JS object: the same DOM node
+        // fetched twice from JS yields distinct JSObject instances.
         public func hash(into hasher: inout Hasher) {
-            ref.hash(into: &hasher)
+            hasher.combine(ObjectIdentifier(ref))
         }
 
         public static func == (lhs: Node, rhs: Node) -> Bool {
-            lhs.ref == rhs.ref
+            lhs.ref === rhs.ref
         }
     }
 

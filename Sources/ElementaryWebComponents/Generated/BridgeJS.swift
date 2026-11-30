@@ -56,12 +56,13 @@ fileprivate func _bjs_struct_lift_JSShadowRootInit_extern() -> Int32 {
 
 @_expose(wasm, "bjs_CustomElementBridge_connect")
 @_cdecl("bjs_CustomElementBridge_connect")
-public func _bjs_CustomElementBridge_connect(_ _self: UnsafeMutableRawPointer, _ element: Int32) -> Void {
+public func _bjs_CustomElementBridge_connect(_ _self: UnsafeMutableRawPointer, _ id: Int32, _ element: Int32) -> Void {
     #if arch(wasm32)
     let element = JSHTMLElement.bridgeJSLiftParameter(element)
+    let id = Int.bridgeJSLiftParameter(id)
     let _self = CustomElementBridge.bridgeJSLiftParameter(_self)
     do {
-        try _self.connect(element: element)
+        try _self.connect(id: id, element: element)
     } catch let error {
         if let error = error.thrownValue.object {
             withExtendedLifetime(error) {
@@ -82,11 +83,11 @@ public func _bjs_CustomElementBridge_connect(_ _self: UnsafeMutableRawPointer, _
 
 @_expose(wasm, "bjs_CustomElementBridge_disconnect")
 @_cdecl("bjs_CustomElementBridge_disconnect")
-public func _bjs_CustomElementBridge_disconnect(_ _self: UnsafeMutableRawPointer, _ element: Int32) -> Void {
+public func _bjs_CustomElementBridge_disconnect(_ _self: UnsafeMutableRawPointer, _ id: Int32) -> Void {
     #if arch(wasm32)
-    let element = JSHTMLElement.bridgeJSLiftParameter(element)
+    let id = Int.bridgeJSLiftParameter(id)
     let _self = CustomElementBridge.bridgeJSLiftParameter(_self)
-    _self.disconnect(element: element)
+    _self.disconnect(id: id)
     #else
     fatalError("Only available on WebAssembly")
     #endif
@@ -94,13 +95,13 @@ public func _bjs_CustomElementBridge_disconnect(_ _self: UnsafeMutableRawPointer
 
 @_expose(wasm, "bjs_CustomElementBridge_setAttribute")
 @_cdecl("bjs_CustomElementBridge_setAttribute")
-public func _bjs_CustomElementBridge_setAttribute(_ _self: UnsafeMutableRawPointer, _ element: Int32, _ nameBytes: Int32, _ nameLength: Int32, _ valueIsSome: Int32, _ valueBytes: Int32, _ valueLength: Int32) -> Void {
+public func _bjs_CustomElementBridge_setAttribute(_ _self: UnsafeMutableRawPointer, _ id: Int32, _ nameBytes: Int32, _ nameLength: Int32, _ valueIsSome: Int32, _ valueBytes: Int32, _ valueLength: Int32) -> Void {
     #if arch(wasm32)
     let value = Optional<String>.bridgeJSLiftParameter(valueIsSome, valueBytes, valueLength)
     let name = String.bridgeJSLiftParameter(nameBytes, nameLength)
-    let element = JSHTMLElement.bridgeJSLiftParameter(element)
+    let id = Int.bridgeJSLiftParameter(id)
     let _self = CustomElementBridge.bridgeJSLiftParameter(_self)
-    _self.setAttribute(element: element, name: name, value: value)
+    _self.setAttribute(id: id, name: name, value: value)
     #else
     fatalError("Only available on WebAssembly")
     #endif
