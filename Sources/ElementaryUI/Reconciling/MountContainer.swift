@@ -83,6 +83,14 @@ final class MountContainer: Unmountable {
             removed.collectRemoved(into: &ops, context: &context)
         }
 
+        if op == .removed {
+            // The container leaves the DOM with its parent: so does content still
+            // running an exit transition. The slots unmount with the parent.
+            for index in leavingSlots.indices {
+                leavingSlots[index].layoutNodes.collect(into: &ops, context: &context, op: .removed)
+            }
+        }
+
         for index in activeSlots.indices {
             activeSlots[index].collectActive(
                 into: &ops,
@@ -308,12 +316,17 @@ extension MountContainer {
             parentOp: LayoutPass.Entry.LayoutOp
         ) {
             let childOp: LayoutPass.Entry.LayoutOp
-            switch placement {
-            case .unchanged:
+            switch (placement, parentOp) {
+            case (.added, .removed):
+                // Mounted after its parent was dropped (a queued update of the
+                // dropped content ran in the same pass): never entered the DOM.
+                placement = .unchanged
+                return
+            case (_, .removed), (.unchanged, _):
                 childOp = parentOp
-            case .added:
+            case (.added, _):
                 childOp = .added
-            case .moved:
+            case (.moved, _):
                 childOp = .moved
             }
             layoutNodes.collect(into: &ops, context: &context, op: childOp)
