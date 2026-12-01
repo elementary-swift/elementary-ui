@@ -40,14 +40,7 @@ extension PlaceholderContentView {
         into renderer: inout Renderer,
         with context: consuming _RenderingContext
     ) {
-        let content = html.content
-        withoutActuallyEscaping(
-            { (token: _HTMLRenderToken) in renderer.appendToken(token) },
-            do: { emit in
-                var erased = _ClosureHTMLRenderer(emit: emit)
-                content._renderValue(into: &erased, with: copy context)
-            }
-        )
+        html.content._renderValue(into: &renderer, with: context)
     }
 
     #if !hasFeature(Embedded)
