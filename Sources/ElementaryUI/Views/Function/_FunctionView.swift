@@ -77,7 +77,6 @@ public extension __FunctionView {
     }
 }
 
-#if !hasFeature(Embedded)
 // server rendering evaluates the body once: state renders its initial value and reads are not tracked
 public extension __FunctionView {
     static func _render<Renderer: _HTMLRendering>(
@@ -88,6 +87,7 @@ public extension __FunctionView {
         Body._render(_serverBody(html), into: &renderer, with: context)
     }
 
+    #if !hasFeature(Embedded)
     static func _render<Renderer: _AsyncHTMLRendering>(
         _ html: consuming Self,
         into renderer: inout Renderer,
@@ -95,8 +95,8 @@ public extension __FunctionView {
     ) async throws {
         try await Body._render(_serverBody(html), into: &renderer, with: context)
     }
+    #endif
 }
-#endif
 
 private extension __FunctionView {
     static func _serverBody(_ view: consuming Self) -> Body {

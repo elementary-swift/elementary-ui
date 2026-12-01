@@ -47,7 +47,6 @@ extension _KeyedView: View where Value: View {}
 extension _KeyedView: SVGContent where Value: SVGView {}
 extension _KeyedView: SVGView where Value: SVGView {}
 
-#if !hasFeature(Embedded)
 extension _KeyedView: _Renderable {
     public static func _render<Renderer: _HTMLRendering>(
         _ html: consuming Self,
@@ -57,6 +56,7 @@ extension _KeyedView: _Renderable {
         Value._render(html.value, into: &renderer, with: context)
     }
 
+    #if !hasFeature(Embedded)
     public static func _render<Renderer: _AsyncHTMLRendering>(
         _ html: consuming Self,
         into renderer: inout Renderer,
@@ -64,8 +64,8 @@ extension _KeyedView: _Renderable {
     ) async throws {
         try await Value._render(html.value, into: &renderer, with: context)
     }
+    #endif
 }
-#endif
 
 public extension View {
     /// Binds the identity of this view to the given value.

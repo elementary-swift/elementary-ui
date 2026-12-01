@@ -34,16 +34,23 @@ public struct _PlaceholderNode: ~Copyable {
     }
 }
 
-#if !hasFeature(Embedded)
 extension PlaceholderContentView {
     public static func _render<Renderer: _HTMLRendering>(
         _ html: consuming Self,
         into renderer: inout Renderer,
         with context: consuming _RenderingContext
     ) {
-        html.content._renderValue(into: &renderer, with: context)
+        let content = html.content
+        withoutActuallyEscaping(
+            { (token: _HTMLRenderToken) in renderer.appendToken(token) },
+            do: { emit in
+                var erased = _ClosureHTMLRenderer(emit: emit)
+                content._renderValue(into: &erased, with: copy context)
+            }
+        )
     }
 
+    #if !hasFeature(Embedded)
     public static func _render<Renderer: _AsyncHTMLRendering>(
         _ html: consuming Self,
         into renderer: inout Renderer,
@@ -51,5 +58,5 @@ extension PlaceholderContentView {
     ) async throws {
         try await html.content._renderValue(into: &renderer, with: context)
     }
+    #endif
 }
-#endif
