@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796076680603,
+  "lastUpdate": 1796173400705,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -16035,6 +16035,53 @@ window.BENCHMARK_DATA = {
           {
             "name": "KeyedRows",
             "value": 143.23,
+            "unit": "kB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Simon Leeb",
+            "username": "sliemeobn",
+            "email": "52261246+sliemeobn@users.noreply.github.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "bfa86c1838c3518d94c18d7a83a25c574130ecb5",
+          "message": "update JavaScriptKit to 0.64.0 (#170)",
+          "timestamp": "2026-11-30T22:02:36Z",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/bfa86c1838c3518d94c18d7a83a25c574130ecb5"
+        },
+        "date": 1796173399687,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Animations",
+            "value": 171.75,
+            "unit": "kB"
+          },
+          {
+            "name": "Counter",
+            "value": 97.91,
+            "unit": "kB"
+          },
+          {
+            "name": "HelloWorld",
+            "value": 81.43,
+            "unit": "kB"
+          },
+          {
+            "name": "Inputs",
+            "value": 130.13,
+            "unit": "kB"
+          },
+          {
+            "name": "KeyedRows",
+            "value": 143.22,
             "unit": "kB"
           }
         ]
