@@ -164,7 +164,6 @@ public struct _EnvironmentView<V, Wrapped: View>: View {
     }
 }
 
-#if !hasFeature(Embedded)
 extension _EnvironmentView {
     public static func _render<Renderer: _HTMLRendering>(
         _ html: consuming Self,
@@ -177,6 +176,7 @@ extension _EnvironmentView {
         }
     }
 
+    #if !hasFeature(Embedded)
     public static func _render<Renderer: _AsyncHTMLRendering>(
         _ html: consuming Self,
         into renderer: inout Renderer,
@@ -187,5 +187,5 @@ extension _EnvironmentView {
             try await Wrapped._render(view.wrapped, into: &renderer, with: copy context)
         }
     }
+    #endif
 }
-#endif

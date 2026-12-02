@@ -4,7 +4,6 @@ protocol _ServerTransparentContent: MarkupContent {
     var _serverContent: _ServerContent { get }
 }
 
-#if !hasFeature(Embedded)
 extension _ServerTransparentContent {
     static func _render<Renderer: _HTMLRendering>(
         _ html: consuming Self,
@@ -14,6 +13,7 @@ extension _ServerTransparentContent {
         _ServerContent._render(html._serverContent, into: &renderer, with: context)
     }
 
+    #if !hasFeature(Embedded)
     static func _render<Renderer: _AsyncHTMLRendering>(
         _ html: consuming Self,
         into renderer: inout Renderer,
@@ -21,5 +21,5 @@ extension _ServerTransparentContent {
     ) async throws {
         try await _ServerContent._render(html._serverContent, into: &renderer, with: context)
     }
+    #endif
 }
-#endif

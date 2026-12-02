@@ -100,7 +100,6 @@ extension ForEach: _Mountable where Content: MarkupContent & _Mountable {
     }
 }
 
-#if !hasFeature(Embedded)
 extension ForEach: _Renderable where Content: _Renderable {
     public static func _render<Renderer: _HTMLRendering>(
         _ html: consuming Self,
@@ -112,6 +111,7 @@ extension ForEach: _Renderable where Content: _Renderable {
         }
     }
 
+    #if !hasFeature(Embedded)
     public static func _render<Renderer: _AsyncHTMLRendering>(
         _ html: consuming Self,
         into renderer: inout Renderer,
@@ -121,5 +121,5 @@ extension ForEach: _Renderable where Content: _Renderable {
             try await Content._render(html.content(element), into: &renderer, with: copy context)
         }
     }
+    #endif
 }
-#endif

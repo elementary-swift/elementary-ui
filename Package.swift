@@ -122,6 +122,11 @@ let package = Package(
                 .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
             ]
         ),
+        .target(
+            name: "EmbeddedRendering",
+            dependencies: ["ElementaryUI"],
+            path: "Tests/EmbeddedRendering"
+        ),
         .testTarget(
             name: "ElementaryUITests",
             dependencies: ["ElementaryUI"]
