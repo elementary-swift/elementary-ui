@@ -1,0 +1,29 @@
+// swift-tools-version: 6.4
+import PackageDescription
+
+let traceLogs = Context.environment["TRACE_LOGS"].flatMap { Bool($0) } ?? false
+
+let package = Package(
+    name: "RouterExample",
+    platforms: [.macOS(.v26)],
+    dependencies: [
+        .package(name: "elementary-ui", path: "../../", traits: traceLogs ? ["TraceLogs"] : []),
+        .package(url: "https://github.com/swiftwasm/JavaScriptKit", from: "0.64.0"),
+    ],
+    targets: [
+        .executableTarget(
+            name: "App",
+            dependencies: [
+                .product(name: "ElementaryUI", package: "elementary-ui"),
+                .product(name: "ElementaryRouter", package: "elementary-ui"),
+            ],
+            linkerSettings: [
+                .unsafeFlags(
+                    ["-Xlinker", "-z", "-Xlinker", "stack-size=8388608"],
+                    .when(configuration: .debug)
+                )
+            ]
+        )
+    ],
+    swiftLanguageModes: [.v5]
+)

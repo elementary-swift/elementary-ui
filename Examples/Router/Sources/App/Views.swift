@@ -1,0 +1,137 @@
+import ElementaryRouter
+import ElementaryUI
+
+@View
+struct AppView {
+    var body: some View {
+        header {
+            nav {
+                Link(to: AppRoute.home) { "Home" }
+                Link(to: AppRoute.user(id: 1)) { "User 1" }
+                Link(to: AppRoute.search, query: SearchQuery(q: "swift")) { "Search" }
+                Link(to: AppRoute.settings(.index)) { "Settings" }.activeMatch(.prefix)
+                Link(to: AppRoute.docs) { "Docs" }.activeMatch(.prefix)
+                a(.href("/users/2")) { "Plain <a> to user 2" }
+            }
+        }
+        main {
+            RouteReader(AppRoute.self) { route in
+                switch route {
+                case .home:
+                    Page {
+                        h1 { "Home" }
+                        p { "Pick a page above." }
+                        div(.class("tall")) {}
+                        a(.href("#bottom")) { "jump" }
+                        p(.id("bottom")) { "bottom" }
+                    }
+                case .user(let id):
+                    Page { UserPage(id: id) }
+                case .search:
+                    Page { SearchPage() }
+                case .settings(let sub):
+                    Page {
+                        SettingsLayout {
+                            switch sub {
+                            case .index: p { "Settings overview" }
+                            case .profile: ProfileForm()
+                            }
+                        }
+                    }
+                case .docs:
+                    Page { DocsSection() }
+                }
+            } notFound: {
+                Page { h1 { "Not found" } }
+            }
+        }
+    }
+}
+
+/// Fades pages in and out on every navigation: links, code, and back/forward.
+@View
+struct Page<Content: View> {
+    @ContentBuilder let content: Content
+
+    var body: some View {
+        div(.class("page")) { content }
+            .transition(.fade, animation: .smooth)
+    }
+}
+
+@View
+struct UserPage {
+    @Environment(#Key(\.router)) var router
+    let id: Int
+
+    var body: some View {
+        h1 { "User \(id)" }
+        button { "Next user" }
+            .onClick { router.push(AppRoute.user(id: id + 1)) }
+        button { "Back" }
+            .onClick { router.back() }
+    }
+}
+
+@View
+struct SearchPage {
+    @Environment(#Key(\.router)) var router
+
+    var body: some View {
+        h1 { "Search" }
+        QueryReader(SearchQuery.self) { query in
+            p { "Results for \"\(query.q)\", page \(query.page)" }
+            Link(query: query.updating { $0.page += 1 }) { "Next page" }
+        }
+        button { "Back to page 1" }
+            .onClick { router.updateQuery(SearchQuery.self) { $0.page = 1 } }
+    }
+}
+
+@View
+struct SettingsLayout<Content: View> {
+    @ContentBuilder let content: Content
+
+    var body: some View {
+        div(.class("settings")) {
+            nav {
+                Link(relative: SettingsRoute.index) { "Overview" }
+                Link(relative: SettingsRoute.profile) { "Profile" }
+            }
+            section { content }
+        }
+    }
+}
+
+@View
+struct ProfileForm {
+    @State var name = ""
+
+    var body: some View {
+        h2 { "Profile" }
+        input(.type(.text), .placeholder("Type to make the form dirty"))
+            .bindValue($name)
+        p { name.isEmpty ? "No unsaved changes" : "Unsaved changes: leaving is blocked" }
+            .navigationGuard { attempt in
+                if !name.isEmpty && attempt.changesPath { attempt.cancel() }
+            }
+    }
+}
+
+@View
+struct DocsSection {
+    var body: some View {
+        RouteReader(DocsRoute.self) { route in
+            switch route {
+            case .index:
+                h1 { "Docs" }
+                Link(relative: DocsRoute.page(page: "intro")) { "Intro" }
+            case .page(let page):
+                h1 { "Docs: \(page)" }
+                Link(relative: DocsRoute.index) { "All docs" }
+            }
+        } notFound: {
+            h1 { "Docs page not found" }
+        }
+    }
+}

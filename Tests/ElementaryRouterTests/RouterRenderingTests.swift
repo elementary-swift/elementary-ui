@@ -1,0 +1,275 @@
+import ElementaryRouter
+import ElementaryUI
+import Testing
+
+@Routes
+enum DocsRoute: Equatable {
+    @Path("/") case index
+    @Path("/:page") case page(page: String)
+}
+
+@View
+struct TestApp {
+    var body: some View {
+        nav {
+            Link(to: AppRoute.home) { "Home" }
+            Link(to: AppRoute.settings(.index)) { "Settings" }.activeMatch(.prefix)
+        }
+        RouteReader(AppRoute.self) { route in
+            switch route {
+            case .home: p { "home" }
+            case .user(let id): p { "user \(id)" }
+            case .userPosts(let id, let kind): p { "posts \(id) \(kind.rawValue)" }
+            case .search: SearchPage()
+            case .settings(let sub):
+                section {
+                    Link(relative: SettingsRoute.profile) { "Profile" }
+                    Link(relative: "teams/core") { "Core" }
+                    switch sub {
+                    case .index: p { "settings index" }
+                    case .profile: p { "profile" }
+                    case .team(let team): TeamPage(team: team)
+                    }
+                }
+            case .docs: DocsSection()
+            case .file(let path): p { "file \(path)" }
+            case .tag(let name):
+                if name == "old" {
+                    Redirect(to: AppRoute.tag(name: "new"))
+                } else {
+                    p { "tag \(name)" }
+                }
+            }
+        } notFound: {
+            p { "not found" }
+        }
+    }
+}
+
+@View
+struct TeamPage {
+    @Environment(#Key(\.router)) var router
+    let team: String
+
+    var body: some View {
+        p { "team \(team)" }
+        if case .settings(.team)? = router.route(AppRoute.self) {
+            span { "matched app" }
+        }
+        if case .team(let name)? = router.route(SettingsRoute.self) {
+            span { "matched settings \(name)" }
+        }
+        Link(relative: SettingsRoute.index) { "Back" }
+    }
+}
+
+@View
+struct DocsSection {
+    var body: some View {
+        RouteReader(DocsRoute.self) { route in
+            switch route {
+            case .index: p { "docs index" }
+            case .page(let page):
+                p { "docs \(page)" }
+                Link(relative: DocsRoute.index) { "Docs home" }
+            }
+        } notFound: {
+            p { "docs not found" }
+        }
+    }
+}
+
+@View
+struct SearchPage {
+    @Environment(#Key(\.router)) var router
+
+    var body: some View {
+        let query = router.query(SearchQuery.self)
+        p { "search \(query.q ?? "-") page \(query.page)" }
+        Link(to: AppRoute.search, query: SearchQuery(q: query.q, page: query.page + 1)) { "Next" }
+    }
+}
+
+private func render(_ url: String) -> String {
+    TestApp().environment(#Key(\.router), Router.static(url: url)).render()
+}
+
+private let homeNav = #"<nav><a href="/" aria-current="page">Home</a><a href="/settings">Settings</a></nav>"#
+private let plainNav = #"<nav><a href="/">Home</a><a href="/settings">Settings</a></nav>"#
+private let settingsNav = #"<nav><a href="/">Home</a><a href="/settings" aria-current="true">Settings</a></nav>"#
+
+@Suite
+struct RouterRenderingTests {
+    @Test
+    func rendersHome() {
+        #expect(render("/") == homeNav + "<p>home</p>")
+    }
+
+    @Test
+    func rendersCaptures() {
+        #expect(render("/users/7") == plainNav + "<p>user 7</p>")
+        #expect(render("/users/7/posts/drafts") == plainNav + "<p>posts 7 drafts</p>")
+        #expect(render("/files/a/b") == plainNav + "<p>file a/b</p>")
+    }
+
+    @Test
+    func rendersNotFound() {
+        #expect(render("/nope") == plainNav + "<p>not found</p>")
+    }
+
+    @Test
+    func resolvesRelativeLinksAgainstNestedMount() {
+        #expect(
+            render("/settings")
+                == settingsNav
+                + #"<section><a href="/settings/profile">Profile</a><a href="/settings/teams/core">Core</a><p>settings index</p></section>"#
+        )
+    }
+
+    @Test
+    func matchesAtEveryDepth() {
+        #expect(
+            render("/settings/teams/core")
+                == settingsNav
+                + #"<section><a href="/settings/profile">Profile</a><a href="/settings/teams/core" aria-current="page">Core</a>"#
+                + #"<p>team core</p><span>matched app</span><span>matched settings core</span><a href="/settings">Back</a></section>"#
+        )
+    }
+
+    @Test
+    func nestedRouteReaderConsumesOpaqueTail() {
+        #expect(render("/docs") == plainNav + "<p>docs index</p>")
+        #expect(render("/docs/intro") == plainNav + #"<p>docs intro</p><a href="/docs">Docs home</a>"#)
+        #expect(render("/docs/a/b") == plainNav + "<p>docs not found</p>")
+    }
+
+    @Test
+    func readsTypedQuery() {
+        #expect(
+            render("/search?q=swift&page=2") == plainNav
+                + #"<p>search swift page 2</p><a href="/search?q=swift&amp;page=3" aria-current="page">Next</a>"#
+        )  // active state ignores the query
+        #expect(render("/search") == plainNav + #"<p>search - page 1</p><a href="/search?page=2" aria-current="page">Next</a>"#)
+    }
+
+    @Test
+    func rendersQueryReaderAndQueryLinks() {
+        func render(_ url: String) -> String {
+            QueryReader(TabQuery.self) { query in
+                Link(query: TabQuery(tab: .overview)) { "Overview" }
+                Link(query: TabQuery(tab: .images)) { "Images" }
+                QueryReader(SearchQuery.self) { search in
+                    Link(query: search.updating { $0.page += 1 }) { "Next" }
+                }
+                switch query.tab {
+                case .overview: p { "overview" }
+                case .images: p { "images" }
+                }
+            }
+            .environment(#Key(\.router), Router.static(url: url))
+            .render()
+        }
+
+        #expect(
+            render("/search?q=x&tab=images")
+                == #"<a href="/search?q=x">Overview</a><a href="/search?tab=images&amp;q=x" aria-current="page">Images</a>"#
+                + #"<a href="/search?q=x&amp;page=2&amp;tab=images">Next</a><p>images</p>"#
+        )
+        #expect(
+            render("/search?tab=nope")
+                == #"<a href="/search" aria-current="page">Overview</a><a href="/search?tab=images">Images</a>"#
+                + #"<a href="/search?page=2&amp;tab=nope">Next</a><p>overview</p>"#
+        )
+    }
+
+    @Test
+    func recordsRedirectDuringServerRender() {
+        let router = Router.static(url: "/tags/old")
+        _ = TestApp().environment(#Key(\.router), router).render()
+        #expect(router.redirectTarget?.url == "/tags/new")
+        #expect(Router.static(url: "/tags/x").redirectTarget == nil)
+    }
+
+    @Test
+    func rendersStringPatterns() {
+        func render(_ url: String) -> String {
+            PathReader { path in
+                if path.matches("/") {
+                    p { "home" }
+                } else if let m = path.match("/users/:id"), let id = m["id", as: Int.self] {
+                    p { "user \(id)" }
+                } else if path.match("/docs/*") != nil {
+                    DocsSection()
+                } else {
+                    p { "not found \(path.string)" }
+                }
+            }
+            .environment(#Key(\.router), Router.static(url: url))
+            .render()
+        }
+
+        #expect(render("/") == "<p>home</p>")
+        #expect(render("/users/3") == "<p>user 3</p>")
+        #expect(render("/users/x") == "<p>not found /users/x</p>")
+        #expect(render("/docs/intro") == #"<p>docs intro</p><a href="/docs">Docs home</a>"#)
+    }
+}
+
+@Suite
+struct RouterNavigationTests {
+    @Test
+    func pushesAndTraversesMemoryHistory() {
+        let router = Router.memory(url: "/")
+        router.push(AppRoute.user(id: 1))
+        router.push("/search?q=a")
+        #expect(router.location.url == "/search?q=a")
+        #expect(router.route(AppRoute.self) == .search)
+
+        router.back()
+        #expect(router.route(AppRoute.self) == .user(id: 1))
+        router.back()
+        #expect(router.location.path == "/")
+        router.back()
+        #expect(router.location.path == "/")
+        router.forward()
+        #expect(router.location.path == "/users/1")
+
+        router.replace(AppRoute.settings(.profile))
+        router.back()
+        #expect(router.location.path == "/")
+        router.forward()
+        #expect(router.location.path == "/settings/profile")
+        router.forward()
+        #expect(router.location.url == "/search?q=a")
+    }
+
+    @Test
+    func updatesQueryKeepingPathAndUnknownKeys() {
+        let router = Router.memory(url: "/search?utm=x&q=a")
+        router.updateQuery(SearchQuery.self) { $0.page += 1 }
+        #expect(router.location.url == "/search?q=a&page=2&utm=x")
+        router.setQuery(SearchQuery(q: "b"), mode: .push)
+        #expect(router.location.url == "/search?q=b&utm=x")
+        router.back()
+        #expect(router.location.url == "/search?q=a&page=2&utm=x")
+    }
+
+    @Test
+    func checksActiveRoutes() {
+        let router = Router.memory(url: "/settings/profile/")
+        #expect(router.isActive(AppRoute.settings(.profile)))
+        #expect(!router.isActive(AppRoute.settings(.index)))
+        #expect(router.isActive(AppRoute.settings(.index), match: .prefix))
+        #expect(router.isActive(AppRoute.home, match: .prefix))
+        #expect(!router.isActive("/settings/pro", match: .prefix))
+        #expect(router.isActive("/settings", match: .prefix))
+    }
+
+    @Test
+    func resolvesRelativeStringWithoutMountFromRoot() {
+        let router = Router.memory(url: "/")
+        #expect(router.href(relative: "a/b?x=1") == "/a/b?x=1")
+        #expect(router.href(AppRoute.settings(.profile)) == "/settings/profile")
+        #expect(router.href(AppRoute.search, query: SearchQuery(q: "x y")) == "/search?q=x%20y")
+    }
+}

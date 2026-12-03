@@ -1,0 +1,267 @@
+/// The raw query of a location (without the leading `?`).
+///
+/// Lookups scan the bytes in place; values are decoded only when read.
+/// Keys are compared byte-wise and are not percent-decoded.
+public struct QueryItems: Equatable {
+    @usableFromInline
+    let bytes: [UInt8]
+
+    @inlinable
+    init(bytes: [UInt8]) {
+        self.bytes = bytes
+    }
+
+    /// Creates query items from a query string, with or without the leading `?`.
+    public init(_ query: String) {
+        var bytes = Array(query.utf8)
+        if bytes.first == ._question { bytes.removeFirst() }
+        self.bytes = bytes
+    }
+
+    /// An empty query.
+    public static var empty: QueryItems { QueryItems(bytes: []) }
+
+    /// Whether the query has no items.
+    @inlinable
+    public var isEmpty: Bool { bytes.isEmpty }
+
+    /// The query as a string, without the leading `?`.
+    public var string: String { String(decoding: bytes, as: UTF8.self) }
+
+    /// The first decoded value for `key`, or `nil` if the key is missing.
+    ///
+    /// A key without `=` (e.g. `?debug`) has the value `""`.
+    public subscript(key: String) -> String? {
+        var key = key
+        return key.withUTF8 { key in
+            var items = _QueryItemIterator(bytes.span)
+            while let item = items.next() {
+                if item.key._equals(key.span) { return item.value.string }
+            }
+            return nil
+        }
+    }
+
+    /// All decoded values for `key`, in order.
+    public func values(for key: String) -> [String] {
+        var key = key
+        return key.withUTF8 { key in
+            var result: [String] = []
+            var items = _QueryItemIterator(bytes.span)
+            while let item = items.next() {
+                if item.key._equals(key.span) { result.append(item.value.string) }
+            }
+            return result
+        }
+    }
+
+    // MARK: used by generated code
+
+    /// Assigns the first value for `key` if it is present and parses.
+    @inlinable
+    public func _assign<T: RouteParameter>(_ key: StaticString, to value: inout T) {
+        var items = _QueryItemIterator(bytes.span)
+        while let item = items.next() {
+            if item.key._equals(key) {
+                if let parsed = T(routeComponent: item.value) { value = parsed }
+                return
+            }
+        }
+    }
+
+    /// Assigns the first value for `key` if it is present and parses.
+    @inlinable
+    public func _assign<T: RouteParameter>(_ key: StaticString, to value: inout T?) {
+        var items = _QueryItemIterator(bytes.span)
+        while let item = items.next() {
+            if item.key._equals(key) {
+                if let parsed = T(routeComponent: item.value) { value = parsed }
+                return
+            }
+        }
+    }
+
+    /// Assigns all values for `key` that parse, if the key is present.
+    @inlinable
+    public func _assign<T: RouteParameter>(_ key: StaticString, to value: inout [T]) {
+        var values: [T] = []
+        var found = false
+        var items = _QueryItemIterator(bytes.span)
+        while let item = items.next() {
+            guard item.key._equals(key) else { continue }
+            found = true
+            if let parsed = T(routeComponent: item.value) { values.append(parsed) }
+        }
+        if found { value = values }
+    }
+}
+
+/// One `key=value` item of a query, borrowed from the query bytes.
+@usableFromInline
+struct _QueryItem: ~Escapable {
+    @usableFromInline
+    let key: Span<UInt8>
+    @usableFromInline
+    let value: RouteComponent
+
+    @inlinable
+    @_lifetime(copy key, copy value)
+    init(key: Span<UInt8>, value: RouteComponent) {
+        self.key = key
+        self.value = value
+    }
+}
+
+@usableFromInline
+struct _QueryItemIterator: ~Escapable {
+    @usableFromInline
+    let bytes: Span<UInt8>
+    @usableFromInline
+    var position = 0
+
+    @inlinable
+    @_lifetime(copy bytes)
+    init(_ bytes: Span<UInt8>) {
+        self.bytes = bytes
+    }
+
+    /// The next item with a non-empty key.
+    @inlinable
+    @_lifetime(copy self)
+    mutating func next() -> _QueryItem? {
+        while position < bytes.count {
+            let keyStart = position
+            let keyEnd = bytes._firstIndex(from: keyStart) { $0 == ._ampersand || $0 == ._equals }
+            var valueStart = keyEnd
+            var valueEnd = keyEnd
+            if keyEnd < bytes.count, bytes[unchecked: keyEnd] == ._equals {
+                valueStart = keyEnd + 1
+                valueEnd = bytes._firstIndex(from: valueStart) { $0 == ._ampersand }
+            }
+            position = valueEnd + 1
+            if keyEnd > keyStart {
+                return _QueryItem(
+                    key: bytes.extracting(keyStart..<keyEnd),
+                    value: RouteComponent(bytes.extracting(valueStart..<valueEnd), isQueryValue: true)
+                )
+            }
+        }
+        return nil
+    }
+}
+
+/// Writes query items. Used by code generated by the ``QueryParams()`` macro.
+public struct QueryPrinter {
+    @usableFromInline
+    var printer = RoutePrinter(mode: .queryValue)
+
+    @inlinable
+    init() {}
+
+    @inlinable
+    var bytes: [UInt8] { printer.bytes }
+
+    @inlinable
+    mutating func appendItem<T: RouteParameter>(_ key: StaticString, _ value: T) {
+        if !printer.bytes.isEmpty { printer.bytes.append(._ampersand) }
+        printer.bytes._append(key)
+        printer.bytes.append(._equals)
+        value.printRouteComponent(into: &printer)
+    }
+
+    mutating func appendRawItem(_ item: _QueryItem) {
+        if !printer.bytes.isEmpty { printer.bytes.append(._ampersand) }
+        printer.bytes._append(item.key)
+        printer.bytes.append(._equals)
+        printer.bytes._append(item.value.rawBytes)
+    }
+
+    /// Prints an item.
+    @inlinable
+    public mutating func _item<T: RouteParameter>(_ key: StaticString, _ value: T, default _: T) {
+        appendItem(key, value)
+    }
+
+    /// Prints an item unless it equals its default.
+    @inlinable
+    public mutating func _item<T: RouteParameter & Equatable>(_ key: StaticString, _ value: T, default defaultValue: T) {
+        if value != defaultValue { appendItem(key, value) }
+    }
+
+    /// Prints an item unless it is `nil`.
+    @inlinable
+    public mutating func _item<T: RouteParameter>(_ key: StaticString, _ value: T?, default _: T?) {
+        if let value { appendItem(key, value) }
+    }
+
+    /// Prints an item unless it is `nil` or equals its default.
+    @inlinable
+    public mutating func _item<T: RouteParameter & Equatable>(_ key: StaticString, _ value: T?, default defaultValue: T?) {
+        if let value, value != defaultValue { appendItem(key, value) }
+    }
+
+    /// Prints one item per element.
+    @inlinable
+    public mutating func _item<T: RouteParameter>(_ key: StaticString, _ values: [T], default _: [T]) {
+        for value in values { appendItem(key, value) }
+    }
+}
+
+/// A typed view of query parameters, usually declared with the ``QueryParams()`` macro.
+///
+/// ```swift
+/// @QueryParams
+/// struct SearchQuery {
+///     var q: String? = nil
+///     var page: Int = 1
+/// }
+/// ```
+public protocol QueryParams {
+    /// Creates the parameters with all default values.
+    init()
+    /// Overwrites properties with the values present in `items`. Generated by the ``QueryParams()`` macro.
+    mutating func _read(from items: QueryItems)
+    /// Prints all non-default values. Generated by the ``QueryParams()`` macro.
+    func _print(into printer: inout QueryPrinter)
+    /// Whether `key` is one of this type's keys. Generated by the ``QueryParams()`` macro.
+    static func _ownsKey(_ key: RouteComponent) -> Bool
+}
+
+public extension QueryParams {
+    /// Reads the parameters from query items; missing or malformed values keep their defaults.
+    init(_ items: QueryItems) {
+        self.init()
+        _read(from: items)
+    }
+
+    /// The printed query, without the leading `?`. Values equal to their default are omitted.
+    var queryItems: QueryItems {
+        var printer = QueryPrinter()
+        _print(into: &printer)
+        return QueryItems(bytes: printer.bytes)
+    }
+
+    /// A copy changed by `update`.
+    ///
+    /// ```swift
+    /// Link(query: query.updating { $0.page += 1 }) { "Next" }
+    /// ```
+    func updating(_ update: (inout Self) -> Void) -> Self {
+        var copy = self
+        update(&copy)
+        return copy
+    }
+}
+
+extension QueryParams {
+    /// Prints these parameters over `items`, keeping items this type does not own.
+    func merged(into items: QueryItems) -> QueryItems {
+        var printer = QueryPrinter()
+        _print(into: &printer)
+        var iterator = _QueryItemIterator(items.bytes.span)
+        while let item = iterator.next() {
+            if !Self._ownsKey(RouteComponent(item.key)) { printer.appendRawItem(item) }
+        }
+        return QueryItems(bytes: printer.bytes)
+    }
+}

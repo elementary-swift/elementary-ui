@@ -8,6 +8,7 @@ let package = Package(
     products: [
         .library(name: "ElementaryUI", targets: ["ElementaryUI", "Reactivity"]),
         .library(name: "ElementaryWebComponents", targets: ["ElementaryWebComponents"]),
+        .library(name: "ElementaryRouter", targets: ["ElementaryRouter"]),
     ],
     traits: [
         .trait(name: "TraceLogs", description: "Enables trace logs for the ElementaryUI internals")
@@ -103,6 +104,50 @@ let package = Package(
                 .enableExperimentalFeature("Lifetimes"),
                 .enableExperimentalFeature("SuppressedAssociatedTypesWithDefaults"),
                 .treatWarning("EmbeddedRestrictions", as: .warning),
+            ]
+        ),
+        .target(
+            name: "ElementaryRouter",
+            dependencies: [
+                .target(name: "ElementaryUI"),
+                .target(name: "ElementaryRouterMacros"),
+                .target(name: "Reactivity"),
+                .product(name: "JavaScriptKit", package: "JavaScriptKit"),
+            ],
+            exclude: [
+                "bridge-js.config.json",
+                "Browser/JavaScript",
+                "Generated/JavaScript/BridgeJS.json",
+            ],
+            swiftSettings: [
+                .swiftLanguageMode(.v5),
+                .enableUpcomingFeature("ExistentialAny"),
+                .enableUpcomingFeature("ConciseMagicFile"),
+                .enableUpcomingFeature("ImplicitOpenExistentials"),
+                .enableExperimentalFeature("Lifetimes"),
+                .enableExperimentalFeature("Extern"),
+                .treatWarning("EmbeddedRestrictions", as: .warning),
+            ]
+        ),
+        .macro(
+            name: "ElementaryRouterMacros",
+            dependencies: [
+                .product(name: "SwiftSyntax", package: "swift-syntax"),
+                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
+                .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
+                .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
+            ]
+        ),
+        .testTarget(
+            name: "ElementaryRouterTests",
+            dependencies: ["ElementaryRouter", "ElementaryUI", "Reactivity"]
+        ),
+        .testTarget(
+            name: "ElementaryRouterMacrosTests",
+            dependencies: [
+                "ElementaryRouterMacros",
+                .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
+                .product(name: "SwiftSyntaxMacrosTestSupport", package: "swift-syntax"),
             ]
         ),
         .target(
