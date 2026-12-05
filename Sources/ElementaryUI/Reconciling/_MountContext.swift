@@ -57,16 +57,25 @@ public struct _MountContext: ~Copyable, ~Escapable {
         registrations.append(.unmountable(entry))
     }
 
-    /// The pointer is valid only during `body`, which must not mount into this context.
-    mutating func withUnsafeRegistrations<R>(
-        _ body: (UnsafeMutablePointer<UniqueArray<SlotRegistration>>) -> R
-    ) -> R {
-        registrations.withUnsafeBuffer(body)
-    }
-
     /// Makes `dependent` depend on `source` until the enclosing slot is dropped.
     mutating func addDependency(of dependent: DependencyNode, on source: DependencyNode) {
-        registrations.append(.dependency(dependent.addDependency(on: source)))
+        registrations.addDependency(of: dependent, on: source)
+    }
+
+    /// Call before registering `dependent`, so its slot removes the dependencies first.
+    mutating func withDynamicPropertyContext<R>(
+        of dependent: DependencyNode,
+        _ context: borrowing _ViewContext,
+        _ body: (inout _DynamicPropertyContext) -> R
+    ) -> R {
+        var dynamicContext = _DynamicPropertyContext(
+            environment: context.environment,
+            dependent: dependent,
+            registrations: registrations.nested()
+        )
+        let result = body(&dynamicContext)
+        dynamicContext.finish()
+        return result
     }
 
     /// Register after mounting its body.
@@ -149,15 +158,6 @@ public struct _MountContext: ~Copyable, ~Escapable {
     ) {
         mountLayout(in: domNode, observers: observers, ownsAllChildren: true)
         registrations.passToParent()
-    }
-
-    func withCommitContext<R>(_ body: (inout _CommitContext) -> R) -> R {
-        var commitContext = _CommitContext(
-            dom: dom,
-            scheduler: scheduler,
-            currentFrameTime: currentFrameTime
-        )
-        return body(&commitContext)
     }
 
     private mutating func mountLayout(

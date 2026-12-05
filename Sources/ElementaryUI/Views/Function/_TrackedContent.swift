@@ -10,6 +10,6 @@ struct _TrackedContent<Input, Content: MarkupContent & _Mountable>: __FunctionVi
 
     var body: Content { content(input) }
 
-    static func __initializeDynamicProperties(_ view: inout Self, context: borrowing _ViewContext) {}
+    static func __initializeDynamicProperties(_ view: inout Self, context: inout _DynamicPropertyContext) {}
     static func __moveDynamicProperties(from old: inout Self, to view: inout Self) {}
 }

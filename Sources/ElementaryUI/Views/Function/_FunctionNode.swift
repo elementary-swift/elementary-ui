@@ -79,8 +79,8 @@ where MountedBody == Value.Body._MountedNode {
         ctx: inout _MountContext
     ) -> Self {
         let function = Self(value: value, depthInTree: context.functionDepth, scheduler: ctx.scheduler)
-        EnvironmentTracking.withTracking(of: function, in: &ctx) {
-            Value.__initializeDynamicProperties(&function.value, context: context)
+        ctx.withDynamicPropertyContext(of: function, context) { dynamicContext in
+            Value.__initializeDynamicProperties(&function.value, context: &dynamicContext)
         }
         function.valueDidInitialize()
 

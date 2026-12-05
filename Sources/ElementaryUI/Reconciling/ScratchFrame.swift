@@ -66,11 +66,6 @@ struct ScratchFrame<Element: ~Copyable>: ~Copyable, ~Escapable {
         return result
     }
 
-    /// Appending to the buffer appends to this frame while no nested frame is open.
-    mutating func withUnsafeBuffer<R>(_ body: (UnsafeMutablePointer<UniqueArray<Element>>) -> R) -> R {
-        withUnsafeMutablePointer(to: &buffer.value, body)
-    }
-
     /// Leaves the elements to the enclosing frame.
     mutating func passToParent() {
         start = buffer.value.count
