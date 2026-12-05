@@ -5,7 +5,7 @@ package enum ReactiveTracking {
     ///
     /// A listener allocates nothing until a tracking pass first reads something.
     package struct Listener: ~Copyable, Sendable {
-        private var handler: _ListenerHandler
+        private let handler: _ListenerHandler
         /// What trackers notify; created by the first pass that reads anything.
         @usableFromInline
         var core: _ListenerCore?
@@ -22,15 +22,6 @@ package enum ReactiveTracking {
             context: UnsafeMutableRawPointer?,
             onChange: @convention(c) (UnsafeMutableRawPointer?) -> Void
         ) {
-            handler = .function(context: context, onChange: onChange)
-        }
-
-        /// Replaces the context of a listener created with one, before it first observes
-        /// anything: for an owner that is its own context, and is not available at creation.
-        package mutating func setContext(_ context: UnsafeMutableRawPointer) {
-            guard case .function(_, let onChange) = handler, core == nil else {
-                preconditionFailure("context set after observing, or on a closure listener")
-            }
             handler = .function(context: context, onChange: onChange)
         }
 
@@ -52,20 +43,11 @@ package enum ReactiveTracking {
             dependencies.observe(by: core!)
         }
 
-        /// Stops observing until the next ``track(_:)``. Dropping the listener does the same.
-        package mutating func cancel() {
-            guard let core = core.take() else { return }
-            Self.stop(core, observing: dependencies)
-            // the next pass subscribes from scratch
-            dependencies = AccessedDependencies()
-        }
+        /// Stops the listener; it is not notified again. Dropping the listener does the same.
+        package consuming func cancel() {}
 
         deinit {
             guard let core else { return }
-            Self.stop(core, observing: dependencies)
-        }
-
-        private static func stop(_ core: _ListenerCore, observing dependencies: borrowing AccessedDependencies) {
             // Cancel first: a notification in progress may still hold a snapshot with `core`.
             core.cancel()
             dependencies.release(core)

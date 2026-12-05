@@ -6,7 +6,8 @@ import Reactivity
 class SchedulableNode: DependencyNode {
     let depthInTree: Int
     private let scheduler: Scheduler
-    private var listener: ReactiveTracking.Listener
+    /// Set after `super.init`, with the node as its context; taken on unmount.
+    private var listener: ReactiveTracking.Listener?
     /// Whether the node is queued, or missed an update while paused, and hasn't updated since.
     fileprivate var hasPendingUpdate = false
     /// Set while the node's slot is dropped: the node does not run its updates.
@@ -15,10 +16,12 @@ class SchedulableNode: DependencyNode {
     init(depthInTree: Int, scheduler: Scheduler) {
         self.depthInTree = depthInTree
         self.scheduler = scheduler
-        listener = ReactiveTracking.Listener(context: nil, onChange: Self.scheduleNode)
         super.init()
         // Unretained: the node owns the listener and cancels it on unmount.
-        listener.setContext(Unmanaged.passUnretained(self).toOpaque())
+        listener = ReactiveTracking.Listener(
+            context: Unmanaged.passUnretained(self).toOpaque(),
+            onChange: Self.scheduleNode
+        )
     }
 
     private static let scheduleNode: @convention(c) (UnsafeMutableRawPointer?) -> Void = { context in
@@ -33,7 +36,7 @@ class SchedulableNode: DependencyNode {
 
     /// Runs `body`, and schedules the node whenever anything it read changes.
     final func track<T>(_ body: () -> T) -> T {
-        listener.track(body)
+        listener!.track(body)
     }
 
     /// Updates the node, whether it was queued or is updated by its parent or an animation.
@@ -75,7 +78,7 @@ class SchedulableNode: DependencyNode {
     /// Stops the node for good: its slot was dropped and is being unmounted.
     func unmount(_ context: inout _CommitContext) {
         hasPendingUpdate = false
-        listener.cancel()
+        listener.take()?.cancel()
     }
 }
 

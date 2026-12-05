@@ -30,17 +30,6 @@ struct ListenerTests {
         #expect(changes.load(ordering: .relaxed) == 1)
     }
 
-    @Test func trackingAfterCancelObservesAgain() {
-        let model = ListenerModel()
-        let changes = Atomic(0)
-        var listener = ReactiveTracking.Listener { changes.wrappingAdd(1, ordering: .relaxed) }
-        _ = listener.track { model.one }
-        listener.cancel()
-        _ = listener.track { model.one }
-        model.one = "tracked again"
-        #expect(changes.load(ordering: .relaxed) == 1)
-    }
-
     @Test func replacesDependenciesAndHandlesEmptyTracking() {
         let a = ListenerModel()
         let b = ListenerModel()
