@@ -73,6 +73,7 @@ extension DOM {
 
         func setAttribute(_ node: Node, name: String, value: String?)
         func removeAttribute(_ node: Node, name: String)
+        func hasAttribute(_ node: Node, name: String) -> Bool
 
         func addEventListener(_ node: Node, event: String, sink: borrowing EventSink)
         func removeEventListener(_ node: Node, event: String, sink: borrowing EventSink)

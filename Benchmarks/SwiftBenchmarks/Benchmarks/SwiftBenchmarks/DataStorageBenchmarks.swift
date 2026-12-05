@@ -119,9 +119,8 @@ func registerDataStorageBenchmarks() {
     }
 
     Benchmark("State.storage.readWrite.1000", configuration: config) { benchmark in
-        let storage = StateRowView.__initializeState(from: StateRowView(id: 0))
         var view = StateRowView(id: 0)
-        StateRowView.__restoreState(storage, in: &view)
+        StateRowView.__initializeDynamicProperties(&view, context: .empty)
         for _ in benchmark.scaledIterations {
             benchmark.startMeasurement()
             for _ in 0..<1000 {

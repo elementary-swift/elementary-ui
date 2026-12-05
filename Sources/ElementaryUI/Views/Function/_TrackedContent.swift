@@ -39,7 +39,9 @@ struct _TrackedNode<Input, Content: _Mountable>: ~Copyable {
         context: borrowing _ViewContext,
         ctx: inout _MountContext
     ) {
-        function = TrackedFunction(view, context: context, ctx: &ctx)
+        function = ctx.mountFunction { ctx in
+            TrackedFunction(copy view, context: context, ctx: &ctx)
+        }
     }
 
     mutating func patch(
@@ -66,11 +68,7 @@ final class TrackedFunction<Input, Content: _Mountable>: SchedulableNode {
         let content = ReactiveTracking.track(into: &dependencies) { view.content(view.input) }
         child = Content._makeNode(content, context: childContext, ctx: &ctx)
         self.view = view
-        super.init(depthInTree: context.functionDepth)
-
-        if let dependencies = dependencies.take() {
-            startTracking(dependencies, scheduler: ctx.scheduler)
-        }
+        super.init(depthInTree: context.functionDepth, dependencies: dependencies, scheduler: ctx.scheduler)
     }
 
     func update(_ view: consuming _TrackedContent<Input, Content>, tx: inout _TransactionContext) {
@@ -79,7 +77,7 @@ final class TrackedFunction<Input, Content: _Mountable>: SchedulableNode {
     }
 
     override func performUpdate(tx: inout _TransactionContext) {
-        let body = trackDependencies(scheduler: tx.scheduler) { view.content(view.input) }
+        let body = trackDependencies { view.content(view.input) }
         Content._patchNode(body, node: &child, tx: &tx)
     }
 }

@@ -23,12 +23,8 @@ public protocol CustomElement: View {
     __ViewEquatable,
     CustomElement,
     names: named(__applyCustomElementContext),
-    named(__initializeState),
-    named(__restoreState),
-    named(__applyContext),
-    named(__hasEnvironmentDependencies),
-    named(__addEnvironmentDependencies),
-    named(__ViewState),
+    named(__initializeDynamicProperties),
+    named(__moveDynamicProperties),
     named(_MountedNode),
     named(__arePropertiesEqual)
 )

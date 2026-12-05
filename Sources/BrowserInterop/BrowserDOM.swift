@@ -34,6 +34,7 @@ public struct JSElement {
     @JSGetter public var offsetParent: JSElement
     @JSFunction public func setAttribute(_ name: String, _ value: String) throws(JSException)
     @JSFunction public func removeAttribute(_ name: String) throws(JSException)
+    @JSFunction public func hasAttribute(_ name: String) throws(JSException) -> Bool
     @JSFunction public func appendChild(_ child: JSNode) throws(JSException)
     @JSFunction public func removeChild(_ child: JSNode) throws(JSException)
     @JSFunction public func insertBefore(_ newChild: JSNode, _ refChild: JSNode) throws(JSException)

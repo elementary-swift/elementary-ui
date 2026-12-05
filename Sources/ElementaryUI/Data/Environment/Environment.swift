@@ -88,24 +88,17 @@ public struct Environment<V> {
         switch storage {
         case let .valueKey(key):
             if let slot = values.entries[key.propertyID] {
+                EnvironmentLoads.record(slot)
                 storage = .slot(slot)
             } else {
                 storage = .value(key.defaultValue)
             }
         case let .objectReader(reader, _):
-            storage = .objectReader(reader, values.entries[reader.propertyID])
+            let slot = values.entries[reader.propertyID]
+            if let slot { EnvironmentLoads.record(slot) }
+            storage = .objectReader(reader, slot)
         default:
             fatalError("Cannot load environment value twice")
-        }
-    }
-
-    /// Makes `dependent` depend on the slot this property loaded, if it loaded one.
-    public func __addDependency(of dependent: borrowing _EnvironmentDependent, ctx: inout _MountContext) {
-        switch storage {
-        case let .slot(slot), let .objectReader(_, slot?):
-            dependent.addDependency(on: slot, ctx: &ctx)
-        default:
-            break
         }
     }
 }

@@ -94,6 +94,7 @@ final class NoOpInteractor: DOM.Interactor {
 
     func setAttribute(_ node: DOM.Node, name: String, value: String?) {}
     func removeAttribute(_ node: DOM.Node, name: String) {}
+    func hasAttribute(_ node: DOM.Node, name: String) -> Bool { false }
 
     func animateElement(_ element: DOM.Node, _ effect: DOM.Animation.KeyframeEffect, onFinish: @escaping () -> Void) -> DOM.Animation {
         let _ = element

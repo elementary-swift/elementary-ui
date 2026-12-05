@@ -20,7 +20,10 @@ import SpanPreview
 ///   DOM stays in place and they can be revived by key.
 /// - `removedSlots`: done; the next `collect` emits their `.removed` layout
 ///   ops and unmounts them.
-final class MountContainer: Unmountable {
+///
+/// A slot that leaves the active lane pauses its scheduled nodes, so dropped
+/// content runs no more updates; a revived slot resumes them.
+final class MountContainer {
     private let viewContext: _ViewContext
     private var activeSlots: UniqueArray<Slot>
     private var leavingSlots: UniqueArray<Slot> = .init()
@@ -71,7 +74,7 @@ final class MountContainer: Unmountable {
             }
         )
         // after the slots, which took their own registrations
-        ctx.registerUnmount(self)
+        ctx.registerContainer(self)
     }
 
     func collect(into ops: inout LayoutPass, context: inout _CommitContext, op: LayoutPass.Entry.LayoutOp) {
@@ -175,7 +178,7 @@ final class MountContainer: Unmountable {
         // start an exit transition move to the leaving lane instead.
         var index = firstDroppedIndex
         while index < removedSlots.count {
-            if removedSlots[index].deferRemovalIfNeeded(tx: &tx, handle: containerHandle) {
+            if removedSlots[index].drop(tx: &tx, handle: containerHandle) {
                 leavingSlots.append(removedSlots.remove(at: index))
             } else {
                 index += 1
@@ -210,6 +213,21 @@ final class MountContainer: Unmountable {
 }
 
 extension MountContainer {
+    /// The slot holding this container was dropped. Slots in the other lanes
+    /// paused when they left.
+    func pauseScheduling() {
+        for index in activeSlots.indices {
+            activeSlots[index].registrations.pauseScheduling()
+        }
+    }
+
+    /// The slot holding this container was revived.
+    func resumeScheduling(_ tx: inout _TransactionContext) {
+        for index in activeSlots.indices {
+            activeSlots[index].registrations.resumeScheduling(&tx)
+        }
+    }
+
     /// Visits every slot that is still mounted (active and leaving lanes).
     func forEachLiveSlot(
         _ body: (borrowing Slot) -> Void
@@ -270,14 +288,21 @@ extension MountContainer {
                 isMountedByThisPatch = false
                 return
             }
-            if let removal = pendingRemoval {
-                // revived from the leaving lane: abort the exit transition
-                removal.cancel(tx: &tx)
-                pendingRemoval = nil
-                placement = .moved
+            if pendingRemoval != nil {
+                revive(tx: &tx)
             }
 
             patchNode(newKeyIndex, &node, &tx)
+        }
+
+        /// Aborts the exit transition of a slot revived from the leaving lane,
+        /// and resumes its content.
+        // inline(never): keeps the rare path out of every slot patch
+        @inline(never)
+        private mutating func revive(tx: inout _TransactionContext) {
+            pendingRemoval.take()!.cancel(tx: &tx)
+            placement = .moved
+            registrations.resumeScheduling(&tx)
         }
 
         mutating func markMoved() {
@@ -286,14 +311,24 @@ extension MountContainer {
             }
         }
 
-        /// Starts exit transitions for a slot that just left the active lane.
-        /// Returns true if the removal is deferred: the slot must park in the
-        /// leaving lane until its transitions finish.
+        /// Starts the exit transitions of a slot that just left the active lane,
+        /// and pauses its content. Returns true if the removal is deferred: the
+        /// slot must park in the leaving lane until its transitions finish.
         ///
         /// Slots added and dropped within the same patch never entered layout,
         /// so they skip transitions (and their `.added` placement makes
         /// `collectRemoved` skip the layout ops too).
-        mutating func deferRemovalIfNeeded(
+        mutating func drop(
+            tx: inout _TransactionContext,
+            handle: LayoutContainer.Handle?
+        ) -> Bool {
+            let isDeferred = deferRemovalIfNeeded(tx: &tx, handle: handle)
+            // after the exit started: starting it renders transition bodies
+            registrations.pauseScheduling()
+            return isDeferred
+        }
+
+        private mutating func deferRemovalIfNeeded(
             tx: inout _TransactionContext,
             handle: LayoutContainer.Handle?
         ) -> Bool {
@@ -318,8 +353,8 @@ extension MountContainer {
             let childOp: LayoutPass.Entry.LayoutOp
             switch (placement, parentOp) {
             case (.added, .removed):
-                // Mounted after its parent was dropped (a queued update of the
-                // dropped content ran in the same pass): never entered the DOM.
+                // Mounted after its parent was dropped (by a transition body
+                // rendering as the exit started): never entered the DOM.
                 placement = .unchanged
                 return
             case (_, .removed), (.unchanged, _):

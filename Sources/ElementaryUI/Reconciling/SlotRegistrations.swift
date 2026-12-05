@@ -21,42 +21,107 @@ enum SlotRegistration: ~Copyable {
     case transition(_TransitionElement)
     /// A dependency of a node in the slot, removed when the slot is dropped.
     case dependency(Dependency)
+    /// A scheduled node in the slot, which owns what its body registered: paused
+    /// with it while the slot is dropped, and unmounted with it.
+    case function(SchedulableNode)
+    /// A container in the slot: its slots pause, resume and unmount with this one.
+    case container(MountContainer)
 }
 
-/// A slot's registrations in order, in one exactly sized allocation (none for
-/// a slot without registrations).
+/// The registrations of a slot or a scheduled node, in order: none or a single
+/// one without allocating, more in one exactly sized allocation.
 ///
 /// Nodes register after mounting their children, so running the registrations
 /// in order unmounts children before their parents and siblings in order.
-struct SlotRegistrations: ~Copyable {
-    private var registrations: RigidArray<SlotRegistration>
+enum SlotRegistrations: ~Copyable {
+    case none
+    case one(SlotRegistration)
+    case many(RigidArray<SlotRegistration>)
 
-    init(_ registrations: consuming RigidArray<SlotRegistration>) {
-        self.registrations = registrations
+    mutating func take() -> SlotRegistrations {
+        let taken = consume self
+        self = .none
+        return taken
+    }
+
+    // inline(__always): the walk is on every slot drop, and the closure call costs more than the work
+    @inline(__always)
+    borrowing func forEach(_ body: (borrowing SlotRegistration) -> Void) {
+        switch self {
+        case .none:
+            break
+        case .one(let registration):
+            body(registration)
+        case .many(let registrations):
+            let registrations = registrations.span
+            for index in registrations.indices {
+                body(registrations[unchecked: index])
+            }
+        }
     }
 
     borrowing func collectTransitions(into result: inout [_TransitionElement]) {
-        let registrations = registrations.span
-        for index in registrations.indices {
-            switch registrations[unchecked: index] {
+        forEach { registration in
+            switch registration {
             case .transition(let element): result.append(element)
+            // a function at the slot's top level holds the transitions of its body
+            case .function(let node): node.registrations.collectTransitions(into: &result)
+            default: break
+            }
+        }
+    }
+
+    /// Pauses the scheduled nodes of a dropped slot, including those in nested containers.
+    borrowing func pauseScheduling() {
+        forEach { registration in
+            switch registration {
+            case .function(let node): node.pauseScheduling()
+            case .container(let container): container.pauseScheduling()
+            default: break
+            }
+        }
+    }
+
+    /// Resumes what ``pauseScheduling()`` paused, queueing nodes that missed an update.
+    borrowing func resumeScheduling(_ tx: inout _TransactionContext) {
+        forEach { registration in
+            switch registration {
+            case .function(let node): node.resumeScheduling(&tx)
+            case .container(let container): container.resumeScheduling(&tx)
             default: break
             }
         }
     }
 
     consuming func unmount(_ context: inout _CommitContext) {
-        registrations.consumeAll { span in
-            while let registration = span.popFirst() {
-                switch consume registration {
-                case .unmountable(let entry):
-                    entry.unmount(&context)
-                case .transition(let element):
-                    element.isUnmounted = true
-                case .dependency(let dependency):
-                    dependency.remove()
+        switch consume self {
+        case .none:
+            break
+        case .one(let registration):
+            registration.unmount(&context)
+        case .many(var registrations):
+            registrations.consumeAll { span in
+                while let registration = span.popFirst() {
+                    registration.unmount(&context)
                 }
             }
+        }
+    }
+}
+
+private extension SlotRegistration {
+    consuming func unmount(_ context: inout _CommitContext) {
+        switch consume self {
+        case .unmountable(let entry):
+            entry.unmount(&context)
+        case .transition(let element):
+            element.isUnmounted = true
+        case .dependency(let dependency):
+            dependency.remove()
+        case .function(let node):
+            node.unmount(&context)
+        case .container(let container):
+            container.unmount(&context)
         }
     }
 }

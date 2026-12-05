@@ -57,9 +57,43 @@ public struct _MountContext: ~Copyable, ~Escapable {
         registrations.append(.unmountable(entry))
     }
 
+    /// Runs `load`, a function view loading its `@Environment` properties, and returns what it
+    /// loaded for ``addEnvironmentDependencies(of:_:)``.
+    mutating func loadEnvironment(_ load: () -> Void) -> LoadedEnvironment {
+        LoadedEnvironment(start: scheduler.scratch.recordingEnvironmentLoads(load))
+    }
+
+    /// Makes `node` depend on what `loaded` loaded until the enclosing slot is dropped.
+    mutating func addEnvironmentDependencies(of node: DependencyNode, _ loaded: consuming LoadedEnvironment) {
+        scheduler.scratch.takeEnvironmentLoads(from: loaded.start) { slot in
+            addDependency(of: node, on: slot)
+        }
+    }
+
     /// Makes `dependent` depend on `source` until the enclosing slot is dropped.
     mutating func addDependency(of dependent: DependencyNode, on source: DependencyNode) {
         registrations.append(.dependency(dependent.addDependency(on: source)))
+    }
+
+    /// Mounts a scheduled node with `mount`, which mounts the node's body and
+    /// returns the node. The node owns what is registered meanwhile, and registers
+    /// with the enclosing slot, which pauses it while dropped and unmounts it.
+    mutating func mountFunction<Node: SchedulableNode>(
+        _ mount: (inout _MountContext) -> Node
+    ) -> Node {
+        var scope = nested(acceptsTransitions: acceptsTransitions)
+        let node = mount(&scope)
+        let isScopeStatic = scope.isStatic
+        node.registrations = scope.finishFunctionScope()
+        isStatic = isStatic && isScopeStatic
+        registrations.append(.function(node))
+        return node
+    }
+
+    /// Registers a container with the enclosing slot. Register after mounting
+    /// its slots.
+    mutating func registerContainer(_ container: MountContainer) {
+        registrations.append(.container(container))
     }
 
     mutating func registerTransition(_ element: _TransitionElement) {
@@ -114,14 +148,20 @@ public struct _MountContext: ~Copyable, ~Escapable {
             key: key,
             node: node,
             layoutNodes: layoutNodes,
-            registrations: SlotRegistrations(registrations.take())
+            registrations: takeSlotRegistrations()
         )
+    }
+
+    /// Leaves the layout nodes to the enclosing context.
+    private consuming func finishFunctionScope() -> SlotRegistrations {
+        layoutNodes.passToParent()
+        return takeSlotRegistrations()
     }
 
     /// Mounts the root's layout into `domNode` and hands over its registrations.
     mutating func mountRoot(in domNode: DOM.Node) -> SlotRegistrations {
         mountLayout(in: domNode, observers: [], ownsAllChildren: false)
-        return SlotRegistrations(registrations.take())
+        return takeSlotRegistrations()
     }
 
     /// Mounts an element's children into `domNode`. Their registrations stay with
@@ -175,6 +215,14 @@ public struct _MountContext: ~Copyable, ~Escapable {
         container.commitInitialLayout(&commit)
     }
 
+    private mutating func takeSlotRegistrations() -> SlotRegistrations {
+        switch registrations.count {
+        case 0: .none
+        case 1: .one(registrations.popLast()!)
+        default: .many(registrations.take())
+        }
+    }
+
     private mutating func takeSlotLayoutNodes() -> SlotLayoutNodes {
         guard layoutNodes.count == 1 else { return .many(layoutNodes.take()) }
         return .one(layoutNodes.popLast()!)
@@ -193,4 +241,9 @@ private extension LayoutNode {
         case .container: fatalError("dynamic container in static node list")
         }
     }
+}
+
+/// The environment slots one function view loaded; see ``_MountContext/loadEnvironment(_:)``.
+struct LoadedEnvironment: ~Copyable {
+    fileprivate let start: Int
 }
