@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796483376363,
+  "lastUpdate": 1796510399152,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -16223,6 +16223,55 @@ window.BENCHMARK_DATA = {
           {
             "name": "KeyedRows",
             "value": 143.22,
+            "unit": "kB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "52261246+sliemeobn@users.noreply.github.com",
+            "name": "Simon Leeb",
+            "username": "sliemeobn"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "9af987478f49eaed5bbe2b5308a41058332adfb3",
+          "message": "Stop leaving content from running updates (#173)\n\n* stop dropped content from running updates\n\n* unify function nodes and register dependencies on the slot\n\n* make Listener.cancel consuming\n\n* add EnvironmentTracking, rename pause to leave status, trim comments\n\n* animate transition bodies of leaving content\n\n* render animation frames of leaving content\n\n* move function-node plumbing out of line",
+          "timestamp": "2026-12-05T23:31:36+01:00",
+          "tree_id": "77ae1b78c97748ea386f64dd801b34fcbe002dd8",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/9af987478f49eaed5bbe2b5308a41058332adfb3"
+        },
+        "date": 1796510398307,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Animations",
+            "value": 174.19,
+            "unit": "kB"
+          },
+          {
+            "name": "Counter",
+            "value": 99.73,
+            "unit": "kB"
+          },
+          {
+            "name": "HelloWorld",
+            "value": 84.43,
+            "unit": "kB"
+          },
+          {
+            "name": "Inputs",
+            "value": 129.66,
+            "unit": "kB"
+          },
+          {
+            "name": "KeyedRows",
+            "value": 138.42,
             "unit": "kB"
           }
         ]
