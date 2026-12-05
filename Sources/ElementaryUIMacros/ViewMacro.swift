@@ -63,7 +63,7 @@ extension ViewMacro: ExtensionMacro {
                 }
             }
             initializations += environmentNames.map { "view._\($0).__load(from: context)" }
-            let moves = (stateNames + environmentNames).map { "view._\($0) = old._\($0)" }
+            let moves = (stateNames + environmentNames).map { "swap(&view._\($0), &old._\($0))" }
 
             decls.append(
                 DeclSyntax(
@@ -77,7 +77,7 @@ extension ViewMacro: ExtensionMacro {
             decls.append(
                 DeclSyntax(
                     """
-                    \(access)static func __moveDynamicProperties(from old: consuming Self, to view: inout Self) {
+                    \(access)static func __moveDynamicProperties(from old: inout Self, to view: inout Self) {
                         \(raw: moves.joined(separator: "\n"))
                     }
                     """

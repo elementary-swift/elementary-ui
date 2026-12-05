@@ -1,5 +1,6 @@
 import BasicContainers
 import SpanPreview
+import _ThreadLocal
 
 /// Collects what a mount produces into scratch frames, then hands it to its
 /// owner: an element takes its children's layout nodes, a slot takes its
@@ -57,16 +58,12 @@ public struct _MountContext: ~Copyable, ~Escapable {
         registrations.append(.unmountable(entry))
     }
 
-    /// Runs `load`, a function view loading its `@Environment` properties, and returns what it
-    /// loaded for ``addEnvironmentDependencies(of:_:)``.
-    mutating func loadEnvironment(_ load: () -> Void) -> LoadedEnvironment {
-        LoadedEnvironment(start: scheduler.scratch.recordingEnvironmentLoads(load))
-    }
-
-    /// Makes `node` depend on what `loaded` loaded until the enclosing slot is dropped.
-    mutating func addEnvironmentDependencies(of node: DependencyNode, _ loaded: consuming LoadedEnvironment) {
-        scheduler.scratch.takeEnvironmentLoads(from: loaded.start) { slot in
-            addDependency(of: node, on: slot)
+    /// Runs `load`, a function view loading its `@Environment` properties, making `node`
+    /// depend on what it loads until the enclosing slot is dropped.
+    mutating func addEnvironmentDependencies(of node: DependencyNode, loadingWith load: () -> Void) {
+        registrations.withUnsafeBuffer { registrations in
+            var dependent = EnvironmentDependent(node: node, registrations: registrations)
+            dependent.whileLoading(load)
         }
     }
 
@@ -75,19 +72,10 @@ public struct _MountContext: ~Copyable, ~Escapable {
         registrations.append(.dependency(dependent.addDependency(on: source)))
     }
 
-    /// Mounts a scheduled node with `mount`, which mounts the node's body and
-    /// returns the node. The node owns what is registered meanwhile, and registers
-    /// with the enclosing slot, which pauses it while dropped and unmounts it.
-    mutating func mountFunction<Node: SchedulableNode>(
-        _ mount: (inout _MountContext) -> Node
-    ) -> Node {
-        var scope = nested(acceptsTransitions: acceptsTransitions)
-        let node = mount(&scope)
-        let isScopeStatic = scope.isStatic
-        node.registrations = scope.finishFunctionScope()
-        isStatic = isStatic && isScopeStatic
+    /// Registers a scheduled node with the enclosing slot, which pauses it while
+    /// dropped and unmounts it. Register after mounting its body.
+    mutating func registerFunction(_ node: SchedulableNode) {
         registrations.append(.function(node))
-        return node
     }
 
     /// Registers a container with the enclosing slot. Register after mounting
@@ -150,12 +138,6 @@ public struct _MountContext: ~Copyable, ~Escapable {
             layoutNodes: layoutNodes,
             registrations: takeSlotRegistrations()
         )
-    }
-
-    /// Leaves the layout nodes to the enclosing context.
-    private consuming func finishFunctionScope() -> SlotRegistrations {
-        layoutNodes.passToParent()
-        return takeSlotRegistrations()
     }
 
     /// Mounts the root's layout into `domNode` and hands over its registrations.
@@ -243,7 +225,32 @@ private extension LayoutNode {
     }
 }
 
-/// The environment slots one function view loaded; see ``_MountContext/loadEnvironment(_:)``.
-struct LoadedEnvironment: ~Copyable {
-    fileprivate let start: Int
+/// While a function view loads its `@Environment` properties at mount: the node that depends
+/// on what it loads, and the registrations of the slot it mounts in.
+///
+/// Loading outside of that, as in server rendering, adds no dependency.
+private struct EnvironmentDependent {
+    nonisolated(unsafe) static var current = ThreadLocalSlot()
+
+    let node: DependencyNode
+    let registrations: UnsafeMutablePointer<UniqueArray<SlotRegistration>>
+
+    mutating func whileLoading(_ load: () -> Void) {
+        withUnsafeMutablePointer(to: &self) { dependent in
+            let enclosing = Self.current.value
+            Self.current.value = UnsafeMutableRawPointer(dependent)
+            load()
+            Self.current.value = enclosing
+        }
+    }
+}
+
+extension EnvironmentSlot {
+    /// An `@Environment` property loaded this slot.
+    func didLoad() {
+        guard let dependent = EnvironmentDependent.current.value?.assumingMemoryBound(to: EnvironmentDependent.self) else {
+            return
+        }
+        dependent.pointee.registrations.pointee.append(.dependency(dependent.pointee.node.addDependency(on: self)))
+    }
 }

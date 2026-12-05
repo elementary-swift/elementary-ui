@@ -88,14 +88,14 @@ public struct Environment<V> {
         switch storage {
         case let .valueKey(key):
             if let slot = values.entries[key.propertyID] {
-                EnvironmentLoads.record(slot)
+                slot.didLoad()
                 storage = .slot(slot)
             } else {
                 storage = .value(key.defaultValue)
             }
         case let .objectReader(reader, _):
             let slot = values.entries[reader.propertyID]
-            if let slot { EnvironmentLoads.record(slot) }
+            slot?.didLoad()
             storage = .objectReader(reader, slot)
         default:
             fatalError("Cannot load environment value twice")

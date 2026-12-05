@@ -21,15 +21,14 @@ enum SlotRegistration: ~Copyable {
     case transition(_TransitionElement)
     /// A dependency of a node in the slot, removed when the slot is dropped.
     case dependency(Dependency)
-    /// A scheduled node in the slot, which owns what its body registered: paused
-    /// with it while the slot is dropped, and unmounted with it.
+    /// A scheduled node in the slot: paused while the slot is dropped, stopped on unmount.
     case function(SchedulableNode)
     /// A container in the slot: its slots pause, resume and unmount with this one.
     case container(MountContainer)
 }
 
-/// The registrations of a slot or a scheduled node, in order: none or a single
-/// one without allocating, more in one exactly sized allocation.
+/// A slot's registrations in order: none or a single one without allocating,
+/// more in one exactly sized allocation.
 ///
 /// Nodes register after mounting their children, so running the registrations
 /// in order unmounts children before their parents and siblings in order.
@@ -37,12 +36,6 @@ enum SlotRegistrations: ~Copyable {
     case none
     case one(SlotRegistration)
     case many(RigidArray<SlotRegistration>)
-
-    mutating func take() -> SlotRegistrations {
-        let taken = consume self
-        self = .none
-        return taken
-    }
 
     // inline(__always): the walk is on every slot drop, and the closure call costs more than the work
     @inline(__always)
@@ -64,8 +57,6 @@ enum SlotRegistrations: ~Copyable {
         forEach { registration in
             switch registration {
             case .transition(let element): result.append(element)
-            // a function at the slot's top level holds the transitions of its body
-            case .function(let node): node.registrations.collectTransitions(into: &result)
             default: break
             }
         }

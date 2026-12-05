@@ -38,9 +38,9 @@ public func withReactiveTracking<T>(
     _ apply: () -> T,
     onChange: @autoclosure () -> @Sendable () -> Void
 ) -> T {
-    var dependencies: ReactiveTracking.AccessedDependencies?
-    let value = ReactiveTracking.track(into: &dependencies, apply)
-    if let dependencies = dependencies.take() {
+    var dependencies = ReactiveTracking.AccessedDependencies()
+    let value = dependencies.collect(apply)
+    if !dependencies.isEmpty {
         dependencies.observeOnce(onChange())
     }
     return value

@@ -1,8 +1,8 @@
 public protocol __FunctionView: _Mountable, MarkupContent where Body: _Mountable {
     /// Gives a newly mounted `view` its `@State` storage and loads its `@Environment` values.
     static func __initializeDynamicProperties(_ view: inout Self, context: borrowing _ViewContext)
-    /// Gives `view` the `@State` and `@Environment` properties `old` was initialized with.
-    static func __moveDynamicProperties(from old: consuming Self, to view: inout Self)
+    /// Moves the `@State` and `@Environment` properties of `old` into `view`, which replaces it.
+    static func __moveDynamicProperties(from old: inout Self, to view: inout Self)
 
     static func __areEqual(a: borrowing Self, b: borrowing Self) -> Bool
 }

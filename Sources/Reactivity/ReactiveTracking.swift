@@ -1,64 +1,71 @@
 /// Synchronous tracking of reactive dependencies.
 package enum ReactiveTracking {
-    /// Runs `apply` and collects the reactive properties it reads into `dependencies`, without
-    /// observing them; `nil` if nothing reactive was read.
-    @inlinable
-    package static func track<Value>(
-        into dependencies: inout AccessedDependencies?,
-        _ apply: () -> Value
-    ) -> Value {
-        var accessed = AccessedDependencies()
-        let value = accessed.collect(apply)
-        if accessed.isEmpty {
-            dependencies = nil
-        } else {
-            dependencies = consume accessed
-        }
-        return value
-    }
-
-    /// Observes reactive properties, which `track` replaces. `onChange` runs synchronously
-    /// on the writer's thread, before each change.
+    /// Observes the reactive properties its last ``track(_:)`` read. `onChange` runs
+    /// synchronously on the writer's thread, before each change.
+    ///
+    /// A listener allocates nothing until a tracking pass first reads something.
     package struct Listener: ~Copyable, Sendable {
+        private var handler: _ListenerHandler
+        /// What trackers notify; created by the first pass that reads anything.
         @usableFromInline
-        let core: _ListenerCore
+        var core: _ListenerCore?
         @usableFromInline
-        var dependencies: AccessedDependencies
+        var dependencies = AccessedDependencies()
 
-        /// Starts observing dependencies collected by ``ReactiveTracking/track(into:_:)``.
-        package init(tracking dependencies: consuming AccessedDependencies, onChange: @escaping @Sendable () -> Void) {
-            self.init(tracking: dependencies, handler: .closure(onChange))
+        package init(onChange: @escaping @Sendable () -> Void) {
+            handler = .closure(onChange)
         }
 
-        /// Starts observing dependencies collected by ``ReactiveTracking/track(into:_:)``, calling
-        /// `onChange` with `context`. `context` must stay valid until the listener is cancelled or dropped.
+        /// Calls `onChange` with `context`. `context` must stay valid until the listener is
+        /// cancelled or dropped.
         package init(
-            tracking dependencies: consuming AccessedDependencies,
-            context: UnsafeMutableRawPointer,
-            onChange: @convention(c) (UnsafeMutableRawPointer) -> Void
+            context: UnsafeMutableRawPointer?,
+            onChange: @convention(c) (UnsafeMutableRawPointer?) -> Void
         ) {
-            self.init(tracking: dependencies, handler: .function(context: context, onChange: onChange))
+            handler = .function(context: context, onChange: onChange)
         }
 
-        private init(tracking dependencies: consuming AccessedDependencies, handler: _ListenerHandler) {
-            core = _ListenerCore(handler: handler)
-            self.dependencies = dependencies
-            self.dependencies.observe(by: core)
+        /// Replaces the context of a listener created with one, before it first observes
+        /// anything: for an owner that is its own context, and is not available at creation.
+        package mutating func setContext(_ context: UnsafeMutableRawPointer) {
+            guard case .function(_, let onChange) = handler, core == nil else {
+                preconditionFailure("context set after observing, or on a closure listener")
+            }
+            handler = .function(context: context, onChange: onChange)
         }
 
-        /// Runs `apply` and replaces the observed properties with the ones it reads.
-        /// The reads are also reported to enclosing tracking scopes.
+        /// Runs `apply` and observes exactly the properties it reads, replacing those of the
+        /// previous pass. The reads are also reported to enclosing tracking scopes.
         @inlinable
         package mutating func track<T>(_ apply: () -> T) -> T {
-            dependencies.collect(observedBy: core, apply)
+            let value = dependencies.collect(apply)
+            observeLastPass()
+            return value
         }
 
-        /// Stops the listener; it is not notified again. Dropping it does the same.
-        package consuming func cancel() {
-            // Consuming `self` runs `deinit`, which cancels and unsubscribes.
+        @usableFromInline
+        mutating func observeLastPass() {
+            if core == nil {
+                guard !dependencies.isEmpty else { return }
+                core = _ListenerCore(handler: handler)
+            }
+            dependencies.observe(by: core!)
+        }
+
+        /// Stops observing until the next ``track(_:)``. Dropping the listener does the same.
+        package mutating func cancel() {
+            guard let core = core.take() else { return }
+            Self.stop(core, observing: dependencies)
+            // the next pass subscribes from scratch
+            dependencies = AccessedDependencies()
         }
 
         deinit {
+            guard let core else { return }
+            Self.stop(core, observing: dependencies)
+        }
+
+        private static func stop(_ core: _ListenerCore, observing dependencies: borrowing AccessedDependencies) {
             // Cancel first: a notification in progress may still hold a snapshot with `core`.
             core.cancel()
             dependencies.release(core)

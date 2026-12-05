@@ -1,10 +1,6 @@
-import Reactivity
-
-/// Mounts `content(input)` in its own scheduled node, so reactive reads made while building
-/// the content are tracked by (and re-run) this node alone.
-struct _TrackedContent<Input, Content: _Mountable>: _Mountable {
-    typealias _MountedNode = _TrackedNode<Input, Content>
-
+/// Renders `content(input)` in a scheduled node of its own, so reactive reads made while
+/// building the content are tracked by (and re-run) this node alone.
+struct _TrackedContent<Input, Content: MarkupContent & _Mountable>: __FunctionView {
     var input: Input
     var content: (Input) -> Content
 
@@ -13,71 +9,8 @@ struct _TrackedContent<Input, Content: _Mountable>: _Mountable {
         self.content = content
     }
 
-    static func _makeNode(
-        _ view: consuming Self,
-        context: borrowing _ViewContext,
-        ctx: inout _MountContext
-    ) -> _MountedNode {
-        _MountedNode(view, context: context, ctx: &ctx)
-    }
+    var body: Content { content(input) }
 
-    static func _patchNode(
-        _ view: consuming Self,
-        node: inout _MountedNode,
-        tx: inout _TransactionContext
-    ) {
-        node.patch(view, tx: &tx)
-    }
-}
-
-// A single reference, so that type-erased rows are stored without a box.
-struct _TrackedNode<Input, Content: _Mountable>: ~Copyable {
-    private let function: TrackedFunction<Input, Content>
-
-    init(
-        _ view: consuming _TrackedContent<Input, Content>,
-        context: borrowing _ViewContext,
-        ctx: inout _MountContext
-    ) {
-        function = ctx.mountFunction { ctx in
-            TrackedFunction(copy view, context: context, ctx: &ctx)
-        }
-    }
-
-    mutating func patch(
-        _ view: consuming _TrackedContent<Input, Content>,
-        tx: inout _TransactionContext
-    ) {
-        function.update(view, tx: &tx)
-    }
-}
-
-final class TrackedFunction<Input, Content: _Mountable>: SchedulableNode {
-    private var child: Content._MountedNode
-    private var view: _TrackedContent<Input, Content>
-
-    init(
-        _ view: consuming _TrackedContent<Input, Content>,
-        context: borrowing _ViewContext,
-        ctx: inout _MountContext
-    ) {
-        var childContext = copy context
-        childContext.functionDepth += 1
-
-        var dependencies: ReactiveTracking.AccessedDependencies?
-        let content = ReactiveTracking.track(into: &dependencies) { view.content(view.input) }
-        child = Content._makeNode(content, context: childContext, ctx: &ctx)
-        self.view = view
-        super.init(depthInTree: context.functionDepth, dependencies: dependencies, scheduler: ctx.scheduler)
-    }
-
-    func update(_ view: consuming _TrackedContent<Input, Content>, tx: inout _TransactionContext) {
-        self.view = view
-        update(tx: &tx)
-    }
-
-    override func performUpdate(tx: inout _TransactionContext) {
-        let body = trackDependencies { view.content(view.input) }
-        Content._patchNode(body, node: &child, tx: &tx)
-    }
+    static func __initializeDynamicProperties(_ view: inout Self, context: borrowing _ViewContext) {}
+    static func __moveDynamicProperties(from old: inout Self, to view: inout Self) {}
 }

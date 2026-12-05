@@ -5,24 +5,25 @@ import Reactivity
 /// mounts in, which pauses it while the slot is dropped and unmounts it.
 class SchedulableNode: DependencyNode {
     let depthInTree: Int
-    /// What the node's body registered when it mounted (see ``_MountContext/mountFunction(_:)``).
-    final var registrations: SlotRegistrations = .none
     private let scheduler: Scheduler
-    /// Created once the node has read anything reactive.
-    private var listener: ReactiveTracking.Listener?
+    private var listener: ReactiveTracking.Listener
     /// Whether the node is queued, or missed an update while paused, and hasn't updated since.
     fileprivate var hasPendingUpdate = false
     /// Set while the node's slot is dropped: the node does not run its updates.
     fileprivate var isPaused = false
 
-    /// `dependencies` are what the node read while mounting.
-    init(depthInTree: Int, dependencies: consuming ReactiveTracking.AccessedDependencies?, scheduler: Scheduler) {
+    init(depthInTree: Int, scheduler: Scheduler) {
         self.depthInTree = depthInTree
         self.scheduler = scheduler
+        listener = ReactiveTracking.Listener(context: nil, onChange: Self.scheduleNode)
         super.init()
-        if let dependencies = dependencies.take() {
-            startTracking(dependencies)
-        }
+        // Unretained: the node owns the listener and cancels it on unmount.
+        listener.setContext(Unmanaged.passUnretained(self).toOpaque())
+    }
+
+    private static let scheduleNode: @convention(c) (UnsafeMutableRawPointer?) -> Void = { context in
+        let node = Unmanaged<SchedulableNode>.fromOpaque(context!).takeUnretainedValue()
+        node.scheduler.invalidateFunction(node)
     }
 
     /// Queues the node in the running transaction.
@@ -30,14 +31,19 @@ class SchedulableNode: DependencyNode {
         context.addFunction(self)
     }
 
+    /// Runs `body`, and schedules the node whenever anything it read changes.
+    final func track<T>(_ body: () -> T) -> T {
+        listener.track(body)
+    }
+
     /// Updates the node, whether it was queued or is updated by its parent or an animation.
     final func update(tx: inout _TransactionContext) {
         hasPendingUpdate = false
-        performUpdate(tx: &tx)
+        render(tx: &tx)
     }
 
-    /// Only called by ``update(tx:)``.
-    func performUpdate(tx: inout _TransactionContext) {}
+    /// Renders the node's body again; only called by ``update(tx:)``.
+    func render(tx: inout _TransactionContext) {}
 
     func progressAnimation(tx: inout _TransactionContext) -> AnimationProgressResult {
         .completed
@@ -52,37 +58,11 @@ class SchedulableNode: DependencyNode {
         }
     }
 
-    private func startTracking(_ dependencies: consuming ReactiveTracking.AccessedDependencies) {
-        // Unretained: the node owns the listener and cancels it on unmount.
-        listener = ReactiveTracking.Listener(
-            tracking: dependencies,
-            context: Unmanaged.passUnretained(self).toOpaque()
-        ) { context in
-            let node = Unmanaged<SchedulableNode>.fromOpaque(context).takeUnretainedValue()
-            node.scheduler.invalidateFunction(node)
-        }
-    }
-
-    /// Runs `body`, and schedules the node whenever anything it read changes.
-    final func trackDependencies<T>(of body: () -> T) -> T {
-        if listener != nil {
-            return listener!.track(body)
-        }
-        var dependencies: ReactiveTracking.AccessedDependencies?
-        let value = ReactiveTracking.track(into: &dependencies, body)
-        if let dependencies = dependencies.take() {
-            startTracking(dependencies)
-        }
-        return value
-    }
-
-    /// Pauses the node and its body.
     final func pauseScheduling() {
         isPaused = true
-        registrations.pauseScheduling()
     }
 
-    /// Resumes the node and its body, queueing the node if it missed an update while paused.
+    /// Queues the node if it missed an update while paused.
     final func resumeScheduling(_ tx: inout _TransactionContext) {
         guard isPaused else { return }
         isPaused = false
@@ -90,14 +70,12 @@ class SchedulableNode: DependencyNode {
             hasPendingUpdate = false
             tx.addFunction(self)
         }
-        registrations.resumeScheduling(&tx)
     }
 
-    /// Stops the node for good, after its body: its slot was dropped and is being unmounted.
+    /// Stops the node for good: its slot was dropped and is being unmounted.
     func unmount(_ context: inout _CommitContext) {
-        registrations.take().unmount(&context)
         hasPendingUpdate = false
-        listener.take()?.cancel()
+        listener.cancel()
     }
 }
 

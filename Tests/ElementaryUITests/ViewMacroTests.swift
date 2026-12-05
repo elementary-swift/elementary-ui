@@ -9,7 +9,7 @@ struct ViewMacroTests {
         MyView.__initializeDynamicProperties(&view, context: .empty)
 
         var view2 = MyView()
-        MyView.__moveDynamicProperties(from: view, to: &view2)
+        MyView.__moveDynamicProperties(from: &view, to: &view2)
         #expect(view2.number == 2)
     }
 

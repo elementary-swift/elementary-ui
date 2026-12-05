@@ -28,10 +28,10 @@ private final class TransactionProbe: SchedulableNode {
     var didRunAnimated: Bool?
 
     init(scheduler: Scheduler) {
-        super.init(depthInTree: 0, dependencies: nil, scheduler: scheduler)
+        super.init(depthInTree: 0, scheduler: scheduler)
     }
 
-    override func performUpdate(tx: inout _TransactionContext) {
+    override func render(tx: inout _TransactionContext) {
         didRunAnimated = tx.transaction.animation != nil
     }
 }

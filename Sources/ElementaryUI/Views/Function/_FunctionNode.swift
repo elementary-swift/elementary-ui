@@ -60,24 +60,21 @@ where ChildNode == Value.Body._MountedNode {
     }
 }
 
+/// The scheduled node of a function view: it renders the view's body, and again whenever the
+/// view or anything the body read changes.
 class SchedulableFunction<
     Value: __FunctionView,
     MountedBody: ~Copyable
 >: SchedulableNode
 where MountedBody == Value.Body._MountedNode {
-    final var child: MountedBody
-    final var wiredValue: Value
+    /// The view, its dynamic properties initialized.
+    final var value: Value
+    /// Set as soon as the body mounted, right after the node was created.
+    private final var mountedBody: MountedBody?
 
-    required init(
-        child: consuming MountedBody,
-        wiredValue: Value,
-        depthInTree: Int,
-        dependencies: consuming ReactiveTracking.AccessedDependencies?,
-        scheduler: Scheduler
-    ) {
-        self.child = child
-        self.wiredValue = wiredValue
-        super.init(depthInTree: depthInTree, dependencies: dependencies, scheduler: scheduler)
+    required init(value: consuming Value, depthInTree: Int, scheduler: Scheduler) {
+        self.value = value
+        super.init(depthInTree: depthInTree, scheduler: scheduler)
     }
 
     final class func mount(
@@ -85,51 +82,49 @@ where MountedBody == Value.Body._MountedNode {
         context: borrowing _ViewContext,
         ctx: inout _MountContext
     ) -> Self {
-        ctx.mountFunction { ctx in
-            let environment = ctx.loadEnvironment {
-                Value.__initializeDynamicProperties(&value, context: context)
-            }
-
-            var childContext = copy context
-            childContext.functionDepth += 1
-
-            var dependencies: ReactiveTracking.AccessedDependencies?
-            let body = ReactiveTracking.track(into: &dependencies) { value.body }
-            let child = Value.Body._makeNode(body, context: childContext, ctx: &ctx)
-
-            let function = Self(
-                child: child,
-                wiredValue: copy value,
-                depthInTree: context.functionDepth,
-                dependencies: dependencies,
-                scheduler: ctx.scheduler
-            )
-            ctx.addEnvironmentDependencies(of: function, environment)
-            return function
+        let function = Self(value: value, depthInTree: context.functionDepth, scheduler: ctx.scheduler)
+        ctx.addEnvironmentDependencies(of: function) {
+            Value.__initializeDynamicProperties(&function.value, context: context)
         }
+        function.valueDidInitialize()
+
+        var bodyContext = copy context
+        bodyContext.functionDepth += 1
+        let body = function.track { function.value.body }
+        function.mountedBody = Value.Body._makeNode(body, context: bodyContext, ctx: &ctx)
+        // after its body registered
+        ctx.registerFunction(function)
+        return function
     }
 
     final func patch(
         _ newValue: consuming Value,
         tx: inout _TransactionContext
     ) {
-        guard !Value.__areEqual(a: newValue, b: wiredValue) else {
+        guard !Value.__areEqual(a: newValue, b: value) else {
             return
         }
 
-        swap(&newValue, &wiredValue)
-        Value.__moveDynamicProperties(from: newValue, to: &wiredValue)
+        Value.__moveDynamicProperties(from: &value, to: &newValue)
+        value = newValue
         valueDidChange(tx: &tx)
     }
 
-    /// The parent patched in a different value.
+    /// The view's dynamic properties were initialized at mount.
+    func valueDidInitialize() {}
+
+    /// The parent patched in a different view.
     func valueDidChange(tx: inout _TransactionContext) {
         update(tx: &tx)
     }
 
-    override func performUpdate(tx: inout _TransactionContext) {
-        let body = trackDependencies { wiredValue.body }
-        Value.Body._patchNode(body, node: &child, tx: &tx)
+    override func render(tx: inout _TransactionContext) {
+        let body = track { value.body }
+        patchBody(body, tx: &tx)
+    }
+
+    final func patchBody(_ body: consuming Value.Body, tx: inout _TransactionContext) {
+        Value.Body._patchNode(body, node: &mountedBody!, tx: &tx)
     }
 }
 
@@ -140,28 +135,20 @@ final class AnimatableFunction<
 where MountedBody == Value.Body._MountedNode {
     var animatedValue: AnimatedValue<Value.Value>
 
-    required init(
-        child: consuming MountedBody,
-        wiredValue: Value,
-        depthInTree: Int,
-        dependencies: consuming ReactiveTracking.AccessedDependencies?,
-        scheduler: Scheduler
-    ) {
-        animatedValue = AnimatedValue(value: wiredValue.animatableValue)
-        super.init(
-            child: child,
-            wiredValue: wiredValue,
-            depthInTree: depthInTree,
-            dependencies: dependencies,
-            scheduler: scheduler
-        )
+    required init(value: consuming Value, depthInTree: Int, scheduler: Scheduler) {
+        animatedValue = AnimatedValue(value: value.animatableValue)
+        super.init(value: value, depthInTree: depthInTree, scheduler: scheduler)
+    }
+
+    override func valueDidInitialize() {
+        animatedValue.setValue(value.animatableValue)
     }
 
     override func valueDidChange(tx: inout _TransactionContext) {
         let didStartAnimation =
             animatedValue
             .setValueAndReturnIfAnimationWasStarted(
-                wiredValue.animatableValue,
+                value.animatableValue,
                 transaction: tx.transaction,
                 frameTime: tx.currentFrameTime
             )
@@ -171,11 +158,11 @@ where MountedBody == Value.Body._MountedNode {
         super.valueDidChange(tx: &tx)
     }
 
-    override func performUpdate(tx: inout _TransactionContext) {
-        var value = wiredValue
-        value.animatableValue = animatedValue.presentation
-        let body = trackDependencies { value.body }
-        Value.Body._patchNode(body, node: &child, tx: &tx)
+    override func render(tx: inout _TransactionContext) {
+        var presented = value
+        presented.animatableValue = animatedValue.presentation
+        let body = track { presented.body }
+        patchBody(body, tx: &tx)
     }
 
     override func progressAnimation(
@@ -187,7 +174,7 @@ where MountedBody == Value.Body._MountedNode {
         return animatedValue.isAnimating ? .stillRunning : .completed
     }
 
-    // A running animation retains the box; it must not update removed content.
+    // A running animation retains the node; it must not update removed content.
     override func unmount(_ context: inout _CommitContext) {
         super.unmount(&context)
         animatedValue.cancelAnimation()
