@@ -6,7 +6,6 @@ final class _TransitionRemoval: _PendingRemoval {
     private let nestedRemovals: [_PendingRemoval]
     private let leavingDOMNodes: [DOM.Node]
     private let handle: LayoutContainer.Handle?
-    /// The leaving nodes this removal made inert.
     private var inertDOMNodes: [DOM.Node] = []
 
     private var pendingAnimationCompletions = 0
@@ -135,7 +134,6 @@ final class _TransitionRemoval: _PendingRemoval {
         }
     }
 
-    /// Leaving content ignores input and gives up focus until it is removed or revived.
     private func makeLeavingDOMNodesInert(tx: inout _TransactionContext) {
         guard !leavingDOMNodes.isEmpty else { return }
         tx.scheduler.addCommitAction { [self] context in

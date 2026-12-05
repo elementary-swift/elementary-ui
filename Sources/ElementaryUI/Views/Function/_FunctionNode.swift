@@ -18,7 +18,7 @@ public struct __FunctionNode<
     ChildNode: ~Copyable
 >: ~Copyable
 where ChildNode == Value.Body._MountedNode {
-    // A single reference, so that type-erased slots store the node without a box.
+    // a single reference, so type-erased slots store it without a box
     private let function: SchedulableFunction<Value, ChildNode>
 
     init(
@@ -60,16 +60,12 @@ where ChildNode == Value.Body._MountedNode {
     }
 }
 
-/// The scheduled node of a function view: it renders the view's body, and again whenever the
-/// view or anything the body read changes.
 class SchedulableFunction<
     Value: __FunctionView,
     MountedBody: ~Copyable
 >: SchedulableNode
 where MountedBody == Value.Body._MountedNode {
-    /// The view, its dynamic properties initialized.
     final var value: Value
-    /// Set as soon as the body mounted, right after the node was created.
     private final var mountedBody: MountedBody?
 
     required init(value: consuming Value, depthInTree: Int, scheduler: Scheduler) {
@@ -83,7 +79,7 @@ where MountedBody == Value.Body._MountedNode {
         ctx: inout _MountContext
     ) -> Self {
         let function = Self(value: value, depthInTree: context.functionDepth, scheduler: ctx.scheduler)
-        ctx.addEnvironmentDependencies(of: function) {
+        EnvironmentTracking.withTracking(of: function, in: &ctx) {
             Value.__initializeDynamicProperties(&function.value, context: context)
         }
         function.valueDidInitialize()
@@ -92,7 +88,6 @@ where MountedBody == Value.Body._MountedNode {
         bodyContext.functionDepth += 1
         let body = function.track { function.value.body }
         function.mountedBody = Value.Body._makeNode(body, context: bodyContext, ctx: &ctx)
-        // after its body registered
         ctx.registerFunction(function)
         return function
     }
@@ -110,10 +105,8 @@ where MountedBody == Value.Body._MountedNode {
         valueDidChange(tx: &tx)
     }
 
-    /// The view's dynamic properties were initialized at mount.
     func valueDidInitialize() {}
 
-    /// The parent patched in a different view.
     func valueDidChange(tx: inout _TransactionContext) {
         update(tx: &tx)
     }
@@ -174,7 +167,7 @@ where MountedBody == Value.Body._MountedNode {
         return animatedValue.isAnimating ? .stillRunning : .completed
     }
 
-    // A running animation retains the node; it must not update removed content.
+    // a running animation retains the node
     override func unmount(_ context: inout _CommitContext) {
         super.unmount(&context)
         animatedValue.cancelAnimation()

@@ -27,7 +27,7 @@ private final class DropProbe: @unchecked Sendable {
 
 // MARK: - views
 
-/// For views that must compare equal to their previous value: a probe property would not.
+/// Compares equal to its previous value, which a probe property would prevent.
 nonisolated(unsafe) private var quietRenders: [String] = []
 
 private func quietRecord(_ value: String) -> String {
@@ -210,7 +210,7 @@ private struct ProbeTransitionParent {
     }
 }
 
-/// Its probe reads the model only while exiting: it starts tracking as the exit starts.
+/// Reads the model only while exiting.
 private struct ExitProbeTransition: Transition {
     let model: DropModel
     let probe: DropProbe
@@ -459,7 +459,7 @@ struct DroppedContentTests {
     }
 
     @Test
-    func nestedContentOfLeavingContentIsPausedUntilRevived() {
+    func nestedContentOfLeavingContentRunsNoUpdatesUntilRevived() {
         let model = DropModel()
         let dom = TestDOM()
         dom.mount { NestedFadingParent(model: model) }
@@ -488,7 +488,7 @@ struct DroppedContentTests {
     }
 
     @Test
-    func revivalRerendersOnlyWhatChangedWhilePaused() {
+    func revivalRerendersOnlyWhatChangedWhileLeaving() {
         let model = DropModel()
         let dom = TestDOM()
         dom.mount { QuietFadingParent(model: model) }
@@ -511,7 +511,7 @@ struct DroppedContentTests {
     }
 
     @Test
-    func nodeThatStartsTrackingAsTheExitStartsStaysPaused() {
+    func nodeThatStartsTrackingAsTheExitStartsRunsNoUpdates() {
         let model = DropModel()
         let probe = DropProbe()
         let dom = TestDOM()
@@ -585,7 +585,7 @@ struct DroppedContentTests {
             model.isVisible = false
         }
         dom.runNextFrame()
-        // the child's own update does not run: its transition plays as part of the parent's removal
+        // the child's update doesn't run; it exits with its parent
         #expect(dom.rootElement.children.map(\.tagName) == ["p", "span"])
 
         dom.finishAnimations()

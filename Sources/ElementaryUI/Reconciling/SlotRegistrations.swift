@@ -21,15 +21,10 @@ enum SlotRegistration: ~Copyable {
     case transition(_TransitionElement)
     /// A dependency of a node in the slot, removed when the slot is dropped.
     case dependency(Dependency)
-    /// A scheduled node in the slot: paused while the slot is dropped, stopped on unmount.
     case function(SchedulableNode)
-    /// A container in the slot: its slots pause, resume and unmount with this one.
     case container(MountContainer)
 }
 
-/// A slot's registrations in order: none or a single one without allocating,
-/// more in one exactly sized allocation.
-///
 /// Nodes register after mounting their children, so running the registrations
 /// in order unmounts children before their parents and siblings in order.
 enum SlotRegistrations: ~Copyable {
@@ -37,7 +32,7 @@ enum SlotRegistrations: ~Copyable {
     case one(SlotRegistration)
     case many(RigidArray<SlotRegistration>)
 
-    // inline(__always): the walk is on every slot drop, and the closure call costs more than the work
+    // inline(__always): the closure call costs more than the walk
     @inline(__always)
     borrowing func forEach(_ body: (borrowing SlotRegistration) -> Void) {
         switch self {
@@ -62,23 +57,11 @@ enum SlotRegistrations: ~Copyable {
         }
     }
 
-    /// Pauses the scheduled nodes of a dropped slot, including those in nested containers.
-    borrowing func pauseScheduling() {
+    borrowing func setLeaveStatus(isLeaving: Bool, tx: inout _TransactionContext) {
         forEach { registration in
             switch registration {
-            case .function(let node): node.pauseScheduling()
-            case .container(let container): container.pauseScheduling()
-            default: break
-            }
-        }
-    }
-
-    /// Resumes what ``pauseScheduling()`` paused, queueing nodes that missed an update.
-    borrowing func resumeScheduling(_ tx: inout _TransactionContext) {
-        forEach { registration in
-            switch registration {
-            case .function(let node): node.resumeScheduling(&tx)
-            case .container(let container): container.resumeScheduling(&tx)
+            case .function(let node): node.setLeaveStatus(isLeaving: isLeaving, tx: &tx)
+            case .container(let container): container.setLeaveStatus(isLeaving: isLeaving, tx: &tx)
             default: break
             }
         }

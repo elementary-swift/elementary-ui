@@ -1,12 +1,10 @@
 /// Synchronous tracking of reactive dependencies.
 package enum ReactiveTracking {
-    /// Observes the reactive properties its last ``track(_:)`` read. `onChange` runs
-    /// synchronously on the writer's thread, before each change.
-    ///
-    /// A listener allocates nothing until a tracking pass first reads something.
+    /// Observes what its last ``track(_:)`` read. `onChange` runs synchronously on the
+    /// writer's thread, before each change.
     package struct Listener: ~Copyable, Sendable {
         private let handler: _ListenerHandler
-        /// What trackers notify; created by the first pass that reads anything.
+        /// Created by the first pass that reads anything.
         @usableFromInline
         var core: _ListenerCore?
         @usableFromInline
@@ -16,8 +14,7 @@ package enum ReactiveTracking {
             handler = .closure(onChange)
         }
 
-        /// Calls `onChange` with `context`. `context` must stay valid until the listener is
-        /// cancelled or dropped.
+        /// `context` must stay valid until the listener is cancelled or dropped.
         package init(
             context: UnsafeMutableRawPointer?,
             onChange: @convention(c) (UnsafeMutableRawPointer?) -> Void
@@ -25,8 +22,8 @@ package enum ReactiveTracking {
             handler = .function(context: context, onChange: onChange)
         }
 
-        /// Runs `apply` and observes exactly the properties it reads, replacing those of the
-        /// previous pass. The reads are also reported to enclosing tracking scopes.
+        /// Observes what `apply` reads, in place of the previous pass. Reads also count for
+        /// enclosing tracking scopes.
         @inlinable
         package mutating func track<T>(_ apply: () -> T) -> T {
             let value = dependencies.collect(apply)
@@ -43,7 +40,6 @@ package enum ReactiveTracking {
             dependencies.observe(by: core!)
         }
 
-        /// Stops the listener; it is not notified again. Dropping the listener does the same.
         package consuming func cancel() {}
 
         deinit {

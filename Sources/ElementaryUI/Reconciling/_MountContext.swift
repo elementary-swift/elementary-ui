@@ -1,6 +1,5 @@
 import BasicContainers
 import SpanPreview
-import _ThreadLocal
 
 /// Collects what a mount produces into scratch frames, then hands it to its
 /// owner: an element takes its children's layout nodes, a slot takes its
@@ -58,13 +57,11 @@ public struct _MountContext: ~Copyable, ~Escapable {
         registrations.append(.unmountable(entry))
     }
 
-    /// Runs `load`, a function view loading its `@Environment` properties, making `node`
-    /// depend on what it loads until the enclosing slot is dropped.
-    mutating func addEnvironmentDependencies(of node: DependencyNode, loadingWith load: () -> Void) {
-        registrations.withUnsafeBuffer { registrations in
-            var dependent = EnvironmentDependent(node: node, registrations: registrations)
-            dependent.whileLoading(load)
-        }
+    /// The pointer is valid only during `body`, which must not mount into this context.
+    mutating func withUnsafeRegistrations<R>(
+        _ body: (UnsafeMutablePointer<UniqueArray<SlotRegistration>>) -> R
+    ) -> R {
+        registrations.withUnsafeBuffer(body)
     }
 
     /// Makes `dependent` depend on `source` until the enclosing slot is dropped.
@@ -72,14 +69,12 @@ public struct _MountContext: ~Copyable, ~Escapable {
         registrations.append(.dependency(dependent.addDependency(on: source)))
     }
 
-    /// Registers a scheduled node with the enclosing slot, which pauses it while
-    /// dropped and unmounts it. Register after mounting its body.
+    /// Register after mounting its body.
     mutating func registerFunction(_ node: SchedulableNode) {
         registrations.append(.function(node))
     }
 
-    /// Registers a container with the enclosing slot. Register after mounting
-    /// its slots.
+    /// Register after mounting its slots.
     mutating func registerContainer(_ container: MountContainer) {
         registrations.append(.container(container))
     }
@@ -222,35 +217,5 @@ private extension LayoutNode {
         case .elementNode(let node), .textNode(let node): node
         case .container: fatalError("dynamic container in static node list")
         }
-    }
-}
-
-/// While a function view loads its `@Environment` properties at mount: the node that depends
-/// on what it loads, and the registrations of the slot it mounts in.
-///
-/// Loading outside of that, as in server rendering, adds no dependency.
-private struct EnvironmentDependent {
-    nonisolated(unsafe) static var current = ThreadLocalSlot()
-
-    let node: DependencyNode
-    let registrations: UnsafeMutablePointer<UniqueArray<SlotRegistration>>
-
-    mutating func whileLoading(_ load: () -> Void) {
-        withUnsafeMutablePointer(to: &self) { dependent in
-            let enclosing = Self.current.value
-            Self.current.value = UnsafeMutableRawPointer(dependent)
-            load()
-            Self.current.value = enclosing
-        }
-    }
-}
-
-extension EnvironmentSlot {
-    /// An `@Environment` property loaded this slot.
-    func didLoad() {
-        guard let dependent = EnvironmentDependent.current.value?.assumingMemoryBound(to: EnvironmentDependent.self) else {
-            return
-        }
-        dependent.pointee.registrations.pointee.append(.dependency(dependent.pointee.node.addDependency(on: self)))
     }
 }

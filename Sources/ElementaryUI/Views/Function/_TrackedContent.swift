@@ -1,5 +1,4 @@
-/// Renders `content(input)` in a scheduled node of its own, so reactive reads made while
-/// building the content are tracked by (and re-run) this node alone.
+/// Gives `content(input)` its own node, so its reactive reads re-run only it.
 struct _TrackedContent<Input, Content: MarkupContent & _Mountable>: __FunctionView {
     var input: Input
     var content: (Input) -> Content

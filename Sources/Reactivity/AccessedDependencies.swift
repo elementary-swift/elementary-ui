@@ -26,8 +26,6 @@ extension ReactiveTracking {
 
         var isEmpty: Bool { accesses.isEmpty }
 
-        /// Runs `apply` as a new tracking pass.
-        ///
         /// Only the call to `apply` is generic and inlined; the rest of the pass is not.
         @inlinable
         mutating func collect<T>(_ apply: () -> T) -> T {

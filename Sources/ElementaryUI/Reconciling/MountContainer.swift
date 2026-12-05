@@ -21,8 +21,7 @@ import SpanPreview
 /// - `removedSlots`: done; the next `collect` emits their `.removed` layout
 ///   ops and unmounts them.
 ///
-/// A slot that leaves the active lane pauses its scheduled nodes, so dropped
-/// content runs no more updates; a revived slot resumes them.
+/// Dropped slots mark their scheduled nodes as leaving, which run no updates.
 final class MountContainer {
     private let viewContext: _ViewContext
     private var activeSlots: UniqueArray<Slot>
@@ -213,18 +212,10 @@ final class MountContainer {
 }
 
 extension MountContainer {
-    /// The slot holding this container was dropped. Slots in the other lanes
-    /// paused when they left.
-    func pauseScheduling() {
+    /// Slots in the leaving and removed lanes already have their own status.
+    func setLeaveStatus(isLeaving: Bool, tx: inout _TransactionContext) {
         for index in activeSlots.indices {
-            activeSlots[index].registrations.pauseScheduling()
-        }
-    }
-
-    /// The slot holding this container was revived.
-    func resumeScheduling(_ tx: inout _TransactionContext) {
-        for index in activeSlots.indices {
-            activeSlots[index].registrations.resumeScheduling(&tx)
+            activeSlots[index].registrations.setLeaveStatus(isLeaving: isLeaving, tx: &tx)
         }
     }
 
@@ -295,14 +286,12 @@ extension MountContainer {
             patchNode(newKeyIndex, &node, &tx)
         }
 
-        /// Aborts the exit transition of a slot revived from the leaving lane,
-        /// and resumes its content.
         // inline(never): keeps the rare path out of every slot patch
         @inline(never)
         private mutating func revive(tx: inout _TransactionContext) {
             pendingRemoval.take()!.cancel(tx: &tx)
             placement = .moved
-            registrations.resumeScheduling(&tx)
+            registrations.setLeaveStatus(isLeaving: false, tx: &tx)
         }
 
         mutating func markMoved() {
@@ -311,9 +300,7 @@ extension MountContainer {
             }
         }
 
-        /// Starts the exit transitions of a slot that just left the active lane,
-        /// and pauses its content. Returns true if the removal is deferred: the
-        /// slot must park in the leaving lane until its transitions finish.
+        /// Returns whether removal waits for exit transitions.
         ///
         /// Slots added and dropped within the same patch never entered layout,
         /// so they skip transitions (and their `.added` placement makes
@@ -323,8 +310,8 @@ extension MountContainer {
             handle: LayoutContainer.Handle?
         ) -> Bool {
             let isDeferred = deferRemovalIfNeeded(tx: &tx, handle: handle)
-            // after the exit started: starting it renders transition bodies
-            registrations.pauseScheduling()
+            // after starting the exit, which renders transition bodies
+            registrations.setLeaveStatus(isLeaving: true, tx: &tx)
             return isDeferred
         }
 
@@ -353,8 +340,7 @@ extension MountContainer {
             let childOp: LayoutPass.Entry.LayoutOp
             switch (placement, parentOp) {
             case (.added, .removed):
-                // Mounted after its parent was dropped (by a transition body
-                // rendering as the exit started): never entered the DOM.
+                // mounted by an exit transition: never entered the DOM
                 placement = .unchanged
                 return
             case (_, .removed), (.unchanged, _):
