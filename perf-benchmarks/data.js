@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796076696428,
+  "lastUpdate": 1796510567307,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -6585,6 +6585,90 @@ window.BENCHMARK_DATA = {
           {
             "name": "09_clear1k_x8",
             "value": 33.25,
+            "unit": "ms"
+          },
+          {
+            "name": "21_ready-memory",
+            "value": 1.04,
+            "unit": "MB"
+          },
+          {
+            "name": "22_run-memory",
+            "value": 1.85,
+            "unit": "MB"
+          },
+          {
+            "name": "25_run-clear-memory",
+            "value": 1.35,
+            "unit": "MB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "52261246+sliemeobn@users.noreply.github.com",
+            "name": "Simon Leeb",
+            "username": "sliemeobn"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "9af987478f49eaed5bbe2b5308a41058332adfb3",
+          "message": "Stop leaving content from running updates (#173)\n\n* stop dropped content from running updates\n\n* unify function nodes and register dependencies on the slot\n\n* make Listener.cancel consuming\n\n* add EnvironmentTracking, rename pause to leave status, trim comments\n\n* animate transition bodies of leaving content\n\n* render animation frames of leaving content\n\n* move function-node plumbing out of line",
+          "timestamp": "2026-12-05T23:31:36+01:00",
+          "tree_id": "77ae1b78c97748ea386f64dd801b34fcbe002dd8",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/9af987478f49eaed5bbe2b5308a41058332adfb3"
+        },
+        "date": 1796510566307,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "01_run1k",
+            "value": 96.61,
+            "unit": "ms"
+          },
+          {
+            "name": "02_replace1k",
+            "value": 113.61,
+            "unit": "ms"
+          },
+          {
+            "name": "03_update10th1k_x16",
+            "value": 199.45,
+            "unit": "ms"
+          },
+          {
+            "name": "04_select1k",
+            "value": 11.85,
+            "unit": "ms"
+          },
+          {
+            "name": "05_swap1k",
+            "value": 56.55,
+            "unit": "ms"
+          },
+          {
+            "name": "06_remove-one-1k",
+            "value": 41.02,
+            "unit": "ms"
+          },
+          {
+            "name": "07_create10k",
+            "value": 1110.35,
+            "unit": "ms"
+          },
+          {
+            "name": "08_create1k-after1k_x2",
+            "value": 114.5,
+            "unit": "ms"
+          },
+          {
+            "name": "09_clear1k_x8",
+            "value": 55.13,
             "unit": "ms"
           },
           {
