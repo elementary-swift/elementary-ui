@@ -95,7 +95,7 @@ struct EnvionmentTests {
 
         var view = TestView()
         context.environment.bar = 42
-        TestView.__applyContext(context, to: &view)
+        TestView.__initializeDynamicProperties(&view, context: context)
 
         #expect(view.foo == "bar")
         #expect(view.bar == 42)

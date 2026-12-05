@@ -636,6 +636,18 @@ fileprivate func bjs_JSElement_removeAttribute_extern(_ self: Int32, _ nameWord0
 }
 
 #if arch(wasm32)
+@_extern(wasm, module: "BrowserInterop", name: "bjs_JSElement_hasAttribute")
+fileprivate func bjs_JSElement_hasAttribute_extern(_ self: Int32, _ nameWord0: Int32, _ nameWord1: Int32, _ nameWord2: Int32) -> Int32
+#else
+fileprivate func bjs_JSElement_hasAttribute_extern(_ self: Int32, _ nameWord0: Int32, _ nameWord1: Int32, _ nameWord2: Int32) -> Int32 {
+    fatalError("Only available on WebAssembly")
+}
+#endif
+@inline(never) fileprivate func bjs_JSElement_hasAttribute(_ self: Int32, _ nameWord0: Int32, _ nameWord1: Int32, _ nameWord2: Int32) -> Int32 {
+    return bjs_JSElement_hasAttribute_extern(self, nameWord0, nameWord1, nameWord2)
+}
+
+#if arch(wasm32)
 @_extern(wasm, module: "BrowserInterop", name: "bjs_JSElement_appendChild")
 fileprivate func bjs_JSElement_appendChild_extern(_ self: Int32, _ child: Int32) -> Void
 #else
@@ -793,6 +805,19 @@ func _$JSElement_removeAttribute(_ self: JSObject, _ name: String) throws(JSExce
     if let error = _swift_js_take_exception() {
         throw error
     }
+}
+
+func _$JSElement_hasAttribute(_ self: JSObject, _ name: String) throws(JSException) -> Bool {
+    let ret0 = name.bridgeJSWithLoweredParameter { (nameWord0, nameWord1, nameWord2) in
+        let selfValue = self.bridgeJSLowerParameter()
+        let ret = bjs_JSElement_hasAttribute(selfValue, nameWord0, nameWord1, nameWord2)
+        return ret
+    }
+    let ret = ret0
+    if let error = _swift_js_take_exception() {
+        throw error
+    }
+    return Bool.bridgeJSLiftReturn(ret)
 }
 
 func _$JSElement_appendChild(_ self: JSObject, _ child: JSNode) throws(JSException) -> Void {

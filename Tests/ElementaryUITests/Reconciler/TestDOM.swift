@@ -239,6 +239,11 @@ final class TestDOM: DOM.Interactor {
         ops.append(.setAttr(node: label(node), name: name, value: value))
     }
 
+    func hasAttribute(_ node: DOM.Node, name: String) -> Bool {
+        guard case let .element(data) = node.value.kind else { return false }
+        return data.attributes[name] != nil
+    }
+
     func removeAttribute(_ node: DOM.Node, name: String) {
         guard case let .element(data) = node.value.kind else { return }
         data.attributes.removeValue(forKey: name)
@@ -306,6 +311,10 @@ final class TestDOM: DOM.Interactor {
     }
 
     func insertChild(_ child: DOM.Node, before sibling: DOM.Node?, in parent: DOM.Node) {
+        // like the DOM, inserting an attached node moves it
+        if let oldParent = child.value.parent, case let .element(data) = oldParent.kind {
+            data.children.removeAll { $0 === child.value }
+        }
         let index: Int
         if let sibling, let i = parent.value.children.firstIndex(where: { $0 === sibling.value }) {
             index = i

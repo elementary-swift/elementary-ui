@@ -6,6 +6,7 @@ final class _TransitionRemoval: _PendingRemoval {
     private let nestedRemovals: [_PendingRemoval]
     private let leavingDOMNodes: [DOM.Node]
     private let handle: LayoutContainer.Handle?
+    private var inertDOMNodes: [DOM.Node] = []
 
     private var pendingAnimationCompletions = 0
     private var isCancelled = false
@@ -67,6 +68,7 @@ final class _TransitionRemoval: _PendingRemoval {
         removal.startExitTransitions(tx: &tx)
         guard !removal.isComplete else { return nil }
         removal.reportLeavingDOMNodes(tx: &tx)
+        removal.makeLeavingDOMNodesInert(tx: &tx)
         return removal
     }
 
@@ -93,6 +95,7 @@ final class _TransitionRemoval: _PendingRemoval {
         for node in leavingDOMNodes {
             handle?.reportReenteringElement(node, &tx)
         }
+        restoreInertness(tx: &tx)
     }
 
     private func startExitTransitions(tx: inout _TransactionContext) {
@@ -128,6 +131,27 @@ final class _TransitionRemoval: _PendingRemoval {
     private func reportLeavingDOMNodes(tx: inout _TransactionContext) {
         for node in leavingDOMNodes {
             handle?.reportLeavingElement(node, &tx)
+        }
+    }
+
+    private func makeLeavingDOMNodesInert(tx: inout _TransactionContext) {
+        guard !leavingDOMNodes.isEmpty else { return }
+        tx.scheduler.addCommitAction { [self] context in
+            for node in leavingDOMNodes where !context.dom.hasAttribute(node, name: "inert") {
+                context.dom.setAttribute(node, name: "inert", value: "")
+                inertDOMNodes.append(node)
+            }
+        }
+    }
+
+    /// Removes `inert` where the exit added it, keeping any the content set itself.
+    private func restoreInertness(tx: inout _TransactionContext) {
+        guard !leavingDOMNodes.isEmpty else { return }
+        tx.scheduler.addCommitAction { [self] context in
+            for node in inertDOMNodes {
+                context.dom.removeAttribute(node, name: "inert")
+            }
+            inertDOMNodes.removeAll()
         }
     }
 

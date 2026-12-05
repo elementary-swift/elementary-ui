@@ -18,26 +18,22 @@ public struct __FunctionNode<
     ChildNode: ~Copyable
 >: ~Copyable
 where ChildNode == Value.Body._MountedNode {
-    private var core:
-        _FunctionNodeCore<
-            Value,
-            ChildNode,
-            SchedulableFunction<Value, ChildNode>
-        >
+    // a single reference, so type-erased slots store it without a box
+    private let function: SchedulableFunction<Value, ChildNode>
 
     init(
         value: consuming Value,
         context: borrowing _ViewContext,
         ctx: inout _MountContext
     ) {
-        core = .init(value: value, context: context, ctx: &ctx)
+        function = .mount(value, context: context, ctx: &ctx)
     }
 
     mutating func patch(
         _ value: consuming Value,
         tx: inout _TransactionContext
     ) {
-        core.patch(value, tx: &tx)
+        function.patch(value, tx: &tx)
     }
 }
 
@@ -46,261 +42,103 @@ public struct __AnimatableFunctionNode<
     ChildNode: ~Copyable
 >: ~Copyable
 where ChildNode == Value.Body._MountedNode {
-    private var core:
-        _FunctionNodeCore<
-            Value,
-            ChildNode,
-            AnimatableFunction<Value, ChildNode>
-        >
+    private let function: AnimatableFunction<Value, ChildNode>
 
     init(
         value: consuming Value,
         context: borrowing _ViewContext,
         ctx: inout _MountContext
     ) {
-        core = .init(value: value, context: context, ctx: &ctx)
-        // always boxed at mount, after its child registered
-        ctx.registerUnmount(core.mountedBox!)
+        function = .mount(value, context: context, ctx: &ctx)
     }
 
     mutating func patch(
         _ value: consuming Value,
         tx: inout _TransactionContext
     ) {
-        core.patch(value, tx: &tx)
+        function.patch(value, tx: &tx)
     }
-}
-
-private struct _FunctionNodeCore<
-    Value: __FunctionView,
-    ChildNode: ~Copyable,
-    Function: _FunctionScheduler
->: ~Copyable
-where
-    ChildNode == Value.Body._MountedNode,
-    Function.View == Value,
-    Function.ChildNode == ChildNode
-{
-    let context: _ViewContext
-    let state: Value.__ViewState
-    var lastValue: Value
-    var storage: Storage
-
-    enum Storage: ~Copyable {
-        case inline(ChildNode)
-        case box(Function)
-    }
-
-    init(
-        value: consuming Value,
-        context: borrowing _ViewContext,
-        ctx: inout _MountContext
-    ) {
-        let depthInTree = context.functionDepth
-        state = Value.__initializeState(from: value)
-
-        var childContext = copy context
-        childContext.functionDepth += 1
-        self.context = childContext
-
-        Value.__applyContext(context, to: &value)
-        Value.__restoreState(state, in: &value)
-
-        var dependencies: ReactiveTracking.AccessedDependencies?
-        let body = ReactiveTracking.track(into: &dependencies) { value.body }
-        lastValue = consume value
-
-        let childNode = Value.Body._makeNode(
-            body,
-            context: self.context,
-            ctx: &ctx
-        )
-
-        if dependencies != nil || Value.__hasEnvironmentDependencies || Function.boxesWithoutTracking {
-            let function = Storage.makeBox(
-                child: childNode,
-                value: lastValue,
-                depthInTree: depthInTree,
-                dependencies: dependencies,
-                scheduler: ctx.scheduler
-            )
-            Value.__addEnvironmentDependencies(lastValue, _EnvironmentDependent(node: function), ctx: &ctx)
-            storage = .box(function)
-        } else {
-            storage = .inline(childNode)
-        }
-    }
-
-    mutating func patch(
-        _ newValue: consuming Value,
-        tx: inout _TransactionContext
-    ) {
-        guard !Value.__areEqual(a: newValue, b: lastValue) else {
-            return
-        }
-
-        Value.__applyContext(context, to: &newValue)
-        Value.__restoreState(state, in: &newValue)
-
-        storage.patch(
-            &newValue,
-            childFunctionDepth: context.functionDepth,
-            tx: &tx
-        )
-
-        lastValue = consume newValue
-    }
-
-    var mountedBox: Function? {
-        switch storage {
-        case .box(let function): function
-        case .inline: nil
-        }
-    }
-}
-
-private extension _FunctionNodeCore.Storage where ChildNode: ~Copyable {
-    static func makeBox(
-        child: consuming ChildNode,
-        value: borrowing Value,
-        depthInTree: Int,
-        dependencies: consuming ReactiveTracking.AccessedDependencies?,
-        scheduler: Scheduler
-    ) -> Function {
-        let function = Function(
-            child: child,
-            wiredValue: copy value,
-            depthInTree: depthInTree
-        )
-        if let dependencies {
-            function.startTracking(dependencies, scheduler: scheduler)
-        }
-        return function
-    }
-
-    // `value` is inout so the tracking closure can read it without a copy.
-    mutating func patch(
-        _ value: inout Value,
-        childFunctionDepth: Int,
-        tx: inout _TransactionContext
-    ) {
-        switch self {
-        case .inline(var child):
-            var dependencies: ReactiveTracking.AccessedDependencies?
-            let body = ReactiveTracking.track(into: &dependencies) { value.body }
-            Value.Body._patchNode(body, node: &child, tx: &tx)
-
-            if dependencies != nil || Function.boxesWithoutTracking {
-                self = .box(
-                    Self.makeBox(
-                        child: child,
-                        value: value,
-                        depthInTree: childFunctionDepth - 1,
-                        dependencies: dependencies,
-                        scheduler: tx.scheduler
-                    )
-                )
-            } else {
-                self = .inline(child)
-            }
-
-        case .box(let function):
-            function.updateValue(value, tx: &tx)
-            self = .box(function)
-        }
-    }
-}
-
-private protocol _FunctionScheduler<View, ChildNode>: AnyObject
-where Self: SchedulableNode {
-    associatedtype View: __FunctionView
-    associatedtype ChildNode: ~Copyable
-
-    static var boxesWithoutTracking: Bool { get }
-
-    init(
-        child: consuming ChildNode,
-        wiredValue: View,
-        depthInTree: Int
-    )
-
-    func updateValue(
-        _ value: borrowing View,
-        tx: inout _TransactionContext
-    )
 }
 
 class SchedulableFunction<
     Value: __FunctionView,
     MountedBody: ~Copyable
->: SchedulableNode, _FunctionScheduler
+>: SchedulableNode
 where MountedBody == Value.Body._MountedNode {
-    typealias View = Value
-    typealias ChildNode = MountedBody
+    final var value: Value
+    private final var mountedBody: MountedBody?
 
-    class var boxesWithoutTracking: Bool { false }
-
-    var child: MountedBody
-    var wiredValue: Value
-
-    required init(
-        child: consuming MountedBody,
-        wiredValue: Value,
-        depthInTree: Int
-    ) {
-        self.child = child
-        self.wiredValue = wiredValue
-        super.init(depthInTree: depthInTree)
+    required init(value: consuming Value, depthInTree: Int, scheduler: Scheduler) {
+        self.value = value
+        super.init(depthInTree: depthInTree, scheduler: scheduler)
     }
 
-    func updateValue(
-        _ value: borrowing Value,
+    final class func mount(
+        _ value: consuming Value,
+        context: borrowing _ViewContext,
+        ctx: inout _MountContext
+    ) -> Self {
+        let function = Self(value: value, depthInTree: context.functionDepth, scheduler: ctx.scheduler)
+        EnvironmentTracking.withTracking(of: function, in: &ctx) {
+            Value.__initializeDynamicProperties(&function.value, context: context)
+        }
+        function.valueDidInitialize()
+
+        var bodyContext = copy context
+        bodyContext.functionDepth += 1
+        let body = function.track { function.value.body }
+        function.mountedBody = Value.Body._makeNode(body, context: bodyContext, ctx: &ctx)
+        ctx.registerFunction(function)
+        return function
+    }
+
+    @inline(never)
+    final func patch(
+        _ newValue: consuming Value,
         tx: inout _TransactionContext
     ) {
-        wiredValue = copy value
+        guard !Value.__areEqual(a: newValue, b: value) else {
+            return
+        }
+
+        Value.__moveDynamicProperties(from: &value, to: &newValue)
+        value = newValue
+        valueDidChange(tx: &tx)
+    }
+
+    func valueDidInitialize() {}
+
+    func valueDidChange(tx: inout _TransactionContext) {
         update(tx: &tx)
     }
 
-    override func performUpdate(tx: inout _TransactionContext) {
-        let body = trackDependencies(scheduler: tx.scheduler) { wiredValue.body }
-        Value.Body._patchNode(body, node: &child, tx: &tx)
+    override func render(tx: inout _TransactionContext) {
+        let body = track { value.body }
+        patchBody(body, tx: &tx)
     }
 
-    final func render(
-        _ value: consuming Value,
-        tx: inout _TransactionContext
-    ) {
-        let body = trackDependencies(scheduler: tx.scheduler) { value.body }
-        Value.Body._patchNode(body, node: &child, tx: &tx)
+    final func patchBody(_ body: consuming Value.Body, tx: inout _TransactionContext) {
+        Value.Body._patchNode(body, node: &mountedBody!, tx: &tx)
     }
 }
 
 final class AnimatableFunction<
     Value: __FunctionView & Animatable,
     MountedBody: ~Copyable
->: SchedulableFunction<Value, MountedBody>, Unmountable
+>: SchedulableFunction<Value, MountedBody>
 where MountedBody == Value.Body._MountedNode {
-    override class var boxesWithoutTracking: Bool { true }
-
     var animatedValue: AnimatedValue<Value.Value>
 
-    required init(
-        child: consuming MountedBody,
-        wiredValue: Value,
-        depthInTree: Int
-    ) {
-        animatedValue = AnimatedValue(value: wiredValue.animatableValue)
-        super.init(
-            child: child,
-            wiredValue: wiredValue,
-            depthInTree: depthInTree
-        )
+    required init(value: consuming Value, depthInTree: Int, scheduler: Scheduler) {
+        animatedValue = AnimatedValue(value: value.animatableValue)
+        super.init(value: value, depthInTree: depthInTree, scheduler: scheduler)
     }
 
-    override func updateValue(
-        _ value: borrowing Value,
-        tx: inout _TransactionContext
-    ) {
+    override func valueDidInitialize() {
+        animatedValue.setValue(value.animatableValue)
+    }
+
+    override func valueDidChange(tx: inout _TransactionContext) {
         let didStartAnimation =
             animatedValue
             .setValueAndReturnIfAnimationWasStarted(
@@ -311,15 +149,14 @@ where MountedBody == Value.Body._MountedNode {
         if didStartAnimation {
             tx.scheduler.registerAnimation(self)
         }
-
-        wiredValue = copy value
-        update(tx: &tx)
+        super.valueDidChange(tx: &tx)
     }
 
-    override func performUpdate(tx: inout _TransactionContext) {
-        var value = wiredValue
-        value.animatableValue = animatedValue.presentation
-        render(value, tx: &tx)
+    override func render(tx: inout _TransactionContext) {
+        var presented = value
+        presented.animatableValue = animatedValue.presentation
+        let body = track { presented.body }
+        patchBody(body, tx: &tx)
     }
 
     override func progressAnimation(
@@ -331,9 +168,9 @@ where MountedBody == Value.Body._MountedNode {
         return animatedValue.isAnimating ? .stillRunning : .completed
     }
 
-    // A running animation retains the box; it must not update removed content.
-    func unmount(_ context: inout _CommitContext) {
-        stopScheduling()
+    // a running animation retains the node
+    override func unmount(_ context: inout _CommitContext) {
+        super.unmount(&context)
         animatedValue.cancelAnimation()
     }
 }

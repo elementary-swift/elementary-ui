@@ -1,14 +1,6 @@
 public protocol __FunctionView: _Mountable, MarkupContent where Body: _Mountable {
-    associatedtype __ViewState
-
-    static func __initializeState(from view: borrowing Self) -> __ViewState
-    static func __restoreState(_ storage: __ViewState, in view: inout Self)
-
-    static func __applyContext(_ context: borrowing _ViewContext, to view: inout Self)
-    /// Whether the view has `@Environment` properties: it then reruns on its own when they change.
-    static var __hasEnvironmentDependencies: Bool { get }
-    /// Makes `dependent` depend on the environment slots `view` loaded when its context was applied.
-    static func __addEnvironmentDependencies(_ view: borrowing Self, _ dependent: borrowing _EnvironmentDependent, ctx: inout _MountContext)
+    static func __initializeDynamicProperties(_ view: inout Self, context: borrowing _ViewContext)
+    static func __moveDynamicProperties(from old: inout Self, to view: inout Self)
 
     static func __areEqual(a: borrowing Self, b: borrowing Self) -> Bool
 }
@@ -30,14 +22,6 @@ public extension __FunctionView {
     ) {
         node.patch(view, tx: &tx)
     }
-}
-
-public extension __FunctionView {
-    static var __hasEnvironmentDependencies: Bool { false }
-    static func __addEnvironmentDependencies(_ view: borrowing Self, _ dependent: borrowing _EnvironmentDependent, ctx: inout _MountContext)
-    {}
-    static func __initializeState(from view: borrowing Self) {}
-    static func __restoreState(_ storage: __ViewState, in view: inout Self) {}
 }
 
 public extension __FunctionView where Self: Animatable {
@@ -101,13 +85,11 @@ public extension __FunctionView {
 private extension __FunctionView {
     static func _serverBody(_ view: consuming Self) -> Body {
         var view = view
-        let state = __initializeState(from: view)
         if let store = _ServerRenderStore.current {
-            __applyContext(store.context, to: &view)
+            __initializeDynamicProperties(&view, context: store.context)
         } else {
-            __applyContext(.empty, to: &view)
+            __initializeDynamicProperties(&view, context: .empty)
         }
-        __restoreState(state, in: &view)
         return view.body
     }
 }

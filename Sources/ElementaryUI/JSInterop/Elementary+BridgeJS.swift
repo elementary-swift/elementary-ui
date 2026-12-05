@@ -143,6 +143,11 @@ final class BridgeJSDOMInteractor {
     }
 
     @inline(never)
+    func hasAttribute(_ node: DOM.Node, name: String) -> Bool {
+        (try? node.jsElement.hasAttribute(name)) ?? false
+    }
+
+    @inline(never)
     func addEventListener(_ node: DOM.Node, event: String, sink: borrowing DOM.EventSink) {
         _ = try? node.jsElement.addEventListener(event, sink.ref)
     }

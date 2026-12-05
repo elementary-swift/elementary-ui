@@ -7,15 +7,3 @@ final class EnvironmentSlot: DependencyNode {
         super.init()
     }
 }
-
-/// The node that reruns a view, for its `@Environment` properties to make it depend on
-/// the slots they loaded.
-public struct _EnvironmentDependent {
-    let node: DependencyNode
-
-    // inline(never): one copy for all `Environment<V>` (code size)
-    @inline(never)
-    func addDependency(on slot: EnvironmentSlot, ctx: inout _MountContext) {
-        ctx.addDependency(of: node, on: slot)
-    }
-}
