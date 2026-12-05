@@ -37,8 +37,8 @@ struct SwiftLogo {
 struct EnterIcon {
     var body: some View {
         SVG.svg(
-            .width(800),
-            .height(800),
+            .width(32),
+            .height(32),
             .viewBox(0, 0, 24, 24),
             .fill(.none)
         ) {
@@ -58,7 +58,7 @@ struct EnterIcon {
 @View
 struct BackspaceIcon {
     var body: some View {
-        SVG.svg(.width(800), .height(800), .viewBox(0, 0, 21, 21)) {
+        SVG.svg(.width(40), .height(40), .viewBox(0, 0, 21, 21)) {
             SVG.g(
                 .fill(.none),
                 .fillRule(.evenodd),
