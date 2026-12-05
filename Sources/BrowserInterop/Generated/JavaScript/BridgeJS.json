@@ -606,6 +606,30 @@
                   "isStatic" : false,
                   "isThrows" : true
                 },
+                "name" : "hasAttribute",
+                "parameters" : [
+                  {
+                    "name" : "name",
+                    "type" : {
+                      "string" : {
+
+                      }
+                    }
+                  }
+                ],
+                "returnType" : {
+                  "bool" : {
+
+                  }
+                }
+              },
+              {
+                "accessLevel" : "public",
+                "effects" : {
+                  "isAsync" : false,
+                  "isStatic" : false,
+                  "isThrows" : true
+                },
                 "name" : "appendChild",
                 "parameters" : [
                   {

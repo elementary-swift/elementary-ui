@@ -1,17 +1,30 @@
 import BasicContainers
 import Reactivity
 
+/// A node that re-runs when what it read changes.
 class SchedulableNode: DependencyNode {
     let depthInTree: Int
-    /// Created once the node has read anything reactive.
+    private let scheduler: Scheduler
     private var listener: ReactiveTracking.Listener?
-    private var scheduler: Scheduler?
-    /// Whether the node is queued and hasn't updated since.
+    /// Queued, or missed an update while leaving.
     fileprivate var hasPendingUpdate = false
+    /// Out of the active tree until unmounted or revived, with or without an exit transition.
+    fileprivate var isLeaving = false
 
-    init(depthInTree: Int) {
+    init(depthInTree: Int, scheduler: Scheduler) {
         self.depthInTree = depthInTree
+        self.scheduler = scheduler
         super.init()
+        // unretained: the listener is cancelled on unmount
+        listener = ReactiveTracking.Listener(
+            context: Unmanaged.passUnretained(self).toOpaque(),
+            onChange: Self.scheduleNode
+        )
+    }
+
+    private static let scheduleNode: @convention(c) (UnsafeMutableRawPointer?) -> Void = { context in
+        let node = Unmanaged<SchedulableNode>.fromOpaque(context!).takeUnretainedValue()
+        node.scheduler.invalidateFunction(node)
     }
 
     /// Queues the node in the running transaction.
@@ -19,54 +32,34 @@ class SchedulableNode: DependencyNode {
         context.addFunction(self)
     }
 
+    final func track<T>(_ body: () -> T) -> T {
+        listener!.track(body)
+    }
+
     /// Updates the node, whether it was queued or is updated by its parent or an animation.
     final func update(tx: inout _TransactionContext) {
         hasPendingUpdate = false
-        performUpdate(tx: &tx)
+        render(tx: &tx)
     }
 
-    /// Only called by ``update(tx:)``.
-    func performUpdate(tx: inout _TransactionContext) {}
+    func render(tx: inout _TransactionContext) {}
 
     func progressAnimation(tx: inout _TransactionContext) -> AnimationProgressResult {
         .completed
     }
 
-    /// Schedules the node whenever `dependencies` change.
-    final func startTracking(_ dependencies: consuming ReactiveTracking.AccessedDependencies, scheduler: Scheduler) {
-        self.scheduler = scheduler
-        // Unretained: the node owns the listener and cancels it when it stops scheduling.
-        listener = ReactiveTracking.Listener(
-            tracking: dependencies,
-            context: Unmanaged.passUnretained(self).toOpaque()
-        ) { context in
-            let node = Unmanaged<SchedulableNode>.fromOpaque(context).takeUnretainedValue()
-            guard let scheduler = node.scheduler else {
-                assertionFailure("listener notified after the node stopped scheduling")
-                return
-            }
-            scheduler.invalidateFunction(node)
+    final func setLeaveStatus(isLeaving: Bool, tx: inout _TransactionContext) {
+        guard self.isLeaving != isLeaving else { return }
+        self.isLeaving = isLeaving
+        if !isLeaving, hasPendingUpdate {
+            hasPendingUpdate = false
+            tx.addFunction(self)
         }
     }
 
-    /// Runs `body`, and schedules the node whenever anything it read changes.
-    final func trackDependencies<T>(scheduler: Scheduler, of body: () -> T) -> T {
-        if listener != nil {
-            return listener!.track(body)
-        }
-        var dependencies: ReactiveTracking.AccessedDependencies?
-        let value = ReactiveTracking.track(into: &dependencies, body)
-        if let dependencies = dependencies.take() {
-            startTracking(dependencies, scheduler: scheduler)
-        }
-        return value
-    }
-
-    /// Stops scheduling the node, and drops its pending update.
-    final func stopScheduling() {
+    func unmount(_ context: inout _CommitContext) {
         hasPendingUpdate = false
         listener.take()?.cancel()
-        scheduler = nil
     }
 }
 
@@ -78,7 +71,7 @@ struct PendingFunctionQueue: ~Copyable {
     }
 
     // Sorted by depth in descending order, so the shallowest function is always popped first.
-    // Entries of nodes that updated since they were queued are skipped.
+    // Stale and leaving entries are skipped.
     private var functionsToRun = UniqueArray<Entry>()
 
     var isEmpty: Bool { functionsToRun.isEmpty }
@@ -86,6 +79,7 @@ struct PendingFunctionQueue: ~Copyable {
     mutating func enqueue(_ function: SchedulableNode, transaction: Transaction? = nil) {
         guard !function.hasPendingUpdate else { return }
         function.hasPendingUpdate = true
+        guard !function.isLeaving else { return }
         logTrace("registering function run \(ObjectIdentifier(function))")
         // Insertion from the back: functions mostly arrive at equal or decreasing depth.
         functionsToRun.append(Entry(function: function, transaction: transaction))
@@ -98,7 +92,7 @@ struct PendingFunctionQueue: ~Copyable {
 
     mutating func next() -> (SchedulableNode, Transaction?)? {
         while let entry = functionsToRun.popLast() {
-            guard entry.function.hasPendingUpdate else { continue }
+            guard entry.function.hasPendingUpdate, !entry.function.isLeaving else { continue }
             return (entry.function, entry.transaction)
         }
         return nil

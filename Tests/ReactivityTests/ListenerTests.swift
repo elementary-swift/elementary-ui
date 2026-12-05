@@ -130,37 +130,14 @@ struct ListenerTests {
         #expect(changes.load(ordering: .relaxed) == 1)
     }
 
-    @Test func trackWithoutReadsReturnsNoDependencies() {
+    @Test func listenerAllocatesNothingUntilItReadsSomething() {
         let model = ListenerModel()
-        var dependencies: ReactiveTracking.AccessedDependencies?
-        let value = ReactiveTracking.track(into: &dependencies) { 42 }
+        var listener = ReactiveTracking.Listener {}
+        let value = listener.track { 42 }
         #expect(value == 42)
-        let hasDependencies = dependencies != nil
-        #expect(!hasDependencies)
-        _ = ReactiveTracking.track(into: &dependencies) { model.one }
-        let hasTrackedDependencies = dependencies != nil
-        #expect(hasTrackedDependencies)
-    }
-
-    @Test func listenerAdoptsTrackedDependenciesWithoutRerunning() {
-        let model = ListenerModel()
-        let changes = Atomic(0)
-        var runs = 0
-        var dependencies: ReactiveTracking.AccessedDependencies?
-        _ = ReactiveTracking.track(into: &dependencies) {
-            runs += 1
-            return model.one
-        }
-        var listener: ReactiveTracking.Listener? = ReactiveTracking.Listener(tracking: dependencies.take()!) {
-            changes.wrappingAdd(1, ordering: .relaxed)
-        }
-        #expect(runs == 1)
-        model.two = "untracked"
-        model.one = "tracked"
-        #expect(changes.load(ordering: .relaxed) == 1)
-        listener = nil
-        model.one = "dropped"
-        #expect(changes.load(ordering: .relaxed) == 1)
+        #expect(listener.core == nil)
+        listener.track { _ = model.one }
+        #expect(listener.core != nil)
     }
 
     @Test func retrackingTransitionsSubscriptions() {

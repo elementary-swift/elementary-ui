@@ -9,7 +9,8 @@ extension ReactiveTracking {
     /// Each tracking pass stamps the accesses it reads with a new generation: accesses with an
     /// older stamp were not read again, unsubscribed ones are new. A listener re-tracks into
     /// the same table, so stable dependencies cost no allocations.
-    package struct AccessedDependencies: ~Copyable, @unchecked Sendable {
+    @usableFromInline
+    struct AccessedDependencies: ~Copyable, @unchecked Sendable {
         // Unchecked: `enclosingPass` is only set during a tracking pass, which has exclusive access.
         private var accesses = _AccessTable()
         /// Wrapping is safe: observing a pass removes the accesses it did not read, so stamps
@@ -23,24 +24,19 @@ extension ReactiveTracking {
         @usableFromInline
         init() {}
 
-        package var isEmpty: Bool { accesses.isEmpty }
+        var isEmpty: Bool { accesses.isEmpty }
 
-        /// Runs `apply` as a new tracking pass. With a `listener`, the listener then observes
-        /// exactly what the pass read.
-        ///
         /// Only the call to `apply` is generic and inlined; the rest of the pass is not.
         @inlinable
-        mutating func collect<T>(observedBy listener: _ListenerCore? = nil, _ apply: () -> T) -> T {
-            let value = withUnsafeMutablePointer(to: &self) { pass in
+        mutating func collect<T>(_ apply: () -> T) -> T {
+            withUnsafeMutablePointer(to: &self) { pass in
                 Self.beginPass(pass)
                 defer { Self.endPass(pass) }
                 return apply()
             }
-            if let listener { observe(by: listener) }
-            return value
         }
 
-        @usableFromInline
+        @usableFromInline @inline(never)
         static func beginPass(_ pass: UnsafeMutablePointer<Self>) {
             pass.pointee.generation &+= 1
             pass.pointee.knownAccessCount = 0
@@ -49,7 +45,7 @@ extension ReactiveTracking {
             trackingSlot.value = UnsafeMutableRawPointer(pass)
         }
 
-        @usableFromInline
+        @usableFromInline @inline(never)
         static func endPass(_ pass: UnsafeMutablePointer<Self>) {
             trackingSlot.value = pass.pointee.enclosingPass.map { UnsafeMutableRawPointer($0) }
             pass.pointee.enclosingPass = nil

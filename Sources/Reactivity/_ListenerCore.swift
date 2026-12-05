@@ -60,6 +60,6 @@ enum _ListenerState: UInt8, AtomicRepresentable {
 // Unchecked: the owner of a `function` handler guarantees `context` may be used from any writer.
 enum _ListenerHandler: @unchecked Sendable {
     /// Needs no closure context, so it costs no allocation.
-    case function(context: UnsafeMutableRawPointer, onChange: @convention(c) (UnsafeMutableRawPointer) -> Void)
+    case function(context: UnsafeMutableRawPointer?, onChange: @convention(c) (UnsafeMutableRawPointer?) -> Void)
     case closure(@Sendable () -> Void)
 }

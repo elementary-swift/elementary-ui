@@ -57,9 +57,26 @@ public struct _MountContext: ~Copyable, ~Escapable {
         registrations.append(.unmountable(entry))
     }
 
+    /// The pointer is valid only during `body`, which must not mount into this context.
+    mutating func withUnsafeRegistrations<R>(
+        _ body: (UnsafeMutablePointer<UniqueArray<SlotRegistration>>) -> R
+    ) -> R {
+        registrations.withUnsafeBuffer(body)
+    }
+
     /// Makes `dependent` depend on `source` until the enclosing slot is dropped.
     mutating func addDependency(of dependent: DependencyNode, on source: DependencyNode) {
         registrations.append(.dependency(dependent.addDependency(on: source)))
+    }
+
+    /// Register after mounting its body.
+    mutating func registerFunction(_ node: SchedulableNode) {
+        registrations.append(.function(node))
+    }
+
+    /// Register after mounting its slots.
+    mutating func registerContainer(_ container: MountContainer) {
+        registrations.append(.container(container))
     }
 
     mutating func registerTransition(_ element: _TransitionElement) {
@@ -114,14 +131,14 @@ public struct _MountContext: ~Copyable, ~Escapable {
             key: key,
             node: node,
             layoutNodes: layoutNodes,
-            registrations: SlotRegistrations(registrations.take())
+            registrations: takeSlotRegistrations()
         )
     }
 
     /// Mounts the root's layout into `domNode` and hands over its registrations.
     mutating func mountRoot(in domNode: DOM.Node) -> SlotRegistrations {
         mountLayout(in: domNode, observers: [], ownsAllChildren: false)
-        return SlotRegistrations(registrations.take())
+        return takeSlotRegistrations()
     }
 
     /// Mounts an element's children into `domNode`. Their registrations stay with
@@ -173,6 +190,14 @@ public struct _MountContext: ~Copyable, ~Escapable {
         )
 
         container.commitInitialLayout(&commit)
+    }
+
+    private mutating func takeSlotRegistrations() -> SlotRegistrations {
+        switch registrations.count {
+        case 0: .none
+        case 1: .one(registrations.popLast()!)
+        default: .many(registrations.take())
+        }
     }
 
     private mutating func takeSlotLayoutNodes() -> SlotLayoutNodes {

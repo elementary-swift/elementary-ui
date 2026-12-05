@@ -5,11 +5,11 @@ import Testing
 struct ViewMacroTests {
     @Test
     func viewMacro() {
-        let view = MyView(number: 2)
-        let storage = MyView.__initializeState(from: view)
+        var view = MyView(number: 2)
+        MyView.__initializeDynamicProperties(&view, context: .empty)
 
         var view2 = MyView()
-        MyView.__restoreState(storage, in: &view2)
+        MyView.__moveDynamicProperties(from: &view, to: &view2)
         #expect(view2.number == 2)
     }
 

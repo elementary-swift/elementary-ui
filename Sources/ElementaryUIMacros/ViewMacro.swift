@@ -45,77 +45,44 @@ extension ViewMacro: ExtensionMacro {
         if needsFunctionView {
             var decls: [DeclSyntax] = []
 
-            // add loading environment properties
             let environmentNames = members.filter { $0.isEnvironmentProperty }.map { $0.trimmedIdentifier!.text }
-            let environmentLoads = environmentNames.map { "view._\($0).__load(from: context)" }
+            let stateNames = members.filter { $0.isStateProperty }.map { $0.trimmedIdentifier!.text }
+
+            var initializations: [String] = []
+            if !stateNames.isEmpty {
+                let stateInitializations = stateNames.map { "view._\($0).__initializeState(into: &values)" }
+                initializations.append(
+                    """
+                    let storage = _ViewStateStorage(count: \(stateNames.count)) { values in
+                        \(stateInitializations.joined(separator: "\n"))
+                    }
+                    """
+                )
+                initializations += stateNames.enumerated().map { index, name in
+                    "view._\(name).__restoreState(storage: storage, index: \(index))"
+                }
+            }
+            initializations += environmentNames.map { "view._\($0).__load(from: context)" }
+            let moves = (stateNames + environmentNames).map { "swap(&view._\($0), &old._\($0))" }
 
             decls.append(
                 DeclSyntax(
                     """
-                    \(access)static func __applyContext(_ context: borrowing _ViewContext, to view: inout Self) {
-                        \(raw: environmentLoads.joined(separator: "\n"))
+                    \(access)static func __initializeDynamicProperties(_ view: inout Self, context: borrowing _ViewContext) {
+                        \(raw: initializations.joined(separator: "\n"))
                     }
                     """
                 )
             )
-
-            // add environment dependencies
-            if !environmentNames.isEmpty {
-                let environmentDependencies = environmentNames.map { "view._\($0).__addDependency(of: dependent, ctx: &ctx)" }
-                decls.append(
-                    DeclSyntax(
-                        """
-                        \(access)static var __hasEnvironmentDependencies: Bool { true }
-                        \(access)static func __addEnvironmentDependencies(_ view: borrowing Self, _ dependent: borrowing _EnvironmentDependent, ctx: inout _MountContext) {
-                            \(raw: environmentDependencies.joined(separator: "\n"))
-                        }
-                        """
-                    )
+            decls.append(
+                DeclSyntax(
+                    """
+                    \(access)static func __moveDynamicProperties(from old: inout Self, to view: inout Self) {
+                        \(raw: moves.joined(separator: "\n"))
+                    }
+                    """
                 )
-            }
-
-            // add state members
-            let stateMembers = members.filter { $0.isStateProperty }
-            if !stateMembers.isEmpty {
-                var initCalls: [DeclSyntax] = []
-                var restoreCalls: [DeclSyntax] = []
-
-                for (index, member) in stateMembers.enumerated() {
-                    let name = member.trimmedIdentifier!.text
-
-                    initCalls.append("view._\(raw: name).__initializeState(into: &values)")
-                    restoreCalls.append("view._\(raw: name).__restoreState(storage: storage, index: \(raw: index))")
-                }
-
-                decls.append(
-                    DeclSyntax(
-                        """
-                        \(access)static func __initializeState(from view: borrowing Self) -> _ViewStateStorage {
-                            _ViewStateStorage(count: \(raw: stateMembers.count)) { values in
-                                \(raw: initCalls.map { $0.description }.joined(separator: "\n"))
-                            }
-                        }
-                        """
-                    )
-                )
-                decls.append(
-                    DeclSyntax(
-                        """
-                        \(access)static func __restoreState(_ storage: _ViewStateStorage, in view: inout Self) {
-                            \(raw: restoreCalls.map { $0.description }.joined(separator: "\n"))
-                        }
-                        """
-                    )
-                )
-            } else {
-                decls.append(
-                    DeclSyntax(
-                        """
-                        \(access)typealias __ViewState = Void
-                        """
-                    )
-                )
-            }
+            )
 
             var conformances = ["__FunctionView"]
             if shouldGenerateSVGView, needsSVGView, !declaration.inherits(named: "SVGView") {

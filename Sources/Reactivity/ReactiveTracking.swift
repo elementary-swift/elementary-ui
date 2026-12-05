@@ -1,64 +1,49 @@
 /// Synchronous tracking of reactive dependencies.
 package enum ReactiveTracking {
-    /// Runs `apply` and collects the reactive properties it reads into `dependencies`, without
-    /// observing them; `nil` if nothing reactive was read.
-    @inlinable
-    package static func track<Value>(
-        into dependencies: inout AccessedDependencies?,
-        _ apply: () -> Value
-    ) -> Value {
-        var accessed = AccessedDependencies()
-        let value = accessed.collect(apply)
-        if accessed.isEmpty {
-            dependencies = nil
-        } else {
-            dependencies = consume accessed
-        }
-        return value
-    }
-
-    /// Observes reactive properties, which `track` replaces. `onChange` runs synchronously
-    /// on the writer's thread, before each change.
+    /// Observes what its last ``track(_:)`` read. `onChange` runs synchronously on the
+    /// writer's thread, before each change.
     package struct Listener: ~Copyable, Sendable {
+        private let handler: _ListenerHandler
+        /// Created by the first pass that reads anything.
         @usableFromInline
-        let core: _ListenerCore
+        var core: _ListenerCore?
         @usableFromInline
-        var dependencies: AccessedDependencies
+        var dependencies = AccessedDependencies()
 
-        /// Starts observing dependencies collected by ``ReactiveTracking/track(into:_:)``.
-        package init(tracking dependencies: consuming AccessedDependencies, onChange: @escaping @Sendable () -> Void) {
-            self.init(tracking: dependencies, handler: .closure(onChange))
+        package init(onChange: @escaping @Sendable () -> Void) {
+            handler = .closure(onChange)
         }
 
-        /// Starts observing dependencies collected by ``ReactiveTracking/track(into:_:)``, calling
-        /// `onChange` with `context`. `context` must stay valid until the listener is cancelled or dropped.
+        /// `context` must stay valid until the listener is cancelled or dropped.
         package init(
-            tracking dependencies: consuming AccessedDependencies,
-            context: UnsafeMutableRawPointer,
-            onChange: @convention(c) (UnsafeMutableRawPointer) -> Void
+            context: UnsafeMutableRawPointer?,
+            onChange: @convention(c) (UnsafeMutableRawPointer?) -> Void
         ) {
-            self.init(tracking: dependencies, handler: .function(context: context, onChange: onChange))
+            handler = .function(context: context, onChange: onChange)
         }
 
-        private init(tracking dependencies: consuming AccessedDependencies, handler: _ListenerHandler) {
-            core = _ListenerCore(handler: handler)
-            self.dependencies = dependencies
-            self.dependencies.observe(by: core)
-        }
-
-        /// Runs `apply` and replaces the observed properties with the ones it reads.
-        /// The reads are also reported to enclosing tracking scopes.
+        /// Observes what `apply` reads, in place of the previous pass. Reads also count for
+        /// enclosing tracking scopes.
         @inlinable
         package mutating func track<T>(_ apply: () -> T) -> T {
-            dependencies.collect(observedBy: core, apply)
+            let value = dependencies.collect(apply)
+            observeLastPass()
+            return value
         }
 
-        /// Stops the listener; it is not notified again. Dropping it does the same.
-        package consuming func cancel() {
-            // Consuming `self` runs `deinit`, which cancels and unsubscribes.
+        @usableFromInline
+        mutating func observeLastPass() {
+            if core == nil {
+                guard !dependencies.isEmpty else { return }
+                core = _ListenerCore(handler: handler)
+            }
+            dependencies.observe(by: core!)
         }
+
+        package consuming func cancel() {}
 
         deinit {
+            guard let core else { return }
             // Cancel first: a notification in progress may still hold a snapshot with `core`.
             core.cancel()
             dependencies.release(core)

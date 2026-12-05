@@ -21,42 +21,81 @@ enum SlotRegistration: ~Copyable {
     case transition(_TransitionElement)
     /// A dependency of a node in the slot, removed when the slot is dropped.
     case dependency(Dependency)
+    case function(SchedulableNode)
+    case container(MountContainer)
 }
 
-/// A slot's registrations in order, in one exactly sized allocation (none for
-/// a slot without registrations).
-///
 /// Nodes register after mounting their children, so running the registrations
 /// in order unmounts children before their parents and siblings in order.
-struct SlotRegistrations: ~Copyable {
-    private var registrations: RigidArray<SlotRegistration>
+enum SlotRegistrations: ~Copyable {
+    case none
+    case one(SlotRegistration)
+    case many(RigidArray<SlotRegistration>)
 
-    init(_ registrations: consuming RigidArray<SlotRegistration>) {
-        self.registrations = registrations
+    // inline(__always): the closure call costs more than the walk
+    @inline(__always)
+    borrowing func forEach(_ body: (borrowing SlotRegistration) -> Void) {
+        switch self {
+        case .none:
+            break
+        case .one(let registration):
+            body(registration)
+        case .many(let registrations):
+            let registrations = registrations.span
+            for index in registrations.indices {
+                body(registrations[unchecked: index])
+            }
+        }
     }
 
     borrowing func collectTransitions(into result: inout [_TransitionElement]) {
-        let registrations = registrations.span
-        for index in registrations.indices {
-            switch registrations[unchecked: index] {
+        forEach { registration in
+            switch registration {
             case .transition(let element): result.append(element)
             default: break
             }
         }
     }
 
+    borrowing func setLeaveStatus(isLeaving: Bool, tx: inout _TransactionContext) {
+        forEach { registration in
+            switch registration {
+            case .function(let node): node.setLeaveStatus(isLeaving: isLeaving, tx: &tx)
+            case .container(let container): container.setLeaveStatus(isLeaving: isLeaving, tx: &tx)
+            default: break
+            }
+        }
+    }
+
     consuming func unmount(_ context: inout _CommitContext) {
-        registrations.consumeAll { span in
-            while let registration = span.popFirst() {
-                switch consume registration {
-                case .unmountable(let entry):
-                    entry.unmount(&context)
-                case .transition(let element):
-                    element.isUnmounted = true
-                case .dependency(let dependency):
-                    dependency.remove()
+        switch consume self {
+        case .none:
+            break
+        case .one(let registration):
+            registration.unmount(&context)
+        case .many(var registrations):
+            registrations.consumeAll { span in
+                while let registration = span.popFirst() {
+                    registration.unmount(&context)
                 }
             }
+        }
+    }
+}
+
+private extension SlotRegistration {
+    consuming func unmount(_ context: inout _CommitContext) {
+        switch consume self {
+        case .unmountable(let entry):
+            entry.unmount(&context)
+        case .transition(let element):
+            element.isUnmounted = true
+        case .dependency(let dependency):
+            dependency.remove()
+        case .function(let node):
+            node.unmount(&context)
+        case .container(let container):
+            container.unmount(&context)
         }
     }
 }

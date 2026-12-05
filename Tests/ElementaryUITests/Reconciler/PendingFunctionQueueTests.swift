@@ -4,14 +4,15 @@ import Testing
 
 struct PendingFunctionQueueTests {
     @Test func functionsRunInTheTransactionTheyWereQueuedUnder() {
-        let plain = TransactionProbe()
-        let animated = TransactionProbe()
+        let scheduler = Scheduler(dom: TestDOM())
+        let plain = TransactionProbe(scheduler: scheduler)
+        let animated = TransactionProbe(scheduler: scheduler)
 
         var queue = PendingFunctionQueue()
         queue.enqueue(plain)
 
         var context = _TransactionContext(
-            scheduler: Scheduler(dom: TestDOM()),
+            scheduler: scheduler,
             currentTime: 0,
             pendingFunctions: consume queue
         )
@@ -26,11 +27,11 @@ struct PendingFunctionQueueTests {
 private final class TransactionProbe: SchedulableNode {
     var didRunAnimated: Bool?
 
-    init() {
-        super.init(depthInTree: 0)
+    init(scheduler: Scheduler) {
+        super.init(depthInTree: 0, scheduler: scheduler)
     }
 
-    override func performUpdate(tx: inout _TransactionContext) {
+    override func render(tx: inout _TransactionContext) {
         didRunAnimated = tx.transaction.animation != nil
     }
 }
