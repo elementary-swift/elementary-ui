@@ -80,23 +80,27 @@ public struct Environment<V> {
         }
     }
 
-    public mutating func __load(from context: borrowing _ViewContext) {
-        __load(from: context.environment)
+    public mutating func __load(from context: inout _DynamicPropertyContext) {
+        if let slot = load(from: context.environment) {
+            context.addDependency(on: slot)
+        }
     }
 
-    mutating func __load(from values: borrowing EnvironmentValues) {
+    /// Returns the slot the value is read from, if any.
+    private mutating func load(from values: borrowing EnvironmentValues) -> EnvironmentSlot? {
         switch storage {
         case let .valueKey(key):
             if let slot = values.entries[key.propertyID] {
-                EnvironmentTracking.recordLoad(of: slot)
                 storage = .slot(slot)
+                return slot
             } else {
                 storage = .value(key.defaultValue)
+                return nil
             }
         case let .objectReader(reader, _):
             let slot = values.entries[reader.propertyID]
-            if let slot { EnvironmentTracking.recordLoad(of: slot) }
             storage = .objectReader(reader, slot)
+            return slot
         default:
             fatalError("Cannot load environment value twice")
         }

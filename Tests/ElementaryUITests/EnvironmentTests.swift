@@ -63,8 +63,8 @@ struct EnvionmentTests {
         var v = EnvironmentValues()
         v.bar = 42
 
-        e2.__load(from: EnvironmentValues())
-        e3.__load(from: v)
+        _DynamicPropertyContext.withUntracked(EnvironmentValues()) { e2.__load(from: &$0) }
+        _DynamicPropertyContext.withUntracked(v) { e3.__load(from: &$0) }
 
         #expect(e1.wrappedValue == 1)
         #expect(e2.wrappedValue == 1)
@@ -82,8 +82,10 @@ struct EnvionmentTests {
 
         #expect(e2.wrappedValue === nil)
 
-        e1.__load(from: v)
-        e2.__load(from: v)
+        _DynamicPropertyContext.withUntracked(v) { context in
+            e1.__load(from: &context)
+            e2.__load(from: &context)
+        }
 
         #expect(e1.wrappedValue === o)
         #expect(e2.wrappedValue === o)

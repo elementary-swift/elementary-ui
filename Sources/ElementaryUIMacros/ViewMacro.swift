@@ -62,13 +62,13 @@ extension ViewMacro: ExtensionMacro {
                     "view._\(name).__restoreState(storage: storage, index: \(index))"
                 }
             }
-            initializations += environmentNames.map { "view._\($0).__load(from: context)" }
+            initializations += environmentNames.map { "view._\($0).__load(from: &context)" }
             let moves = (stateNames + environmentNames).map { "swap(&view._\($0), &old._\($0))" }
 
             decls.append(
                 DeclSyntax(
                     """
-                    \(access)static func __initializeDynamicProperties(_ view: inout Self, context: borrowing _ViewContext) {
+                    \(access)static func __initializeDynamicProperties(_ view: inout Self, context: inout _DynamicPropertyContext) {
                         \(raw: initializations.joined(separator: "\n"))
                     }
                     """

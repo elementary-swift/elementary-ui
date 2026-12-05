@@ -1,11 +1,17 @@
 public protocol __FunctionView: _Mountable, MarkupContent where Body: _Mountable {
-    static func __initializeDynamicProperties(_ view: inout Self, context: borrowing _ViewContext)
+    static func __initializeDynamicProperties(_ view: inout Self, context: inout _DynamicPropertyContext)
     static func __moveDynamicProperties(from old: inout Self, to view: inout Self)
 
     static func __areEqual(a: borrowing Self, b: borrowing Self) -> Bool
 }
 
 public extension __FunctionView {
+    /// Initializes without recording dependencies, as in server rendering.
+    static func __initializeDynamicProperties(_ view: inout Self, context: borrowing _ViewContext) {
+        _DynamicPropertyContext.withUntracked(context.environment) { dynamicContext in
+            __initializeDynamicProperties(&view, context: &dynamicContext)
+        }
+    }
 
     static func _makeNode(
         _ view: consuming Self,
