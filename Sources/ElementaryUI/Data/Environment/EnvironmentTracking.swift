@@ -6,11 +6,12 @@ import _ThreadLocal
 /// Loads run in macro-generated code that only sees the `_ViewContext`, hence the thread-local.
 enum EnvironmentTracking {
     /// Call before registering `dependent`, so its slot removes the dependencies first.
-    static func withTracking<R>(
+    @inline(never)
+    static func withTracking(
         of dependent: DependencyNode,
         in context: inout _MountContext,
-        _ body: () -> R
-    ) -> R {
+        _ body: () -> Void
+    ) {
         context.withUnsafeRegistrations { registrations in
             var scope = Scope(dependent: dependent, registrations: registrations)
             return withUnsafeMutablePointer(to: &scope) { scope in
@@ -21,7 +22,7 @@ enum EnvironmentTracking {
                 )
                 Scope.current.value = UnsafeMutableRawPointer(scope)
                 defer { Scope.current.value = enclosing }
-                return body()
+                body()
             }
         }
     }

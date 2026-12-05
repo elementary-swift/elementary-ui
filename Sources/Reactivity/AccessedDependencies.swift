@@ -36,7 +36,7 @@ extension ReactiveTracking {
             }
         }
 
-        @usableFromInline
+        @usableFromInline @inline(never)
         static func beginPass(_ pass: UnsafeMutablePointer<Self>) {
             pass.pointee.generation &+= 1
             pass.pointee.knownAccessCount = 0
@@ -45,7 +45,7 @@ extension ReactiveTracking {
             trackingSlot.value = UnsafeMutableRawPointer(pass)
         }
 
-        @usableFromInline
+        @usableFromInline @inline(never)
         static func endPass(_ pass: UnsafeMutablePointer<Self>) {
             trackingSlot.value = pass.pointee.enclosingPass.map { UnsafeMutableRawPointer($0) }
             pass.pointee.enclosingPass = nil

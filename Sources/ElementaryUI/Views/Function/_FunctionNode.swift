@@ -92,6 +92,7 @@ where MountedBody == Value.Body._MountedNode {
         return function
     }
 
+    @inline(never)
     final func patch(
         _ newValue: consuming Value,
         tx: inout _TransactionContext
