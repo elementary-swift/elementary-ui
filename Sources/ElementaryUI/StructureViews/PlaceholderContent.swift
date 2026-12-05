@@ -23,15 +23,28 @@ class PlaceholderContent: Unmountable {
         fatalError("abstract")
     }
 
-    #if !hasFeature(Embedded)
     // server rendering only renders the content value, it never mounts instances
-    func _renderValue<Renderer: _HTMLRendering>(
+    final func _renderValue<Renderer: _HTMLRendering>(
         into renderer: inout Renderer,
+        with context: consuming _RenderingContext
+    ) {
+        withoutActuallyEscaping(
+            { (token: _HTMLRenderToken) in renderer.appendToken(token) },
+            do: { emit in
+                var erased = AnyHTMLRenderer(emit: emit)
+                _renderErasedValue(into: &erased, with: copy context)
+            }
+        )
+    }
+
+    fileprivate func _renderErasedValue(
+        into renderer: inout AnyHTMLRenderer,
         with context: consuming _RenderingContext
     ) {
         fatalError("abstract")
     }
 
+    #if !hasFeature(Embedded)
     func _renderValue<Renderer: _AsyncHTMLRendering>(
         into renderer: inout Renderer,
         with context: consuming _RenderingContext
@@ -138,28 +151,36 @@ private class TypedPlaceholderContent<Value: _Mountable>: PlaceholderContent {
     }
 }
 
-#if !hasFeature(Embedded)
 extension PlaceholderContent {
-    static func make<Value: _Mountable & _Renderable>(
+    static func makeRenderable<Value: _Mountable & _Renderable>(
         _ value: consuming Value
     ) -> PlaceholderContent {
         RenderablePlaceholderContent(value)
     }
 }
 
+private struct AnyHTMLRenderer: _HTMLRendering {
+    let emit: (_HTMLRenderToken) -> Void
+
+    mutating func appendToken(_ token: consuming _HTMLRenderToken) {
+        emit(token)
+    }
+}
+
 private final class RenderablePlaceholderContent<Value: _Mountable & _Renderable>: TypedPlaceholderContent<Value> {
-    override func _renderValue<Renderer: _HTMLRendering>(
-        into renderer: inout Renderer,
+    override func _renderErasedValue(
+        into renderer: inout AnyHTMLRenderer,
         with context: consuming _RenderingContext
     ) {
         Value._render(value, into: &renderer, with: context)
     }
 
+    #if !hasFeature(Embedded)
     override func _renderValue<Renderer: _AsyncHTMLRendering>(
         into renderer: inout Renderer,
         with context: consuming _RenderingContext
     ) async throws {
         try await Value._render(value, into: &renderer, with: context)
     }
+    #endif
 }
-#endif
