@@ -10,6 +10,8 @@ class SchedulableNode: DependencyNode {
     fileprivate var hasPendingUpdate = false
     /// Out of the active tree until unmounted or revived, with or without an exit transition.
     fileprivate var isLeaving = false
+    /// Renders animation frames while leaving: it is part of a transition body.
+    final var animatesWhileLeaving = false
 
     init(depthInTree: Int, scheduler: Scheduler) {
         self.depthInTree = depthInTree
@@ -49,7 +51,7 @@ class SchedulableNode: DependencyNode {
     }
 
     final func updateForAnimation(tx: inout _TransactionContext) {
-        if isLeaving {
+        if isLeaving, !animatesWhileLeaving {
             hasPendingUpdate = true
         } else {
             update(tx: &tx)

@@ -7,6 +7,8 @@ public struct _ViewContext {
     var layoutObservers: DOMLayoutObservers = .init()
     var transition: _TransitionState?
     var functionDepth: Int = 0
+    /// Inside a transition body, outside its content: animates the exit of leaving content.
+    var isTransitionBody = false
 
     mutating func takeModifiers() -> [any DOMElementModifier] {
         modifiers.take()

@@ -41,7 +41,14 @@ class PlaceholderContent: Unmountable {
     #endif
 
     final func mountInstance(context: borrowing _ViewContext, ctx: inout _MountContext) {
-        let instance = makeInstance(context: context, ctx: &ctx)
+        let instance: UniqueAny
+        if context.isTransitionBody {
+            var contentContext = copy context
+            contentContext.isTransitionBody = false
+            instance = makeInstance(context: contentContext, ctx: &ctx)
+        } else {
+            instance = makeInstance(context: context, ctx: &ctx)
+        }
         if inlineInstance == nil {
             inlineInstance = .some(instance)
             ctx.registerUnmount(self)

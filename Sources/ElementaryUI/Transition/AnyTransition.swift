@@ -54,10 +54,12 @@ public struct AnyTransition {
             content: PlaceholderContent
         ) -> UniqueAny {
             let placeholder = PlaceholderContentView<T>(content: content)
+            var bodyContext = copy context
+            bodyContext.isTransitionBody = true
             return UniqueAny(
                 T.Body._makeNode(
                     transition.body(content: placeholder, phase: phase),
-                    context: context,
+                    context: bodyContext,
                     ctx: &ctx
                 )
             )

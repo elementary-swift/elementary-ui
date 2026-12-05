@@ -210,6 +210,43 @@ private struct ProbeTransitionParent {
     }
 }
 
+private struct BlurTransition: Transition {
+    let probe: DropProbe
+
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        content
+        BlurProbe(probe: probe, amount: phase == .identity ? 0 : 1)
+    }
+}
+
+@View
+private struct BlurProbe: Animatable {
+    let probe: DropProbe
+    var amount: Double
+
+    var animatableValue: Double {
+        get { amount }
+        set { amount = newValue }
+    }
+
+    var body: some View {
+        span { probe.record("\(amount)") }
+    }
+}
+
+@View
+private struct BlurTransitionParent {
+    let model: DropModel
+    let probe: DropProbe
+
+    var body: some View {
+        if model.isVisible {
+            p { "content" }
+                .transition(BlurTransition(probe: probe), animation: .linear(duration: 1))
+        }
+    }
+}
+
 /// Reads the model only while exiting.
 private struct ExitProbeTransition: Transition {
     let model: DropModel
@@ -371,6 +408,22 @@ struct DroppedContentTests {
         dom.finishAnimations()
         dom.runNextFrame()
         #expect(dom.rootElement.children.isEmpty)
+    }
+
+    @Test
+    func animatableTransitionBodyAnimatesTheExit() {
+        let model = DropModel()
+        let probe = DropProbe()
+        let dom = TestDOM()
+        dom.mount { BlurTransitionParent(model: model, probe: probe) }
+        dom.runNextFrame()
+        probe.renders.removeAll()
+
+        model.isVisible = false
+        dom.runNextFrame()
+        dom.advanceTime(by: 0.5)
+
+        #expect(probe.renders.contains("0.5"))
     }
 
     @Test
