@@ -79,7 +79,6 @@ where MountedBody == Value.Body._MountedNode {
         ctx: inout _MountContext
     ) -> Self {
         let function = Self(value: value, depthInTree: context.functionDepth, scheduler: ctx.scheduler)
-        function.animatesWhileLeaving = context.isTransitionBody
         EnvironmentTracking.withTracking(of: function, in: &ctx) {
             Value.__initializeDynamicProperties(&function.value, context: context)
         }
@@ -164,7 +163,7 @@ where MountedBody == Value.Body._MountedNode {
     ) -> AnimationProgressResult {
         guard animatedValue.isAnimating else { return .completed }
         animatedValue.progressToTime(tx.currentFrameTime)
-        updateForAnimation(tx: &tx)
+        update(tx: &tx)
         return animatedValue.isAnimating ? .stillRunning : .completed
     }
 
