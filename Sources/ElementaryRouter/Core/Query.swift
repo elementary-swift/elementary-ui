@@ -161,17 +161,21 @@ public struct QueryPrinter {
     @inlinable
     var bytes: [UInt8] { printer.bytes }
 
+    /// Empty values print as a bare key (`?debug`), never as `?debug=`.
     @inlinable
     mutating func appendItem<T: RouteParameter>(_ key: StaticString, _ value: T) {
         if !printer.bytes.isEmpty { printer.bytes.append(._ampersand) }
         printer.bytes._append(key)
+        let equalsIndex = printer.bytes.count
         printer.bytes.append(._equals)
         value.printRouteComponent(into: &printer)
+        if printer.bytes.count == equalsIndex + 1 { printer.bytes.removeLast() }
     }
 
     mutating func appendRawItem(_ item: _QueryItem) {
         if !printer.bytes.isEmpty { printer.bytes.append(._ampersand) }
         printer.bytes._append(item.key)
+        guard !item.value.isEmpty else { return }
         printer.bytes.append(._equals)
         printer.bytes._append(item.value.rawBytes)
     }

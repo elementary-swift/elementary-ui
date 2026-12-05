@@ -27,8 +27,8 @@ public struct RoutePath {
 
     /// Matches the remaining path against `pattern`, returning its captures.
     ///
-    /// A pattern ending in `*` matches any rest; nested views and relative links then resolve against
-    /// the matched prefix.
+    /// A pattern ending in `*` or `*name` matches any rest; nested views and relative links then resolve
+    /// against the matched prefix. If several such patterns match, the last match wins.
     public func match(_ pattern: String) -> RouteMatch? {
         var pattern = pattern
         return pattern.withUTF8 { pattern in
@@ -51,6 +51,7 @@ public struct RoutePath {
                 return RouteMatch(bytes: bytes, captures: captures)
             case UInt8(ascii: "*"):
                 guard isLast else { return nil }
+                recorder.tailEnd = parser.position
                 captures.append(.init(name: segment.extracting(1...)._string, range: parser.restRange()))
                 return RouteMatch(bytes: bytes, captures: captures)
             case UInt8(ascii: ":"):

@@ -213,6 +213,18 @@ struct RouterRenderingTests {
         #expect(render("/users/x") == "<p>not found /users/x</p>")
         #expect(render("/docs/intro") == #"<p>docs intro</p><a href="/docs">Docs home</a>"#)
     }
+
+    @Test
+    func mountsNamedRestCaptures() {
+        let html = PathReader { path in
+            if path.match("/files/*path") != nil {
+                Link(relative: "raw") { "Raw" }
+            }
+        }
+        .environment(#Key(\.router), Router.static(url: "/files/a/b"))
+        .render()
+        #expect(html == #"<a href="/files/raw">Raw</a>"#)
+    }
 }
 
 @Suite
@@ -240,6 +252,22 @@ struct RouterNavigationTests {
         router.forward()
         #expect(router.location.path == "/settings/profile")
         router.forward()
+        #expect(router.location.url == "/search?q=a")
+    }
+
+    @Test
+    func navigatingToCurrentURLAddsNoEntry() {
+        let router = Router.memory(url: "/")
+        router.push(AppRoute.user(id: 1))
+        router.push(AppRoute.user(id: 1))
+        router.back()
+        #expect(router.location.path == "/")
+    }
+
+    @Test
+    func pushesStringsWithoutLeadingSlashFromRoot() {
+        let router = Router.memory(url: "/settings/profile")
+        router.push("search?q=a")
         #expect(router.location.url == "/search?q=a")
     }
 

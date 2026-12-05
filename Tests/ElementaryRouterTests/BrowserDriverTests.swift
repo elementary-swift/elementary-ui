@@ -52,10 +52,31 @@ struct BrowserDriverTests {
     func restoresNestedLinkInterception() {
         let log = Log()
         let state = makeState(log)
-        let outer = LinkInterceptionSource(state: state, interception: .off).subscribe { _ in }
-        let inner = LinkInterceptionSource(state: state, interception: .off).subscribe { _ in }
+        let outer = LinkInterceptionSource(state: state, scope: LinkInterceptionScope(.off)).subscribe { _ in }
+        let inner = LinkInterceptionSource(state: state, scope: LinkInterceptionScope(.off)).subscribe { _ in }
         inner.cancel()
         outer.cancel()
         #expect(log.entries == ["intercepts false", "intercepts false", "intercepts false", "intercepts true"])
+    }
+
+    @Test
+    func appliesChangedLinkInterception() {
+        let log = Log()
+        let state = makeState(log)
+        let scope = LinkInterceptionScope(.on)
+        let subscription = LinkInterceptionSource(state: state, scope: scope).subscribe { _ in }
+        scope.interception = .off
+        state.updateLinkInterception()
+        subscription.cancel()
+        #expect(log.entries == ["intercepts true", "intercepts false", "intercepts true"])
+    }
+
+    @Test
+    func pushToCurrentURLReplaces() {
+        let log = Log()
+        let state = makeState(log)
+        state.navigate(to: Location("/a"), kind: .push)
+        state.navigate(to: Location("/a"), kind: .push)
+        #expect(log.entries == ["push /a 1", "did push 1 true ", "replace /a 1", "did replace 1 false "])
     }
 }

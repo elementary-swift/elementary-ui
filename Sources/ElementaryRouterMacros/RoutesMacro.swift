@@ -75,6 +75,15 @@ private func isAllowedLiteralScalar(_ scalar: Unicode.Scalar) -> Bool {
     return "-._~!$'()*,;:@&+=".unicodeScalars.contains(scalar)
 }
 
+/// `@Path` or `@ElementaryRouter.Path`.
+private func isPathAttribute(_ name: TypeSyntax) -> Bool {
+    if let identifier = name.as(IdentifierTypeSyntax.self) { return identifier.name.text == "Path" }
+    if let member = name.as(MemberTypeSyntax.self) {
+        return member.name.text == "Path" && member.baseType.trimmedDescription == "ElementaryRouter"
+    }
+    return false
+}
+
 private struct AssociatedValue {
     var label: String?
     var type: TypeSyntax
@@ -111,7 +120,7 @@ extension RoutesMacro: ExtensionMacro {
 
             let pathAttribute = caseDecl.attributes.lazy
                 .compactMap { $0.as(AttributeSyntax.self) }
-                .first { $0.attributeName.trimmedDescription == "Path" }
+                .first { isPathAttribute($0.attributeName) }
 
             guard let pathAttribute else {
                 context.diagnose(

@@ -128,4 +128,20 @@ struct RouteParsingTests {
         router.setQuery(SearchQuery(q: "new"))
         #expect(router.location.query.string == "q=new&utm=x")
     }
+
+    @Test
+    func printsEmptyQueryValuesAsBareKeys() {
+        #expect(SearchQuery(q: "").queryItems.string == "q")
+        #expect(SearchQuery(QueryItems("q")).q == "")
+        let router = Router.memory(url: "/search?debug&utm=&q=old")
+        router.setQuery(SearchQuery(q: "new"))
+        #expect(router.location.query.string == "q=new&debug&utm")
+    }
+
+    @Test
+    func addsMissingLeadingSlash() {
+        #expect(Location("about?x=1").url == "/about?x=1")
+        #expect(Location("").path == "/")
+        #expect(Location("https://example.com").path == "/")
+    }
 }

@@ -24,7 +24,13 @@ function persistScroll() {
 }
 
 function onPopState(event) {
-  const index = typeof event.state?.[INDEX_KEY] === "number" ? event.state[INDEX_KEY] : 0;
+  let index = event.state?.[INDEX_KEY];
+  if (typeof index !== "number") {
+    // a new entry the router did not create (e.g. a native hash link): number it as the next one
+    index = currentIndex + 1;
+    const state = event.state !== null && typeof event.state === "object" ? event.state : {};
+    history.replaceState({ ...state, [INDEX_KEY]: index }, "");
+  }
   if (ignoredPops > 0) {
     ignoredPops -= 1;
     currentIndex = index;

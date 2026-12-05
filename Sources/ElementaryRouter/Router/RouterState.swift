@@ -92,10 +92,13 @@ final class RouterState {
     }
 
     var linkInterceptionScopes: [LinkInterceptionScope] = [] {
-        didSet {
-            guard case let .browser(driver) = backend else { return }
-            driver.setInterceptsLinks(linkInterceptionScopes.last?.interception != .off)
-        }
+        didSet { updateLinkInterception() }
+    }
+
+    /// Applies the most recently mounted scope's setting.
+    func updateLinkInterception() {
+        guard case let .browser(driver) = backend else { return }
+        driver.setInterceptsLinks(linkInterceptionScopes.last?.interception != .off)
     }
 
     // MARK: navigation
@@ -117,7 +120,7 @@ final class RouterState {
         isNavigating = true
         var attempt = NavigationAttempt(from: store.location, to: destination, kind: kind, router: Router(state: self))
         for navigationGuard in guards.reversed() {
-            attempt.router = navigationGuard.router
+            if let router = navigationGuard.router { attempt.router = router }
             navigationGuard.handler(&attempt)
             if attempt.isCancelled || attempt.redirectTarget != nil { break }
         }
@@ -161,6 +164,8 @@ final class RouterState {
 
     private func commit(_ destination: Location, kind: NavigationKind) {
         let pathChanged = destination.pathBytes != store.path
+        // like the browser, navigating to the current URL does not add an entry
+        let kind = kind == .push && destination == store.location ? .replace : kind
 
         switch kind {
         case .push:

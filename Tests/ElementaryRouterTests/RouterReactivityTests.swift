@@ -1,4 +1,5 @@
 import ElementaryRouter
+import Reactivity
 import Testing
 
 @testable import ElementaryUI
@@ -113,5 +114,50 @@ struct RouterReactivityTests {
         // the guard unregistered with its view
         router.push(AppRoute.tag(name: "old"))
         #expect(router.location.path == "/tags/old")
+    }
+
+    @Test
+    func guardsSeeTheLatestHandler() {
+        let router = Router.memory(url: "/")
+        let form = GuardedFormModel()
+        let dom = TestDOM()
+        dom.mount { GuardedFormHost(model: form).environment(#Key(\.router), router) }
+        dom.runNextFrame()
+
+        form.isDirty = true
+        dom.runNextFrame()
+        router.push(AppRoute.user(id: 1))
+        #expect(router.location.path == "/")
+
+        form.isDirty = false
+        dom.runNextFrame()
+        router.push(AppRoute.user(id: 1))
+        #expect(router.location.path == "/users/1")
+    }
+}
+
+@Reactive
+final class GuardedFormModel {
+    var isDirty = false
+}
+
+@View
+private struct GuardedFormHost {
+    let model: GuardedFormModel
+
+    var body: some View {
+        GuardedForm(isDirty: model.isDirty)
+    }
+}
+
+@View
+private struct GuardedForm {
+    let isDirty: Bool
+
+    var body: some View {
+        p { "form" }
+            .navigationGuard { attempt in
+                if isDirty { attempt.cancel() }
+            }
     }
 }

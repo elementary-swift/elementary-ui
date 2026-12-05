@@ -22,21 +22,30 @@ public extension View {
 @View
 struct _NavigationGuardView<Wrapped: View> {
     @Environment(#Key(\.router)) var router
+    @State var registration = NavigationGuard()
 
     let wrapped: Wrapped
     @ViewEquatableIgnored let handler: (inout NavigationAttempt) -> Void
 
     var body: some View<Wrapped.Tag> {
+        let _ = updateRegistration()
         wrapped
-            .receive(NavigationGuardSource(router: router, handler: handler)) { _ in }
+            .receive(NavigationGuardSource(state: router.state, registration: registration)) { _ in }
+    }
+
+    /// The registration outlives this render, so it must see the latest handler and mounts.
+    private func updateRegistration() {
+        registration.router = router
+        registration.handler = handler
     }
 }
 
 final class NavigationGuard {
-    let router: Router
-    let handler: (inout NavigationAttempt) -> Void
+    /// The router of the registering view, for relative redirects.
+    var router: Router?
+    var handler: (inout NavigationAttempt) -> Void
 
-    init(router: Router, handler: @escaping (inout NavigationAttempt) -> Void) {
+    init(router: Router? = nil, handler: @escaping (inout NavigationAttempt) -> Void = { _ in }) {
         self.router = router
         self.handler = handler
     }
@@ -46,15 +55,15 @@ final class NavigationGuard {
 struct NavigationGuardSource: EventSource {
     typealias Event = Never
 
-    let router: Router
-    let handler: (inout NavigationAttempt) -> Void
+    let state: RouterState
+    let registration: NavigationGuard
 
     func subscribe(_ callback: @escaping (Never) -> Void) -> EventSourceSubscription {
-        let navigationGuard = NavigationGuard(router: router, handler: handler)
-        let state = router.state
-        state.guards.append(navigationGuard)
+        let state = state
+        let registration = registration
+        state.guards.append(registration)
         return EventSourceSubscription(cancel: {
-            state.guards.removeAll { $0 === navigationGuard }
+            state.guards.removeAll { $0 === registration }
         })
     }
 }

@@ -21,20 +21,28 @@ public extension View {
 @View
 struct _LinkInterceptionView<Wrapped: View> {
     @Environment(#Key(\.router)) var router
+    @State var scope = LinkInterceptionScope()
 
     let wrapped: Wrapped
     let interception: LinkInterception
 
     var body: some View<Wrapped.Tag> {
+        let _ = updateScope()
         wrapped
-            .receive(LinkInterceptionSource(state: router.state, interception: interception)) { _ in }
+            .receive(LinkInterceptionSource(state: router.state, scope: scope)) { _ in }
+    }
+
+    private func updateScope() {
+        guard scope.interception != interception else { return }
+        scope.interception = interception
+        router.state.updateLinkInterception()
     }
 }
 
 final class LinkInterceptionScope {
-    let interception: LinkInterception
+    var interception: LinkInterception
 
-    init(_ interception: LinkInterception) {
+    init(_ interception: LinkInterception = .on) {
         self.interception = interception
     }
 }
@@ -43,11 +51,11 @@ struct LinkInterceptionSource: EventSource {
     typealias Event = Never
 
     let state: RouterState
-    let interception: LinkInterception
+    let scope: LinkInterceptionScope
 
     func subscribe(_ callback: @escaping (Never) -> Void) -> EventSourceSubscription {
-        let scope = LinkInterceptionScope(interception)
         let state = state
+        let scope = scope
         state.linkInterceptionScopes.append(scope)
         return EventSourceSubscription(cancel: {
             state.linkInterceptionScopes.removeAll { $0 === scope }

@@ -76,6 +76,24 @@ final class RoutesMacroDiagnosticsTests: XCTestCase {
         )
     }
 
+    func testAcceptsQualifiedPath() {
+        assertMacroExpansion(
+            """
+            @Routes
+            enum R {
+                @ElementaryRouter.Path("users") case users
+            }
+            """,
+            expandedSource: """
+                enum R {
+                    @ElementaryRouter.Path("users") case users
+                }
+                """,
+            diagnostics: [DiagnosticSpec(message: "Path patterns must start with \"/\"", line: 3, column: 5)],
+            macros: macros
+        )
+    }
+
     func testRequiresPathOnEveryCase() {
         assertDiagnostic(
             """

@@ -6,7 +6,7 @@ public struct Location: Equatable {
     var hashBytes: [UInt8]
 
     init(pathBytes: [UInt8], query: QueryItems = .empty, hashBytes: [UInt8] = []) {
-        self.pathBytes = pathBytes.isEmpty ? [._slash] : pathBytes
+        self.pathBytes = pathBytes.first == ._slash ? pathBytes : [._slash] + pathBytes
         self.query = query
         self.hashBytes = hashBytes
     }
