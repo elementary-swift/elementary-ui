@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796513785751,
+  "lastUpdate": 1796569988018,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -16316,6 +16316,53 @@ window.BENCHMARK_DATA = {
           {
             "name": "Inputs",
             "value": 129.5,
+            "unit": "kB"
+          },
+          {
+            "name": "KeyedRows",
+            "value": 138.26,
+            "unit": "kB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Simon Leeb",
+            "username": "sliemeobn",
+            "email": "52261246+sliemeobn@users.noreply.github.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "87eaa85fcb97af8c3ed5c741f4835c87e66bbcb5",
+          "message": "pass dependency tracking to dynamic properties instead of a thread-local (#174)",
+          "timestamp": "2026-12-05T23:28:05Z",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/87eaa85fcb97af8c3ed5c741f4835c87e66bbcb5"
+        },
+        "date": 1796569986978,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Animations",
+            "value": 174.13,
+            "unit": "kB"
+          },
+          {
+            "name": "Counter",
+            "value": 99.68,
+            "unit": "kB"
+          },
+          {
+            "name": "HelloWorld",
+            "value": 84.42,
+            "unit": "kB"
+          },
+          {
+            "name": "Inputs",
+            "value": 129.49,
             "unit": "kB"
           },
           {
