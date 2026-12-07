@@ -53,7 +53,6 @@ extension DOMEffectView {
         )
     }
 
-    #if !hasFeature(Embedded)
     static func _render<Renderer: _AsyncHTMLRendering>(
         _ html: consuming Self,
         into renderer: inout Renderer,
@@ -66,5 +65,4 @@ extension DOMEffectView {
             with: context
         )
     }
-    #endif
 }

@@ -4,6 +4,10 @@ public func renderSamples() -> [String] {
     [Tree(depth: 2).render(), Pulse().render()]
 }
 
+public func renderAsyncSamples() async throws -> [String] {
+    [try await Tree(depth: 2).renderAsync(), try await Pulse().renderAsync()]
+}
+
 @View
 struct Tree {
     let depth: Int

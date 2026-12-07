@@ -44,14 +44,25 @@ class PlaceholderContent: Unmountable {
         fatalError("abstract")
     }
 
-    #if !hasFeature(Embedded)
-    func _renderValue<Renderer: _AsyncHTMLRendering>(
+    final func _renderValue<Renderer: _AsyncHTMLRendering>(
         into renderer: inout Renderer,
+        with context: consuming _RenderingContext
+    ) async throws {
+        try await withoutActuallyEscaping(
+            { (token: _HTMLRenderToken) async throws in try await renderer.appendToken(token) },
+            do: { emit in
+                var erased = AnyAsyncHTMLRenderer(emit: emit)
+                try await _renderErasedValue(into: &erased, with: copy context)
+            }
+        )
+    }
+
+    fileprivate func _renderErasedValue(
+        into renderer: inout AnyAsyncHTMLRenderer,
         with context: consuming _RenderingContext
     ) async throws {
         fatalError("abstract")
     }
-    #endif
 
     final func mountInstance(context: borrowing _ViewContext, ctx: inout _MountContext) {
         let instance = makeInstance(context: context, ctx: &ctx)
@@ -167,6 +178,14 @@ private struct AnyHTMLRenderer: _HTMLRendering {
     }
 }
 
+private struct AnyAsyncHTMLRenderer: _AsyncHTMLRendering {
+    let emit: (_HTMLRenderToken) async throws -> Void
+
+    mutating func appendToken(_ token: consuming _HTMLRenderToken) async throws {
+        try await emit(token)
+    }
+}
+
 private final class RenderablePlaceholderContent<Value: _Mountable & _Renderable>: TypedPlaceholderContent<Value> {
     override func _renderErasedValue(
         into renderer: inout AnyHTMLRenderer,
@@ -175,12 +194,10 @@ private final class RenderablePlaceholderContent<Value: _Mountable & _Renderable
         Value._render(value, into: &renderer, with: context)
     }
 
-    #if !hasFeature(Embedded)
-    override func _renderValue<Renderer: _AsyncHTMLRendering>(
-        into renderer: inout Renderer,
+    override func _renderErasedValue(
+        into renderer: inout AnyAsyncHTMLRenderer,
         with context: consuming _RenderingContext
     ) async throws {
         try await Value._render(value, into: &renderer, with: context)
     }
-    #endif
 }

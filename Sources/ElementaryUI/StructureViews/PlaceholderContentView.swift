@@ -43,7 +43,6 @@ extension PlaceholderContentView {
         html.content._renderValue(into: &renderer, with: context)
     }
 
-    #if !hasFeature(Embedded)
     public static func _render<Renderer: _AsyncHTMLRendering>(
         _ html: consuming Self,
         into renderer: inout Renderer,
@@ -51,5 +50,4 @@ extension PlaceholderContentView {
     ) async throws {
         try await html.content._renderValue(into: &renderer, with: context)
     }
-    #endif
 }

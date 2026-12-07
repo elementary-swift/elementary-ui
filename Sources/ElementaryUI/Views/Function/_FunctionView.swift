@@ -87,7 +87,6 @@ public extension __FunctionView {
         Body._render(_serverBody(html), into: &renderer, with: context)
     }
 
-    #if !hasFeature(Embedded)
     static func _render<Renderer: _AsyncHTMLRendering>(
         _ html: consuming Self,
         into renderer: inout Renderer,
@@ -95,7 +94,6 @@ public extension __FunctionView {
     ) async throws {
         try await Body._render(_serverBody(html), into: &renderer, with: context)
     }
-    #endif
 }
 
 private extension __FunctionView {
