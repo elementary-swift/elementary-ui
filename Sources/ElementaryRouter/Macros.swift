@@ -1,11 +1,11 @@
 #if ExperimentalRouter
 
-/// Declares a closed set of typed routes on an enum.
+/// Makes an enum a ``Route``: each case is one shape of the route, declared with a ``Path(_:)`` pattern.
 ///
-/// Every case needs a ``Path(_:)`` pattern. The macro generates parsing and printing.
+/// The macro generates ``Route/parse(from:)`` and ``Route/write(to:)``; see ``Route`` for what it writes.
 ///
 /// ```swift
-/// @Routes
+/// @Route
 /// enum AppRoute {
 ///     @Path("/")              case home
 ///     @Path("/users/:id")     case user(id: Int)
@@ -18,14 +18,14 @@
 /// Pattern rules:
 /// - `:name` captures one segment into the associated value labeled `name`.
 /// - `*name` captures the rest of the path; a bare `*` leaves the rest to a nested ``RouteReader``.
-/// - One unlabeled associated value of a `@Routes` type is a nested route; it parses the rest of the path.
+/// - One unlabeled associated value of a `Route` type is a nested route; it parses the rest of the path.
 /// - Every associated value must be bound by the pattern. Query items belong in a ``QueryParams()`` type.
 ///
 /// Cases are matched in declaration order.
-@attached(extension, conformances: Routes, names: named(_parse), named(_print))
-public macro Routes() = #externalMacro(module: "ElementaryRouterMacros", type: "RoutesMacro")
+@attached(extension, conformances: Route, names: named(parse), named(write))
+public macro Route() = #externalMacro(module: "ElementaryRouterMacros", type: "RouteMacro")
 
-/// The path pattern of a case in a ``Routes()`` enum.
+/// The path pattern of a case in a ``Route()`` enum.
 @attached(peer)
 public macro Path(_ pattern: String) = #externalMacro(module: "ElementaryRouterMacros", type: "PathMacro")
 
@@ -40,8 +40,9 @@ public macro Path(_ pattern: String) = #externalMacro(module: "ElementaryRouterM
 /// }
 /// ```
 ///
-/// Property names are the query keys. Values that print the same as their default are left out.
-@attached(extension, conformances: QueryParams, names: named(_read), named(_print), named(_ownsKey))
+/// Property names are the query keys. Values that write the same as their default are left out.
+/// The macro generates ``QueryParams/init(query:)`` and ``QueryParams/write(to:)``.
+@attached(extension, conformances: QueryParams, names: named(init(query:)), named(write))
 public macro QueryParams() = #externalMacro(module: "ElementaryRouterMacros", type: "QueryParamsMacro")
 
 #endif

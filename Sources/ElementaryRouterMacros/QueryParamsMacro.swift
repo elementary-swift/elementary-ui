@@ -58,24 +58,19 @@ extension QueryParamsMacro: ExtensionMacro {
         if hadError { return [] }
 
         let access = accessModifier(of: structDecl)
-        let reads = names.map { "items._read(\"\($0)\", into: &self.\($0))" }.joined(separator: "\n")
-        let prints = names.map { "printer._write(\"\($0)\", self.\($0), default: __defaults.\($0))" }.joined(separator: "\n")
-        let ownsKey =
-            names.isEmpty ? "false" : names.map { "ElementaryRouter.QueryItems._key(key, is: \"\($0)\")" }.joined(separator: " || ")
+        let reads = names.map { "query.read(\"\($0)\", into: &self.\($0))" }.joined(separator: "\n")
+        let writes = names.map { "query.write(\"\($0)\", self.\($0), default: defaults.\($0))" }.joined(separator: "\n")
 
         let ext: DeclSyntax = """
             extension \(type.trimmed): ElementaryRouter.QueryParams {
-                \(raw: access)mutating func _read(from items: ElementaryRouter.QueryItems) {
+                \(raw: access)init(query: ElementaryRouter.QueryItems) {
+                    self.init()
                     \(raw: reads)
                 }
 
-                \(raw: access)func _print(into printer: inout ElementaryRouter.QueryPrinter) {
-                    \(raw: names.isEmpty ? "" : "let __defaults = Self()")
-                    \(raw: prints)
-                }
-
-                \(raw: access)static func _ownsKey(_ key: UTF8Span) -> Bool {
-                    \(raw: ownsKey)
+                \(raw: access)func write(to query: inout ElementaryRouter.QueryWriter) {
+                    \(raw: names.isEmpty ? "" : "let defaults = Self()")
+                    \(raw: writes)
                 }
             }
             """

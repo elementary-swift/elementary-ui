@@ -19,7 +19,7 @@ public struct Redirect {
 
     /// Redirects to `target`.
     public init(to target: some NavigationTarget) {
-        destination = target._destination
+        destination = target.navigationDestination
     }
 
     public var body: some View {

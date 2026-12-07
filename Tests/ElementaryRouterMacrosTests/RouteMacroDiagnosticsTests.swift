@@ -3,9 +3,9 @@ import SwiftSyntaxMacros
 import SwiftSyntaxMacrosTestSupport
 import XCTest
 
-final class RoutesMacroDiagnosticsTests: XCTestCase {
+final class RouteMacroDiagnosticsTests: XCTestCase {
     private let macros: [String: Macro.Type] = [
-        "Routes": RoutesMacro.self,
+        "Route": RouteMacro.self,
         "Path": PathMacro.self,
         "QueryParams": QueryParamsMacro.self,
     ]
@@ -29,7 +29,7 @@ final class RoutesMacroDiagnosticsTests: XCTestCase {
     ) {
         let expanded =
             source
-            .replacingOccurrences(of: "@Routes\n", with: "")
+            .replacingOccurrences(of: "@Route\n", with: "")
             .replacingOccurrences(of: "@QueryParams\n", with: "")
             .replacingOccurrences(of: #"@Path\("[^"]*"\) "#, with: "", options: .regularExpression)
         assertMacroExpansion(
@@ -42,10 +42,82 @@ final class RoutesMacroDiagnosticsTests: XCTestCase {
         )
     }
 
+    func testExpandsToHandWritableCode() {
+        assertMacroExpansion(
+            """
+            @Route
+            public enum R {
+                @Path("/") case home
+                @Path("/users/:id") case user(id: Int)
+                @Path("/settings") case settings(S)
+                @Path("/docs/*") case docs
+            }
+            """,
+            expandedSource: """
+                public enum R {
+                    case home
+                    case user(id: Int)
+                    case settings(S)
+                    case docs
+                }
+
+                extension R: ElementaryRouter.Route {
+                    public static func parse(from path: inout ElementaryRouter.RouteParser) -> Self? {
+                        if path.isAtEnd {
+                            return .home
+                        }
+                        if let route: Self = path.attempt({
+                                guard $0.segment("users"), let v0 = $0.segment((Int).self), $0.isAtEnd else {
+                                    return nil
+                                }
+                                return .user(id: v0)
+                            }) {
+                            return route
+                        }
+                        if let route: Self = path.attempt({
+                                guard $0.segment("settings"), let v0 = $0.route((S).self), $0.isAtEnd else {
+                                    return nil
+                                }
+                                return .settings(v0)
+                            }) {
+                            return route
+                        }
+                        if let route: Self = path.attempt({
+                                guard $0.segment("docs") else {
+                                    return nil
+                                }
+                                $0.tail()
+                                return .docs
+                            }) {
+                            return route
+                        }
+                        return nil
+                    }
+
+                    public func write(to path: inout ElementaryRouter.RouteWriter) {
+                        switch self {
+                        case .home:
+                            break
+                        case .user(let v0):
+                            path.segment("users")
+                            path.segment(v0)
+                        case .settings(let v0):
+                            path.segment("settings")
+                            path.route(v0)
+                        case .docs:
+                            path.segment("docs")
+                        }
+                    }
+                }
+                """,
+            macros: macros
+        )
+    }
+
     func testRejectsUnboundAssociatedValues() {
         assertDiagnostic(
             """
-            @Routes
+            @Route
             enum R {
                 @Path("/users/:id") case user(id: Int, tab: String)
             }
@@ -59,7 +131,7 @@ final class RoutesMacroDiagnosticsTests: XCTestCase {
     func testRejectsUnknownCaptures() {
         assertDiagnostics(
             """
-            @Routes
+            @Route
             enum R {
                 @Path("/users/:id") case user(userID: Int)
             }
@@ -79,7 +151,7 @@ final class RoutesMacroDiagnosticsTests: XCTestCase {
     func testAcceptsQualifiedPath() {
         assertMacroExpansion(
             """
-            @Routes
+            @Route
             enum R {
                 @ElementaryRouter.Path("users") case users
             }
@@ -97,12 +169,12 @@ final class RoutesMacroDiagnosticsTests: XCTestCase {
     func testRequiresPathOnEveryCase() {
         assertDiagnostic(
             """
-            @Routes
+            @Route
             enum R {
                 case home
             }
             """,
-            "Every case of a @Routes enum needs a @Path(\"...\") pattern",
+            "Every case of a @Route enum needs a @Path(\"...\") pattern",
             line: 3,
             column: 5
         )
@@ -111,7 +183,7 @@ final class RoutesMacroDiagnosticsTests: XCTestCase {
     func testRejectsInvalidPatterns() {
         assertDiagnostic(
             """
-            @Routes
+            @Route
             enum R {
                 @Path("/files/*rest/more") case file(rest: String)
             }
@@ -125,7 +197,7 @@ final class RoutesMacroDiagnosticsTests: XCTestCase {
     func testRejectsNestedRouteWithTail() {
         assertDiagnostic(
             """
-            @Routes
+            @Route
             enum R {
                 @Path("/docs/*") case docs(DocsRoute)
             }

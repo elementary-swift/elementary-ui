@@ -3,7 +3,7 @@ import SwiftSyntax
 import SwiftSyntaxBuilder
 import SwiftSyntaxMacros
 
-public enum RoutesMacro {}
+public enum RouteMacro {}
 public enum PathMacro {}
 
 // MARK: @Path (marker only)
@@ -15,7 +15,7 @@ extension PathMacro: PeerMacro {
         in context: some MacroExpansionContext
     ) throws -> [DeclSyntax] {
         guard declaration.is(EnumCaseDeclSyntax.self) else {
-            context.diagnose(routerDiagnostic(node, "@Path can only be applied to enum cases of a @Routes enum", id: "path-placement"))
+            context.diagnose(routerDiagnostic(node, "@Path can only be applied to enum cases of a @Route enum", id: "path-placement"))
             return []
         }
         return []
@@ -97,9 +97,9 @@ private struct RouteCase {
     var nestedIndex: Int?
 }
 
-// MARK: @Routes
+// MARK: @Route
 
-extension RoutesMacro: ExtensionMacro {
+extension RouteMacro: ExtensionMacro {
     public static func expansion(
         of node: AttributeSyntax,
         attachedTo declaration: some DeclGroupSyntax,
@@ -108,7 +108,7 @@ extension RoutesMacro: ExtensionMacro {
         in context: some MacroExpansionContext
     ) throws -> [ExtensionDeclSyntax] {
         guard let enumDecl = declaration.as(EnumDeclSyntax.self) else {
-            context.diagnose(routerDiagnostic(node, "@Routes can only be applied to enums", id: "routes-placement"))
+            context.diagnose(routerDiagnostic(node, "@Route can only be applied to enums", id: "route-placement"))
             return []
         }
 
@@ -124,7 +124,7 @@ extension RoutesMacro: ExtensionMacro {
 
             guard let pathAttribute else {
                 context.diagnose(
-                    routerDiagnostic(caseDecl, "Every case of a @Routes enum needs a @Path(\"...\") pattern", id: "missing-path")
+                    routerDiagnostic(caseDecl, "Every case of a @Route enum needs a @Path(\"...\") pattern", id: "missing-path")
                 )
                 hadError = true
                 continue
@@ -173,23 +173,23 @@ extension RoutesMacro: ExtensionMacro {
 
         let access = accessModifier(of: enumDecl)
         let parseCode = cases.map(generateParse).joined(separator: "\n")
-        let printCode = cases.map(generatePrint).joined(separator: "\n")
-        let switchBody = cases.isEmpty ? "break" : "switch self {\n\(printCode)\n}"
+        let writeCode = cases.map(generateWrite).joined(separator: "\n")
+        let switchBody = cases.isEmpty ? "break" : "switch self {\n\(writeCode)\n}"
 
         let ext: DeclSyntax = """
-            extension \(type.trimmed): ElementaryRouter.Routes {
-                \(raw: access)static func _parse(_ parser: inout ElementaryRouter.RouteParser) -> Self? {
+            extension \(type.trimmed): ElementaryRouter.Route {
+                \(raw: access)static func parse(from path: inout ElementaryRouter.RouteParser) -> Self? {
                     \(raw: parseCode)
                     return nil
                 }
 
-                \(raw: access)func _print(into printer: inout ElementaryRouter.RoutePrinter) {
+                \(raw: access)func write(to path: inout ElementaryRouter.RouteWriter) {
                     \(raw: switchBody)
                 }
             }
             """
 
-        return [ext.cast(ExtensionDeclSyntax.self)]
+        return [ext.formatted().cast(ExtensionDeclSyntax.self)]
     }
 
     private static func validate(
@@ -269,90 +269,71 @@ extension RoutesMacro: ExtensionMacro {
         return RouteCase(name: name, tokens: tokens, values: values, nestedIndex: nestedIndex)
     }
 
+    /// Associated values are bound as `v0`, `v1`, … so labels never shadow `path`.
     private static func generateParse(_ routeCase: RouteCase) -> String {
         var conditions: [String] = []
-        var endsOpen = false
+        var endsWithTail = false
 
         for token in routeCase.tokens {
             switch token {
             case let .literal(text):
-                conditions.append("parser._literal(\"\(text)\")")
+                conditions.append("$0.segment(\"\(text)\")")
             case let .capture(name):
-                let type = routeCase.values.first { $0.label == name }!.type
-                conditions.append("let __v_\(name) = parser._segment((\(type)).self)")
+                let index = routeCase.values.firstIndex { $0.label == name }!
+                conditions.append("let v\(index) = $0.segment((\(routeCase.values[index].type)).self)")
             case let .rest(name):
-                let type = routeCase.values.first { $0.label == name }!.type
-                conditions.append("let __v_\(name) = parser._rest((\(type)).self)")
-                endsOpen = true
+                let index = routeCase.values.firstIndex { $0.label == name }!
+                conditions.append("let v\(index) = $0.rest((\(routeCase.values[index].type)).self)")
             case .tail:
-                conditions.append("parser._tail()")
-                endsOpen = true
+                endsWithTail = true
             }
         }
-
         if let nestedIndex = routeCase.nestedIndex {
-            let type = routeCase.values[nestedIndex].type
-            conditions.append("parser._mount((\(type)).self)")
-            conditions.append("let __nested = (\(type))._parse(&parser)")
-        } else if !endsOpen {
-            conditions.append("parser._isAtEnd")
+            conditions.append("let v\(nestedIndex) = $0.route((\(routeCase.values[nestedIndex].type)).self)")
+        }
+        if !endsWithTail {
+            conditions.append("$0.isAtEnd")
         }
 
         let construction: String
         if routeCase.values.isEmpty {
             construction = ".\(routeCase.name)"
         } else {
-            let arguments = routeCase.values.map { value in
-                value.label.map { "\($0): __v_\($0)" } ?? "__nested"
+            let arguments = routeCase.values.indices.map { index in
+                routeCase.values[index].label.map { "\($0): v\(index)" } ?? "v\(index)"
             }
             construction = ".\(routeCase.name)(\(arguments.joined(separator: ", ")))"
         }
 
-        if conditions == ["parser._isAtEnd"] {
-            return """
-                if parser._isAtEnd {
-                    return \(construction)
-                }
-                """
+        if conditions == ["$0.isAtEnd"] {
+            return "if path.isAtEnd { return \(construction) }"
         }
 
-        let conditionList = conditions.joined(separator: ",\n        ")
-        return """
-            do {
-                let __checkpoint = parser._checkpoint()
-                if \(conditionList) {
-                    return \(construction)
-                }
-                parser._restore(__checkpoint)
-            }
-            """
+        var lines = ["guard \(conditions.joined(separator: ", ")) else { return nil }"]
+        if endsWithTail { lines.append("$0.tail()") }
+        lines.append("return \(construction)")
+        return "if let route: Self = path.attempt({\n\(lines.joined(separator: "\n"))\n}) { return route }"
     }
 
-    private static func generatePrint(_ routeCase: RouteCase) -> String {
-        let bindings: String
-        if routeCase.values.isEmpty {
-            bindings = ""
-        } else {
-            bindings = "(" + routeCase.values.indices.map { "let __p\($0)" }.joined(separator: ", ") + ")"
-        }
+    private static func generateWrite(_ routeCase: RouteCase) -> String {
+        let bindings =
+            routeCase.values.isEmpty ? "" : "(" + routeCase.values.indices.map { "let v\($0)" }.joined(separator: ", ") + ")"
 
         var statements: [String] = []
         for token in routeCase.tokens {
             switch token {
             case let .literal(text):
-                statements.append("printer._literal(\"\(text)\")")
+                statements.append("path.segment(\"\(text)\")")
             case let .capture(name):
-                let index = routeCase.values.firstIndex { $0.label == name }!
-                statements.append("printer._segment(__p\(index))")
+                statements.append("path.segment(v\(routeCase.values.firstIndex { $0.label == name }!))")
             case let .rest(name):
-                let index = routeCase.values.firstIndex { $0.label == name }!
-                statements.append("printer._rest(__p\(index))")
+                statements.append("path.rest(v\(routeCase.values.firstIndex { $0.label == name }!))")
             case .tail:
                 break
             }
         }
         if let nestedIndex = routeCase.nestedIndex {
-            statements.append("__p\(nestedIndex)._print(into: &printer)")
+            statements.append("path.route(v\(nestedIndex))")
         }
         if statements.isEmpty { statements.append("break") }
 

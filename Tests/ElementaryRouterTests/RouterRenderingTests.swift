@@ -4,7 +4,7 @@ import ElementaryRouter
 import ElementaryUI
 import Testing
 
-@Routes
+@Route
 enum DocsRoute: Equatable {
     @Path("/") case index
     @Path("/:page") case page(page: String)

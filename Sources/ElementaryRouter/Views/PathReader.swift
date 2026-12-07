@@ -4,7 +4,7 @@ import ElementaryUI
 
 /// Renders content for the current path, matched with string patterns.
 ///
-/// Meant for quick samples; prefer a typed ``Routes()`` enum for real apps.
+/// Meant for quick samples; prefer a typed ``Route()`` enum for real apps.
 ///
 /// ```swift
 /// PathReader { path in
@@ -29,11 +29,13 @@ public struct PathReader<Content: View> {
 
     public var body: some View {
         let path = router.state.store.path
-        let start = router.mount?.offset(in: path) ?? 0
-        let matcher = PathMatcher(path: path, start: start)
+        let matcher = PathMatcher(path: path, start: router.mount?.start(in: path) ?? 0)
         let rendered = content(matcher)
+        let childRouter = matcher.recorder.tailStart.map {
+            router.mounted(Mount(parent: router.mount, type: nil, path: path.utf8Span.span, end: $0))
+        }
         rendered
-            .environment(#Key(\.router), router.mounting(path, at: start, tailEnd: matcher.recorder.tailEnd))
+            .environment(#Key(\.router), childRouter ?? router)
     }
 }
 

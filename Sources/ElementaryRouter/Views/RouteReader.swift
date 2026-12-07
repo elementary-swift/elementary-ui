@@ -26,7 +26,7 @@ import ElementaryUI
 /// that embeds `R`, or after an opaque `*` tail of an outer route, or the whole path at the root.
 /// Content below it sees a ``Router`` that knows these mounts, so `.relative(_:)` targets resolve correctly.
 @View
-public struct RouteReader<R: Routes, Content: View, NotFound: View> {
+public struct RouteReader<R: Route, Content: View, NotFound: View> {
     @Environment(#Key(\.router)) var router
 
     @ViewEquatableIgnored let content: (R) -> Content
@@ -44,9 +44,13 @@ public struct RouteReader<R: Routes, Content: View, NotFound: View> {
 
     public var body: some View {
         let path = router.state.store.path
-        let start = router.parseStart(for: R.self, in: path, orNearestMount: true)
-        let (parsed, childRouter) = R.parse(path, from: start ?? 0, mountingUnder: router)
-        let route = start == nil ? nil : parsed
+        let start = router.start(of: R.self, in: path, orNearestMount: true)
+        let matched = start.flatMap { R.match(path, from: $0, below: router.mount) }
+        let childRouter = router.mounted(
+            matched?.mount
+                ?? Mount(parent: router.mount, type: ObjectIdentifier(R.self), path: path.utf8Span.span, end: start ?? 0)
+        )
+        let route = matched?.route
 
         if let route {
             content(route)

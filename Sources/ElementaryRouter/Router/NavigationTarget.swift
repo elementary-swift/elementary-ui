@@ -2,7 +2,7 @@
 
 import _UTF8Internals
 
-/// Where navigation goes: a ``Routes`` value (absolute), or a ``Destination`` such as `.path("/about")`,
+/// Where navigation goes: a ``Route`` value (absolute), or a ``Destination`` such as `.path("/about")`,
 /// `.relative(SettingsRoute.profile)`, or `.query(SearchQuery(q: "swift"))`.
 ///
 /// ```swift
@@ -11,14 +11,15 @@ import _UTF8Internals
 /// Link(to: .relative(SettingsRoute.profile)) { "Profile" }
 /// ```
 public protocol NavigationTarget {
-    var _destination: Destination { get }
+    /// The destination this target navigates to.
+    var navigationDestination: Destination { get }
 }
 
-/// A navigation target that is not a plain route value. Create one with `.path(_:)`, `.relative(_:)`, or `.query(_:)`.
+/// A place to navigate to, resolved against the router that uses it.
 ///
-/// Relative targets resolve against the mounts of the router that uses them: a route type against the nearest
-/// mount of that type (using one where the type is not mounted is a programmer error), a string against the
-/// nearest mount of any type, or `/`.
+/// Relative destinations resolve against the mounts of that router: a route type against the nearest mount of
+/// that type (using one where the type is not mounted is a programmer error), a string against the nearest mount
+/// of any type, or `/`.
 public struct Destination: NavigationTarget, Equatable {
     enum Kind: Equatable {
         case absolute(Location)
@@ -38,14 +39,15 @@ public struct Destination: NavigationTarget, Equatable {
     }
 
     let kind: Kind
-    /// Replaces the query of an absolute or relative target.
-    var replacementQuery: QueryItems?
+    /// Replaces the query of an absolute or relative destination.
+    var query: QueryItems?
 
-    init(_ kind: Kind) {
+    init(_ kind: Kind, query: QueryItems? = nil) {
         self.kind = kind
+        self.query = query
     }
 
-    public var _destination: Destination { self }
+    public var navigationDestination: Destination { self }
 
     func resolve(in router: Router) -> Location {
         let location =
@@ -53,14 +55,14 @@ public struct Destination: NavigationTarget, Equatable {
             case let .absolute(location):
                 location
             case let .relativeRoute(type, path):
-                Location(path: router.relativePrefix(for: type) + path)
+                Location(joining: router.mountPrefix(for: type), path)
             case let .relativeURL(url):
-                router.relativeLocation(url)
+                Location(joining: router.mount?.prefix ?? "", url)
             case let .query(update):
                 Location(path: router.state.store.path, query: update.apply(router.state.store.query))
             }
-        guard let replacementQuery else { return location }
-        return Location(path: location.path, query: replacementQuery)
+        guard let query else { return location }
+        return Location(path: location.path, query: query)
     }
 }
 
@@ -71,8 +73,10 @@ public extension NavigationTarget where Self == Destination {
     }
 
     /// `route`, relative to the nearest mount of `R`.
-    static func relative<R: Routes>(_ route: R) -> Destination {
-        Destination(.relativeRoute(type: ObjectIdentifier(R.self), path: route.printedPath))
+    static func relative<R: Route>(_ route: R) -> Destination {
+        var writer = RouteWriter()
+        route.write(to: &writer)
+        return Destination(.relativeRoute(type: ObjectIdentifier(R.self), path: writer.relativePath))
     }
 
     /// A URL like `"profile?tab=a"`, relative to the nearest mount.
@@ -80,41 +84,51 @@ public extension NavigationTarget where Self == Destination {
         Destination(.relativeURL(url))
     }
 
-    /// The current path with `query`, keeping query keys that `Q` does not own.
+    /// The current path with `query`, keeping the query items that `Query` does not write.
     ///
     /// A link to it is active when the current query reads as `query`.
-    static func query<Q: QueryParams>(_ query: Q) -> Destination {
+    static func query<Query: QueryParams>(_ query: Query) -> Destination {
         Destination(.query(QueryUpdate(query)))
     }
 }
 
 public extension NavigationTarget {
     /// This target with `query` as its query.
-    func query<Q: QueryParams>(_ query: Q) -> Destination {
-        var destination = _destination
+    func query<Query: QueryParams>(_ query: Query) -> Destination {
+        let destination = navigationDestination
         if case .query = destination.kind { return .query(query) }
-        destination.replacementQuery = query.queryItems
-        return destination
+        return Destination(destination.kind, query: query.queryItems)
     }
 }
 
-/// A typed query on the current path, merged into the current query when the destination resolves.
+/// Typed query parameters to merge into the current query.
 struct QueryUpdate: Equatable {
     let type: ObjectIdentifier
-    let value: QueryItems
+    let written: QueryItems
     let apply: (QueryItems) -> QueryItems
-    /// The query as the type reads it, so keys it does not own do not affect the active state.
-    let canonical: (QueryItems) -> QueryItems
+    /// Whether two queries read as the same parameters, ignoring items the parameters do not read.
+    let readSame: (QueryItems, QueryItems) -> Bool
 
-    init<Q: QueryParams>(_ query: Q) {
-        type = ObjectIdentifier(Q.self)
-        value = query.queryItems
+    init<Query: QueryParams>(_ query: Query) {
+        type = ObjectIdentifier(Query.self)
+        written = query.queryItems
         apply = { query.merged(into: $0) }
-        canonical = { Q($0).queryItems }
+        readSame = { Query(query: $0).queryItems == Query(query: $1).queryItems }
     }
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.type == rhs.type && lhs.value == rhs.value
+        lhs.type == rhs.type && lhs.written == rhs.written
+    }
+}
+
+extension Router {
+    /// The path of the nearest mount of `type`, for relative navigation.
+    func mountPrefix(for type: ObjectIdentifier) -> String {
+        guard let mount = mount?.nearest(type) else {
+            assertionFailure("Relative navigation to a route type that is not mounted here; use an absolute route.")
+            return ""
+        }
+        return mount.prefix
     }
 }
 

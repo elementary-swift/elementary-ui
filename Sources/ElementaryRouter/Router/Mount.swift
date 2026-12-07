@@ -1,0 +1,64 @@
+#if ExperimentalRouter
+
+import _UTF8Internals
+
+/// A point in the path where a route type, or an opaque tail, starts. Mounts link to the mounts above them.
+///
+/// Readers parse from their mount; relative targets resolve against the nearest mount of their type.
+final class Mount {
+    /// A mount found while parsing, before it is linked.
+    struct Record {
+        /// `nil` for opaque tails and string patterns.
+        var type: ObjectIdentifier?
+        /// The byte offset where the mount starts.
+        var end: Int
+    }
+
+    let parent: Mount?
+    let type: ObjectIdentifier?
+    /// The path before the mount, e.g. `/settings`.
+    let prefix: String
+
+    init(parent: Mount?, type: ObjectIdentifier?, path: Span<UInt8>, end: Int) {
+        self.parent = parent
+        self.type = type
+        prefix = String(utf8: path.extracting(..<end))
+    }
+
+    convenience init(parent: Mount?, record: Record, path: Span<UInt8>) {
+        self.init(parent: parent, type: record.type, path: path, end: record.end)
+    }
+
+    /// This mount or the nearest one above it of `type`.
+    func nearest(_ type: ObjectIdentifier) -> Mount? {
+        var mount: Mount? = self
+        while let current = mount {
+            if current.type == type { return current }
+            mount = current.parent
+        }
+        return nil
+    }
+
+    /// Where the mounted content starts in `path`, or `nil` if `path` is no longer below this mount.
+    func start(in path: String) -> Int? {
+        let path = path.utf8Span.span
+        let prefix = prefix.utf8Span.span
+        guard path.count >= prefix.count, bytesEqual(path.extracting(..<prefix.count), prefix) else { return nil }
+        return prefix.count
+    }
+
+    /// Whether two mount chains have the same types and prefixes.
+    static func chainsEqual(_ lhs: Mount?, _ rhs: Mount?) -> Bool {
+        var lhs = lhs
+        var rhs = rhs
+        while let l = lhs, let r = rhs {
+            if l === r { return true }
+            guard l.type == r.type, l.prefix.utf8Equals(r.prefix) else { return false }
+            lhs = l.parent
+            rhs = r.parent
+        }
+        return lhs == nil && rhs == nil
+    }
+}
+
+#endif

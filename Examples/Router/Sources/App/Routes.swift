@@ -1,6 +1,6 @@
 import ElementaryRouter
 
-@Routes
+@Route
 enum AppRoute {
     @Path("/") case home
     @Path("/users/:id") case user(id: Int)
@@ -9,13 +9,13 @@ enum AppRoute {
     @Path("/docs/*") case docs
 }
 
-@Routes
+@Route
 enum SettingsRoute {
     @Path("/") case index
     @Path("/profile") case profile
 }
 
-@Routes
+@Route
 enum DocsRoute {
     @Path("/") case index
     @Path("/:page") case page(page: String)

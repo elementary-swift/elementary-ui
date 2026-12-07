@@ -3,7 +3,7 @@
 import ElementaryRouter
 import Testing
 
-@Routes
+@Route
 enum AppRoute: Equatable {
     @Path("/") case home
     @Path("/users/:id") case user(id: Int)
@@ -15,7 +15,7 @@ enum AppRoute: Equatable {
     @Path("/tags/:name") case tag(name: String)
 }
 
-@Routes
+@Route
 enum SettingsRoute: Equatable {
     @Path("/") case index
     @Path("/profile") case profile
@@ -32,6 +32,56 @@ struct SearchQuery: Equatable {
     var page: Int = 1
     var exact: Bool = false
     var tags: [String] = []
+}
+
+enum HandWrittenRoute: Route, Equatable {
+    case home
+    case user(id: Int)
+    case settings(SettingsRoute)
+
+    static func parse(from path: inout RouteParser) -> HandWrittenRoute? {
+        path.attempt { $0.isAtEnd ? .home : nil }
+            ?? path.attempt { path in
+                guard path.segment("users"), let id = path.segment(Int.self) else { return nil }
+                return .user(id: id)
+            }
+            ?? path.attempt { path in
+                guard path.segment("settings"), let sub = path.route(SettingsRoute.self) else { return nil }
+                return .settings(sub)
+            }
+    }
+
+    func write(to path: inout RouteWriter) {
+        switch self {
+        case .home: break
+        case .user(let id):
+            path.segment("users")
+            path.segment(id)
+        case .settings(let sub):
+            path.segment("settings")
+            path.route(sub)
+        }
+    }
+}
+
+struct HandWrittenQuery: QueryParams, Equatable {
+    var q: String? = nil
+    var page: Int = 1
+
+    init(q: String? = nil, page: Int = 1) {
+        self.q = q
+        self.page = page
+    }
+
+    init(query: QueryItems) {
+        query.read("q", into: &q)
+        query.read("page", into: &page)
+    }
+
+    func write(to query: inout QueryWriter) {
+        query.write("q", q)
+        query.write("page", page, default: 1)
+    }
 }
 
 enum Tab: String, RouteParameter {
@@ -102,7 +152,7 @@ struct RouteParsingTests {
     @Test
     func readsQueryParams() {
         let items = QueryItems("?q=hello+world%21&page=3&tags=a&tags=b&unknown=1&page=9")
-        #expect(SearchQuery(items) == SearchQuery(q: "hello world!", page: 3, exact: false, tags: ["a", "b"]))
+        #expect(SearchQuery(query: items) == SearchQuery(q: "hello world!", page: 3, exact: false, tags: ["a", "b"]))
         #expect(items["q"] == "hello world!")
         #expect(items["unknown"] == "1")
         #expect(items["missing"] == nil)
@@ -111,8 +161,8 @@ struct RouteParsingTests {
 
     @Test
     func keepsDefaultsForMalformedValues() {
-        #expect(SearchQuery(QueryItems("page=abc&exact=maybe")) == SearchQuery())
-        #expect(SearchQuery(QueryItems("exact=true")).exact)
+        #expect(SearchQuery(query: QueryItems("page=abc&exact=maybe")) == SearchQuery())
+        #expect(SearchQuery(query: QueryItems("exact=true")).exact)
     }
 
     @Test
@@ -120,7 +170,7 @@ struct RouteParsingTests {
         #expect(SearchQuery().queryItems.description == "")
         #expect(SearchQuery(q: "a&b=c+d", page: 2).queryItems.description == "q=a%26b%3Dc%2Bd&page=2")
         #expect(SearchQuery(tags: ["x", "y"]).queryItems.description == "tags=x&tags=y")
-        let roundTripped = SearchQuery(SearchQuery(q: "a&b=c+d ü", page: 2).queryItems)
+        let roundTripped = SearchQuery(query: SearchQuery(q: "a&b=c+d ü", page: 2).queryItems)
         #expect(roundTripped == SearchQuery(q: "a&b=c+d ü", page: 2))
     }
 
@@ -134,10 +184,21 @@ struct RouteParsingTests {
     @Test
     func printsEmptyQueryValuesAsBareKeys() {
         #expect(SearchQuery(q: "").queryItems.description == "q")
-        #expect(SearchQuery(QueryItems("q")).q == "")
+        #expect(SearchQuery(query: QueryItems("q")).q == "")
         let router = Router.memory(url: "/search?debug&utm=&q=old")
         router.replace(.query(SearchQuery(q: "new")))
         #expect(router.location.query.description == "q=new&debug&utm")
+    }
+
+    @Test
+    func conformsByHand() {
+        #expect(HandWrittenRoute(path: "/") == .home)
+        #expect(HandWrittenRoute(path: "/users/7/") == .user(id: 7))
+        #expect(HandWrittenRoute(path: "/users/7/x") == nil)
+        #expect(HandWrittenRoute(path: "/settings/teams/a%20b") == .settings(.team(team: "a b")))
+        #expect(HandWrittenRoute.settings(.team(team: "a/b")).path == "/settings/teams/a%2Fb")
+        #expect(HandWrittenQuery(query: QueryItems("page=2&x=1")) == HandWrittenQuery(page: 2))
+        #expect(HandWrittenQuery(q: "a").queryItems.description == "q=a")
     }
 
     @Test

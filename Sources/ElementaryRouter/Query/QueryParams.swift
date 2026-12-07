@@ -1,0 +1,205 @@
+#if ExperimentalRouter
+
+import BasicContainers
+
+/// Typed query parameters: a value that reads from, and writes to, the query of a URL.
+///
+/// Declare them with the ``QueryParams()`` macro, or conform by hand:
+///
+/// ```swift
+/// struct SearchQuery: QueryParams {
+///     var q: String? = nil
+///     var page: Int = 1
+///
+///     init(query: QueryItems) {
+///         query.read("q", into: &q)
+///         query.read("page", into: &page)
+///     }
+///
+///     func write(to query: inout QueryWriter) {
+///         query.write("q", q)
+///         query.write("page", page, default: 1)
+///     }
+/// }
+/// ```
+///
+/// Missing or malformed values keep their defaults. When a router merges parameters into a query, it keeps the
+/// items whose keys the parameters do not write.
+public protocol QueryParams {
+    /// Reads the parameters from `query`.
+    init(query: QueryItems)
+    /// Writes every parameter.
+    func write(to query: inout QueryWriter)
+}
+
+public extension QueryParams {
+    /// The written query, without the leading `?`.
+    var queryItems: QueryItems {
+        var writer = QueryWriter(keeping: .empty)
+        write(to: &writer)
+        return writer.finish()
+    }
+
+    /// A copy changed by `update`.
+    ///
+    /// ```swift
+    /// Link(to: .query(query.updating { $0.page += 1 })) { "Next" }
+    /// ```
+    func updating(_ update: (inout Self) -> Void) -> Self {
+        var copy = self
+        update(&copy)
+        return copy
+    }
+}
+
+extension QueryParams {
+    /// Writes these parameters over `items`, keeping the items whose keys they do not write.
+    func merged(into items: QueryItems) -> QueryItems {
+        var writer = QueryWriter(keeping: items)
+        write(to: &writer)
+        return writer.finish()
+    }
+}
+
+/// A type that a query parameter can have: any ``RouteParameter``, an optional, or an array of one.
+public protocol QueryValue {
+    /// Reads the value for `key`. Returns `nil` if the key is missing or its value does not parse.
+    init?(query: QueryItems, key: String)
+    /// Appends the value for `key`.
+    func write(to query: inout QueryWriter, key: String)
+}
+
+public extension RouteParameter {
+    /// Reads the first value for `key`.
+    init?(query: QueryItems, key: String) {
+        var result: Self?
+        query.forEachValue(of: key) { value in
+            result = Self(queryValue: value)
+            return false
+        }
+        guard let result else { return nil }
+        self = result
+    }
+
+    func write(to query: inout QueryWriter, key: String) {
+        query.append(key, routeParameter)
+    }
+}
+
+extension RouteParameter {
+    init?(queryValue raw: Span<UInt8>) {
+        guard
+            let value = URLComponent.query.decode(
+                raw,
+                { text -> Self? in
+                    guard let text else { return nil }
+                    return Self(routeParameter: text)
+                }
+            )
+        else { return nil }
+        self = value
+    }
+}
+
+extension Optional: QueryValue where Wrapped: RouteParameter {
+    public init?(query: QueryItems, key: String) {
+        guard let value = Wrapped(query: query, key: key) else { return nil }
+        self = value
+    }
+
+    public func write(to query: inout QueryWriter, key: String) {
+        self?.write(to: &query, key: key)
+    }
+}
+
+extension Array: QueryValue where Element: RouteParameter {
+    /// Reads every value for `key` that parses.
+    public init?(query: QueryItems, key: String) {
+        var result: [Element]?
+        query.forEachValue(of: key) { value in
+            if result == nil { result = [] }
+            if let element = Element(queryValue: value) { result?.append(element) }
+            return true
+        }
+        guard let result else { return nil }
+        self = result
+    }
+
+    public func write(to query: inout QueryWriter, key: String) {
+        for element in self {
+            element.write(to: &query, key: key)
+        }
+    }
+}
+
+/// Writes query items for ``QueryParams/write(to:)``. Keys and values are percent-encoded as needed.
+public struct QueryWriter: ~Copyable {
+    var bytes = UniqueArray<UInt8>()
+    private let kept: QueryItems
+    private var writtenKeys = UniqueArray<String>()
+
+    init(keeping kept: QueryItems) {
+        self.kept = kept
+    }
+
+    /// Writes `value` for `key`.
+    public mutating func write(_ key: String, _ value: some QueryValue) {
+        writtenKeys.append(key)
+        value.write(to: &self, key: key)
+    }
+
+    /// Writes `value` for `key`, unless it writes the same as `defaultValue`.
+    public mutating func write<Value: QueryValue>(_ key: String, _ value: Value, default defaultValue: Value) {
+        writtenKeys.append(key)
+        var written = QueryWriter(keeping: .empty)
+        value.write(to: &written, key: key)
+        var writtenDefault = QueryWriter(keeping: .empty)
+        defaultValue.write(to: &writtenDefault, key: key)
+        guard !bytesEqual(written.bytes.span, writtenDefault.bytes.span) else { return }
+        appendSeparator()
+        bytes.append(copying: written.bytes.span)
+    }
+
+    /// Appends one `key=value` item. An empty value writes a bare key (`?debug`), never `?debug=`.
+    public mutating func append(_ key: String, _ value: String) {
+        appendSeparator()
+        URLComponent.query.encode(key, into: &bytes)
+        if !value.isEmpty {
+            bytes.append(UInt8(ascii: "="))
+            URLComponent.query.encode(value, into: &bytes)
+        }
+    }
+
+    /// The written items, followed by the kept items whose keys were not written.
+    consuming func finish() -> QueryItems {
+        kept.forEachItem { key, value in
+            if !wasWritten(key) {
+                appendSeparator()
+                bytes.append(copying: key)
+                if !value.isEmpty {
+                    bytes.append(UInt8(ascii: "="))
+                    bytes.append(copying: value)
+                }
+            }
+            return true
+        }
+        return QueryItems(text: String(utf8: bytes.span))
+    }
+
+    private func wasWritten(_ rawKey: Span<UInt8>) -> Bool {
+        URLComponent.query.decode(rawKey) { key in
+            guard let key else { return false }
+            for i in writtenKeys.indices {
+                let written = writtenKeys[i]
+                if bytesEqual(written.utf8Span.span, key.span) { return true }
+            }
+            return false
+        }
+    }
+
+    private mutating func appendSeparator() {
+        if !bytes.isEmpty { bytes.append(UInt8(ascii: "&")) }
+    }
+}
+
+#endif

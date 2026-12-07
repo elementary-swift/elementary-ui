@@ -27,7 +27,7 @@ public struct Link<Content: View> {
 
     /// A link to `target`.
     public init(to target: some NavigationTarget, @ContentBuilder content: @escaping () -> Content) {
-        destination = target._destination
+        destination = target.navigationDestination
         self.content = content
     }
 

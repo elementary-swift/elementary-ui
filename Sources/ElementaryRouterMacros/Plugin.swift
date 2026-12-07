@@ -4,7 +4,7 @@ import SwiftSyntaxMacros
 @main
 struct RouterMacrosPlugin: CompilerPlugin {
     let providingMacros: [Macro.Type] = [
-        RoutesMacro.self,
+        RouteMacro.self,
         PathMacro.self,
         QueryParamsMacro.self,
     ]

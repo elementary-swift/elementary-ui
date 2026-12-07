@@ -17,25 +17,27 @@ public struct Location: Equatable {
     public init(_ url: String) {
         let bytes = url.utf8Span.span
         let pathStart = Self.pathStart(bytes)
-        var pathEnd = pathStart
-        while pathEnd < bytes.count, bytes[pathEnd] != ASCII.question, bytes[pathEnd] != ASCII.hash {
-            pathEnd += 1
-        }
-        var queryEnd = pathEnd
-        while queryEnd < bytes.count, bytes[queryEnd] != ASCII.hash {
-            queryEnd += 1
-        }
+        let pathEnd = Self.index(of: UInt8(ascii: "?"), or: UInt8(ascii: "#"), in: bytes, from: pathStart)
+        let queryEnd = Self.index(of: UInt8(ascii: "#"), or: UInt8(ascii: "#"), in: bytes, from: pathEnd)
         self.init(
-            path: string(bytes.extracting(pathStart..<pathEnd)),
-            query: QueryItems(text: pathEnd < queryEnd ? string(bytes.extracting((pathEnd + 1)..<queryEnd)) : ""),
-            hash: queryEnd < bytes.count ? string(bytes.extracting((queryEnd + 1)...)) : ""
+            path: String(utf8: bytes.extracting(pathStart..<pathEnd)),
+            query: QueryItems(text: pathEnd < queryEnd ? String(utf8: bytes.extracting((pathEnd + 1)..<queryEnd)) : ""),
+            hash: queryEnd < bytes.count ? String(utf8: bytes.extracting((queryEnd + 1)...)) : ""
         )
     }
 
     init(path: String, query: QueryItems = .empty, hash: String = "") {
-        self.path = firstByte(path) == ASCII.slash ? path : "/" + path
+        self.path = path.firstByte == UInt8(ascii: "/") ? path : "/" + path
         self.query = query
         self.hash = hash
+    }
+
+    /// `url` below `prefix`, unless `url` is only a query or hash.
+    init(joining prefix: String, _ url: String) {
+        switch url.firstByte {
+        case nil, UInt8(ascii: "/"), UInt8(ascii: "?"), UInt8(ascii: "#"): self.init(prefix + url)
+        default: self.init(prefix + "/" + url)
+        }
     }
 
     /// The full URL: path, `?query`, and `#hash`.
@@ -59,48 +61,35 @@ public struct Location: Equatable {
     /// Where the path starts: after `scheme://host` if the URL has one.
     private static func pathStart(_ bytes: Span<UInt8>) -> Int {
         var i = 0
-        while i < bytes.count, bytes[i] != ASCII.colon, bytes[i] != ASCII.slash, bytes[i] != ASCII.question,
-            bytes[i] != ASCII.hash
-        {
+        while i < bytes.count, isSchemeByte(bytes[i]) {
             i += 1
         }
-        guard i + 2 < bytes.count, bytes[i] == ASCII.colon, bytes[i + 1] == ASCII.slash, bytes[i + 2] == ASCII.slash
+        guard i > 0, i + 2 < bytes.count, bytes[i] == UInt8(ascii: ":"), bytes[i + 1] == UInt8(ascii: "/"),
+            bytes[i + 2] == UInt8(ascii: "/")
         else { return 0 }
         i += 3
-        while i < bytes.count, bytes[i] != ASCII.slash, bytes[i] != ASCII.question, bytes[i] != ASCII.hash {
+        while i < bytes.count, bytes[i] != UInt8(ascii: "/"), bytes[i] != UInt8(ascii: "?"), bytes[i] != UInt8(ascii: "#") {
             i += 1
         }
         return i
     }
-}
 
-/// Compares paths ignoring trailing slashes.
-func pathsEqual(_ lhs: String, _ rhs: String) -> Bool {
-    let lhs = lhs.utf8Span.span
-    let rhs = rhs.utf8Span.span
-    return utf8Equal(lhs.extracting(..<trimmedEnd(lhs)), rhs.extracting(..<trimmedEnd(rhs)))
-}
-
-/// Whether `path` is `prefix` or lies below it (segment-wise), ignoring trailing slashes.
-func pathHasPrefix(_ path: String, _ prefix: String) -> Bool {
-    let path = path.utf8Span.span
-    let prefix = prefix.utf8Span.span
-    let prefixEnd = trimmedEnd(prefix)
-    if prefixEnd == 0 { return true }  // "/" contains everything
-    let pathEnd = trimmedEnd(path)
-    guard pathEnd >= prefixEnd, utf8Equal(path.extracting(..<prefixEnd), prefix.extracting(..<prefixEnd)) else {
-        return false
+    private static func isSchemeByte(_ byte: UInt8) -> Bool {
+        switch byte {
+        case UInt8(ascii: "a")...UInt8(ascii: "z"), UInt8(ascii: "A")...UInt8(ascii: "Z"),
+            UInt8(ascii: "0")...UInt8(ascii: "9"), UInt8(ascii: "+"), UInt8(ascii: "-"), UInt8(ascii: "."):
+            true
+        default: false
+        }
     }
-    return pathEnd == prefixEnd || path[prefixEnd] == ASCII.slash
-}
 
-/// The end of `path` without trailing slashes.
-private func trimmedEnd(_ path: Span<UInt8>) -> Int {
-    var end = path.count
-    while end > 0, path[end - 1] == ASCII.slash {
-        end -= 1
+    private static func index(of byte: UInt8, or other: UInt8, in bytes: Span<UInt8>, from start: Int) -> Int {
+        var i = start
+        while i < bytes.count, bytes[i] != byte, bytes[i] != other {
+            i += 1
+        }
+        return i
     }
-    return end
 }
 
 #endif
