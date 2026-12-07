@@ -56,6 +56,37 @@ final class MountContainer {
         makeNode: (Int, borrowing _ViewContext, inout _MountContext) -> Node
     ) {
         self.init(
+            mountedKeyStorage: keys,
+            context: context,
+            ctx: &ctx,
+            makeErasedNode: { index, context, ctx in
+                UniqueAny(makeNode(index, context, &ctx))
+            }
+        )
+    }
+
+    // Wins over the generic overload, so `UniqueAny` isn't wrapped twice.
+    convenience init(
+        mountedKey key: _ViewKey,
+        context: borrowing _ViewContext,
+        ctx: inout _MountContext,
+        makeNode: (borrowing _ViewContext, inout _MountContext) -> UniqueAny
+    ) {
+        self.init(
+            mountedKeyStorage: CollectionOfOne(key).span,
+            context: context,
+            ctx: &ctx,
+            makeErasedNode: { _, context, ctx in makeNode(context, &ctx) }
+        )
+    }
+
+    private convenience init(
+        mountedKeyStorage keys: borrowing Span<_ViewKey>,
+        context: borrowing _ViewContext,
+        ctx: inout _MountContext,
+        makeErasedNode: (Int, borrowing _ViewContext, inout _MountContext) -> UniqueAny
+    ) {
+        self.init(
             context: context,
             slots: UniqueArray<Slot>(capacity: keys.count) { span in
                 for index in keys.indices {
@@ -64,9 +95,7 @@ final class MountContainer {
                             key: keys[unchecked: index],
                             newKeyIndex: index,
                             env: context,
-                            makeNode: { index, context, ctx in
-                                UniqueAny(makeNode(index, context, &ctx))
-                            }
+                            makeNode: makeErasedNode
                         )
                     )
                 }
