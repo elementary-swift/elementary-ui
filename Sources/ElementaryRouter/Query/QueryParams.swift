@@ -1,6 +1,7 @@
 #if ExperimentalRouter
 
 import BasicContainers
+import _UTF8Internals
 
 /// Typed query parameters: a value that reads from, and writes to, the query of a URL.
 ///
@@ -144,24 +145,28 @@ public struct QueryWriter: ~Copyable {
 
     /// Writes `value` for `key`.
     public mutating func write(_ key: String, _ value: some QueryValue) {
-        writtenKeys.append(key)
+        markWritten(key)
         value.write(to: &self, key: key)
     }
 
     /// Writes `value` for `key`, unless it writes the same as `defaultValue`.
+    ///
+    /// A value that writes nothing (like `nil`) reads back as the default, so optionals should default to `nil`.
     public mutating func write<Value: QueryValue>(_ key: String, _ value: Value, default defaultValue: Value) {
-        writtenKeys.append(key)
-        var written = QueryWriter(keeping: .empty)
-        value.write(to: &written, key: key)
+        markWritten(key)
+        let start = bytes.count
+        value.write(to: &self, key: key)
+        let separator = start > 0 && bytes.count > start ? 1 : 0
         var writtenDefault = QueryWriter(keeping: .empty)
         defaultValue.write(to: &writtenDefault, key: key)
-        guard !bytesEqual(written.bytes.span, writtenDefault.bytes.span) else { return }
-        appendSeparator()
-        bytes.append(copying: written.bytes.span)
+        if bytesEqual(bytes.span.extracting((start + separator)...), writtenDefault.bytes.span) {
+            bytes.removeLast(bytes.count - start)
+        }
     }
 
     /// Appends one `key=value` item. An empty value writes a bare key (`?debug`), never `?debug=`.
     public mutating func append(_ key: String, _ value: String) {
+        markWritten(key)
         appendSeparator()
         URLComponent.query.encode(key, into: &bytes)
         if !value.isEmpty {
@@ -195,6 +200,12 @@ public struct QueryWriter: ~Copyable {
             }
             return false
         }
+    }
+
+    /// Marks `key` so that merging drops the kept items with that key.
+    private mutating func markWritten(_ key: String) {
+        if !writtenKeys.isEmpty, writtenKeys[writtenKeys.count - 1].utf8Equals(key) { return }
+        writtenKeys.append(key)
     }
 
     private mutating func appendSeparator() {

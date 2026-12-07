@@ -13,25 +13,19 @@ final class LocationStore {
     var path: String
     var query: QueryItems
     var hash: String
-    @ReactiveIgnored var current: Location
 
     init(_ location: Location) {
         path = location.path
         query = location.query
         hash = location.hash
-        current = location
     }
 
     /// Reading it subscribes to path, query, and hash.
     var location: Location {
-        _ = path
-        _ = query
-        _ = hash
-        return current
+        Location(path: path, query: query, hash: hash)
     }
 
     func apply(_ location: Location) {
-        current = location
         if !path.utf8Equals(location.path) { path = location.path }
         if query != location.query { query = location.query }
         if !hash.utf8Equals(location.hash) { hash = location.hash }
@@ -55,8 +49,8 @@ struct BrowserHistoryDriver {
     /// Moves through the history; `silent` moves are not reported back.
     var go: (_ delta: Int, _ silent: Bool) -> Void
     var setInterceptsLinks: (_ value: Bool) -> Void
-    /// Called after a committed navigation, so the platform can save and restore scroll positions.
-    var didNavigate: (_ kind: NavigationKind, _ index: Int, _ pathChanged: Bool, _ hash: String) -> Void
+    /// Called after a committed navigation, so the platform can restore or reset the scroll position.
+    var didNavigate: (_ index: Int, _ pathChanged: Bool, _ hash: String) -> Void
 }
 
 /// The shared, non-view state of one router.
@@ -72,36 +66,44 @@ final class RouterState {
 
     let store: LocationStore
     var backend: Backend
+    /// The committed location. Unlike `store`, reading it does not subscribe.
+    private(set) var location: Location
 
     /// The in-memory history entries (only used by the memory backend).
     var entries = UniqueArray<Location>()
     /// The index of the current history entry.
     var index: Int = 0
 
-    var guards: [NavigationGuard] = []
+    /// Registrations of mounted views, innermost last.
+    private(set) var registrations: [RouterRegistration] = []
     var redirectTarget: Location?
     private var isNavigating = false
 
     init(location: Location, backend: Backend) {
         self.store = LocationStore(location)
         self.backend = backend
+        self.location = location
         entries.append(location)
     }
-
-    var location: Location { store.location }
 
     var isStatic: Bool {
         if case .static = backend { true } else { false }
     }
 
-    var linkInterceptionScopes: [LinkInterceptionScope] = [] {
-        didSet { updateLinkInterception() }
+    func register(_ registration: RouterRegistration) {
+        registrations.append(registration)
+        if registration.interceptsLinks != nil { updateLinkInterception() }
     }
 
-    /// Applies the most recently mounted scope's setting.
+    func unregister(_ registration: RouterRegistration) {
+        registrations.removeAll { $0 === registration }
+        if registration.interceptsLinks != nil { updateLinkInterception() }
+    }
+
+    /// Applies the most recently mounted link-interception setting.
     func updateLinkInterception() {
         guard case let .browser(driver) = backend else { return }
-        driver.setInterceptsLinks(linkInterceptionScopes.last?.interception != .off)
+        driver.setInterceptsLinks(registrations.last { $0.interceptsLinks != nil }?.interceptsLinks ?? true)
     }
 
     // MARK: navigation
@@ -122,10 +124,11 @@ final class RouterState {
         }
 
         isNavigating = true
-        var attempt = NavigationAttempt(from: store.current, to: destination, kind: kind, router: Router(state: self))
-        for navigationGuard in guards.reversed() {
-            if let router = navigationGuard.router { attempt.router = router }
-            navigationGuard.handler(&attempt)
+        var attempt = NavigationAttempt(from: location, to: destination, kind: kind, router: Router(state: self))
+        for registration in registrations.reversed() {
+            guard let handler = registration.guardHandler else { continue }
+            if let router = registration.router { attempt.router = router }
+            handler(&attempt)
             if attempt.isCancelled || attempt.redirectTarget != nil { break }
         }
         isNavigating = false
@@ -167,9 +170,9 @@ final class RouterState {
     }
 
     private func commit(_ destination: Location, kind: NavigationKind, delta: Int) {
-        let pathChanged = !destination.path.utf8Equals(store.path)
+        let pathChanged = !destination.path.utf8Equals(location.path)
         // like the browser, navigating to the current URL does not add an entry
-        let kind = kind == .push && destination == store.current ? .replace : kind
+        let kind = kind == .push && destination == location ? .replace : kind
 
         switch kind {
         case .push:
@@ -192,10 +195,11 @@ final class RouterState {
             }
         }
 
+        location = destination
         store.apply(destination)
 
         if case let .browser(driver) = backend {
-            driver.didNavigate(kind, index, pathChanged, destination.hash)
+            driver.didNavigate(index, pathChanged, destination.hash)
         }
     }
 

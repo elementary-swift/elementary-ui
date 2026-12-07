@@ -51,8 +51,33 @@ extension QueryParamsMacro: ExtensionMacro {
                     hadError = true
                     continue
                 }
+                if let type = binding.typeAnnotation?.type, isOptional(type),
+                    let value = binding.initializer?.value, !value.is(NilLiteralExprSyntax.self)
+                {
+                    context.diagnose(
+                        routerDiagnostic(
+                            value,
+                            "Optional query parameter \"\(identifier)\" must default to nil; a missing key cannot be told apart from nil",
+                            id: "query-optional-default"
+                        )
+                    )
+                    hadError = true
+                    continue
+                }
                 names.append(identifier)
             }
+        }
+
+        let initializers = structDecl.memberBlock.members.compactMap { $0.decl.as(InitializerDeclSyntax.self) }
+        if !initializers.isEmpty, !initializers.contains(where: { $0.signature.parameterClause.parameters.isEmpty }) {
+            context.diagnose(
+                routerDiagnostic(
+                    initializers[0],
+                    "@QueryParams needs an init() that keeps every default; add \"init() {}\"",
+                    id: "query-missing-init"
+                )
+            )
+            hadError = true
         }
 
         if hadError { return [] }
@@ -76,4 +101,10 @@ extension QueryParamsMacro: ExtensionMacro {
             """
         return [ext.cast(ExtensionDeclSyntax.self)]
     }
+}
+
+private func isOptional(_ type: TypeSyntax) -> Bool {
+    if type.is(OptionalTypeSyntax.self) || type.is(ImplicitlyUnwrappedOptionalTypeSyntax.self) { return true }
+    if let identifier = type.as(IdentifierTypeSyntax.self) { return identifier.name.text == "Optional" }
+    return false
 }

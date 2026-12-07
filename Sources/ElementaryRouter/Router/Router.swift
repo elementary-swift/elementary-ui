@@ -96,9 +96,12 @@ public struct Router: Equatable {
     /// Whether `target` is the current path. For `.query(_:)` targets, whether the current query reads the same.
     public func isActive(_ target: some NavigationTarget, match: ActiveMatch = .exact) -> Bool {
         let destination = target.navigationDestination
-        let resolved = destination.resolve(in: self)
+        return isActive(destination, resolved: destination.resolve(in: self), match: match)
+    }
+
+    func isActive(_ destination: Destination, resolved: Location, match: ActiveMatch) -> Bool {
         if case let .query(update) = destination.kind {
-            return update.readSame(resolved.query, state.store.query)
+            return update.isCurrent(state.store.query)
         }
         return pathMatches(state.store.path, prefix: resolved.path, exact: match == .exact)
     }

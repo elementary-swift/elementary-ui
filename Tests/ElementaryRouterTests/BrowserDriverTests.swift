@@ -16,7 +16,7 @@ struct BrowserDriverTests {
             replace: { url, index in log.entries.append("replace \(url) \(index)") },
             go: { delta, silent in log.entries.append("go \(delta) \(silent)") },
             setInterceptsLinks: { value in log.entries.append("intercepts \(value)") },
-            didNavigate: { kind, index, pathChanged, hash in log.entries.append("did \(kind) \(index) \(pathChanged) \(hash)") }
+            didNavigate: { index, pathChanged, hash in log.entries.append("did \(index) \(pathChanged) \(hash)") }
         )
         return RouterState(location: Location("/"), backend: .browser(driver))
     }
@@ -30,9 +30,9 @@ struct BrowserDriverTests {
         state.browserDidTraverse(to: Location("/#bottom"), index: 1)
         #expect(
             log.entries == [
-                "push /#bottom 1", "did push 1 false bottom",
-                "push /users/1 2", "did push 2 true ",
-                "did traverse 1 true bottom",
+                "push /#bottom 1", "did 1 false bottom",
+                "push /users/1 2", "did 2 true ",
+                "did 1 true bottom",
             ]
         )
         #expect(state.location.url == "/#bottom")
@@ -43,7 +43,7 @@ struct BrowserDriverTests {
         let log = Log()
         let state = makeState(log)
         state.navigate(to: Location("/a"), kind: .push)
-        state.guards.append(NavigationGuard(router: Router(state: state)) { $0.cancel() })
+        state.register(RouterRegistration(router: Router(state: state), guardHandler: { $0.cancel() }))
         state.browserDidTraverse(to: Location("/"), index: 0)
         #expect(log.entries.last == "go 1 true")
         #expect(state.location.path == "/a")
@@ -54,8 +54,8 @@ struct BrowserDriverTests {
     func restoresNestedLinkInterception() {
         let log = Log()
         let state = makeState(log)
-        let outer = LinkInterceptionSource(state: state, scope: LinkInterceptionScope(.off)).subscribe { _ in }
-        let inner = LinkInterceptionSource(state: state, scope: LinkInterceptionScope(.off)).subscribe { _ in }
+        let outer = RouterRegistrationSource(state: state, registration: RouterRegistration(interceptsLinks: false)).subscribe { _ in }
+        let inner = RouterRegistrationSource(state: state, registration: RouterRegistration(interceptsLinks: false)).subscribe { _ in }
         inner.cancel()
         outer.cancel()
         #expect(log.entries == ["intercepts false", "intercepts false", "intercepts false", "intercepts true"])
@@ -65,12 +65,21 @@ struct BrowserDriverTests {
     func appliesChangedLinkInterception() {
         let log = Log()
         let state = makeState(log)
-        let scope = LinkInterceptionScope(.on)
-        let subscription = LinkInterceptionSource(state: state, scope: scope).subscribe { _ in }
-        scope.interception = .off
+        let registration = RouterRegistration(interceptsLinks: true)
+        let subscription = RouterRegistrationSource(state: state, registration: registration).subscribe { _ in }
+        registration.interceptsLinks = false
         state.updateLinkInterception()
         subscription.cancel()
         #expect(log.entries == ["intercepts true", "intercepts false", "intercepts true"])
+    }
+
+    @Test
+    func mountsEndAtSegmentBoundaries() {
+        let bytes = "/settings/a".utf8Span.span
+        let mount = Mount(parent: nil, type: nil, path: bytes, end: 9)
+        #expect(mount.start(in: "/settings/b") == 9)
+        #expect(mount.start(in: "/settings") == 9)
+        #expect(mount.start(in: "/settingsx") == nil)
     }
 
     @Test
@@ -79,7 +88,7 @@ struct BrowserDriverTests {
         let state = makeState(log)
         state.navigate(to: Location("/a"), kind: .push)
         state.navigate(to: Location("/a"), kind: .push)
-        #expect(log.entries == ["push /a 1", "did push 1 true ", "replace /a 1", "did replace 1 false "])
+        #expect(log.entries == ["push /a 1", "did 1 true ", "replace /a 1", "did 1 false "])
     }
 }
 

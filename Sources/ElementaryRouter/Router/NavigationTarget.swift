@@ -104,16 +104,18 @@ public extension NavigationTarget {
 /// Typed query parameters to merge into the current query.
 struct QueryUpdate: Equatable {
     let type: ObjectIdentifier
+    /// The parameters, as written.
     let written: QueryItems
     let apply: (QueryItems) -> QueryItems
-    /// Whether two queries read as the same parameters, ignoring items the parameters do not read.
-    let readSame: (QueryItems, QueryItems) -> Bool
+    /// Whether a query reads as these parameters.
+    let isCurrent: (QueryItems) -> Bool
 
     init<Query: QueryParams>(_ query: Query) {
+        let written = query.queryItems
         type = ObjectIdentifier(Query.self)
-        written = query.queryItems
+        self.written = written
         apply = { query.merged(into: $0) }
-        readSame = { Query(query: $0).queryItems == Query(query: $1).queryItems }
+        isCurrent = { Query(query: $0).queryItems == written }
     }
 
     static func == (lhs: Self, rhs: Self) -> Bool {

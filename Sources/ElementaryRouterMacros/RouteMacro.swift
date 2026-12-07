@@ -309,7 +309,7 @@ extension RouteMacro: ExtensionMacro {
             return "if path.isAtEnd { return \(construction) }"
         }
 
-        var lines = ["guard \(conditions.joined(separator: ", ")) else { return nil }"]
+        var lines = conditions.isEmpty ? [] : ["guard \(conditions.joined(separator: ", ")) else { return nil }"]
         if endsWithTail { lines.append("$0.tail()") }
         lines.append("return \(construction)")
         return "if let route: Self = path.attempt({\n\(lines.joined(separator: "\n"))\n}) { return route }"

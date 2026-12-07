@@ -163,6 +163,7 @@ struct RouteParsingTests {
     func keepsDefaultsForMalformedValues() {
         #expect(SearchQuery(query: QueryItems("page=abc&exact=maybe")) == SearchQuery())
         #expect(SearchQuery(query: QueryItems("exact=true")).exact)
+        #expect(!SearchQuery(query: QueryItems("exact=1")).exact)
     }
 
     @Test
@@ -170,6 +171,7 @@ struct RouteParsingTests {
         #expect(SearchQuery().queryItems.description == "")
         #expect(SearchQuery(q: "a&b=c+d", page: 2).queryItems.description == "q=a%26b%3Dc%2Bd&page=2")
         #expect(SearchQuery(tags: ["x", "y"]).queryItems.description == "tags=x&tags=y")
+        #expect(SearchQuery(q: "a", page: 1, exact: true, tags: ["x"]).queryItems.description == "q=a&exact=true&tags=x")
         let roundTripped = SearchQuery(query: SearchQuery(q: "a&b=c+d ü", page: 2).queryItems)
         #expect(roundTripped == SearchQuery(q: "a&b=c+d ü", page: 2))
     }
@@ -188,6 +190,28 @@ struct RouteParsingTests {
         let router = Router.memory(url: "/search?debug&utm=&q=old")
         router.replace(.query(SearchQuery(q: "new")))
         #expect(router.location.query.description == "q=new&debug&utm")
+    }
+
+    @Test
+    func parsesNonCanonicalIntsAndWritesCanonicalOnes() {
+        #expect(AppRoute(path: "/users/007") == .user(id: 7))
+        #expect(AppRoute(path: "/users/+7") == .user(id: 7))
+        #expect(AppRoute.user(id: 7).path == "/users/7")
+    }
+
+    @Test
+    func appendedKeysReplaceKeptItems() {
+        struct Tags: QueryParams {
+            var tags: [String] = []
+            init(tags: [String]) { self.tags = tags }
+            init(query: QueryItems) { query.read("tag", into: &tags) }
+            func write(to query: inout QueryWriter) {
+                for tag in tags { query.append("tag", tag) }
+            }
+        }
+        let router = Router.memory(url: "/?tag=a&x=1")
+        router.replace(.query(Tags(tags: ["b", "c"])))
+        #expect(router.location.query.description == "tag=b&tag=c&x=1")
     }
 
     @Test

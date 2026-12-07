@@ -12,7 +12,7 @@ import ElementaryUI
 /// Link(to: .path("/about")) { "About" }
 /// ```
 ///
-/// Clicks are handled by the router's link interception (see ``View/linkInterception(_:)``), so the link
+/// Clicks are handled by the router's link interception (see ``View/interceptsLinks(_:)``), so the link
 /// also works for middle clicks, "open in new tab", and server-rendered HTML.
 ///
 /// When the link is active (see ``Router/isActive(_:match:)``), it gets `aria-current="page"`. With
@@ -32,12 +32,13 @@ public struct Link<Content: View> {
     }
 
     public var body: some View {
-        a(.href(router.href(destination))) {
+        let resolved = destination.resolve(in: router)
+        a(.href(resolved.url)) {
             content()
         }
         .attributes(
             .custom(name: "aria-current", value: activeMatch == .exact ? "page" : "true"),
-            when: router.isActive(destination, match: activeMatch)
+            when: router.isActive(destination, resolved: resolved, match: activeMatch)
         )
     }
 

@@ -25,20 +25,7 @@ extension String: RouteParameter {
 
 extension Int: RouteParameter {
     public init?(routeParameter text: UTF8Span) {
-        guard text.span.isEmpty || text.span[0] != UInt8(ascii: "+"), let value = Int(String(copying: text)) else {
-            return nil
-        }
-        self = value
-    }
-
-    public var routeParameter: String { String(self) }
-}
-
-extension UInt: RouteParameter {
-    public init?(routeParameter text: UTF8Span) {
-        guard text.span.isEmpty || text.span[0] != UInt8(ascii: "+"), let value = UInt(String(copying: text)) else {
-            return nil
-        }
+        guard let value = Int(String(copying: text)) else { return nil }
         self = value
     }
 
@@ -48,9 +35,9 @@ extension UInt: RouteParameter {
 extension Bool: RouteParameter {
     public init?(routeParameter text: UTF8Span) {
         let bytes = text.span
-        if bytesEqual(bytes, "true".utf8Span.span) || bytesEqual(bytes, "1".utf8Span.span) {
+        if bytesEqual(bytes, "true".utf8Span.span) {
             self = true
-        } else if bytesEqual(bytes, "false".utf8Span.span) || bytesEqual(bytes, "0".utf8Span.span) {
+        } else if bytesEqual(bytes, "false".utf8Span.span) {
             self = false
         } else {
             return nil

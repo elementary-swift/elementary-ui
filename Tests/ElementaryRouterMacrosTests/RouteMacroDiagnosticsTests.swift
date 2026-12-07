@@ -114,6 +114,71 @@ final class RouteMacroDiagnosticsTests: XCTestCase {
         )
     }
 
+    func testExpandsTailOnlyPattern() {
+        assertMacroExpansion(
+            """
+            @Route
+            enum R {
+                @Path("/*") case any
+            }
+            """,
+            expandedSource: """
+                enum R {
+                    case any
+                }
+
+                extension R: ElementaryRouter.Route {
+                    static func parse(from path: inout ElementaryRouter.RouteParser) -> Self? {
+                        if let route: Self = path.attempt({
+                                $0.tail()
+                                return .any
+                            }) {
+                            return route
+                        }
+                        return nil
+                    }
+
+                    func write(to path: inout ElementaryRouter.RouteWriter) {
+                        switch self {
+                        case .any:
+                            break
+                        }
+                    }
+                }
+                """,
+            macros: macros
+        )
+    }
+
+    func testRejectsOptionalQueryParamsWithNonNilDefault() {
+        assertDiagnostic(
+            """
+            @QueryParams
+            struct Q {
+                var sort: String? = "date"
+            }
+            """,
+            "Optional query parameter \"sort\" must default to nil; a missing key cannot be told apart from nil",
+            line: 3,
+            column: 25
+        )
+    }
+
+    func testRequiresQueryParamsInit() {
+        assertDiagnostic(
+            """
+            @QueryParams
+            struct Q {
+                var page = 1
+                init(page: Int) { self.page = page }
+            }
+            """,
+            "@QueryParams needs an init() that keeps every default; add \"init() {}\"",
+            line: 4,
+            column: 5
+        )
+    }
+
     func testRejectsUnboundAssociatedValues() {
         assertDiagnostic(
             """

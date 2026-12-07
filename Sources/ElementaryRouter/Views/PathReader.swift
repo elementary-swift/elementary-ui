@@ -10,12 +10,13 @@ import ElementaryUI
 /// PathReader { path in
 ///     if path.matches("/") { Home() }
 ///     else if let m = path.match("/users/:id"), let id = m["id", as: Int.self] { UserPage(id: id) }
-///     else if path.match("/docs/*") != nil { DocsSection() }
+///     else if let docs = path.match("/docs/*") { docs.mount { DocsSection() } }
 ///     else { NotFound() }
 /// }
 /// ```
 ///
-/// A successful `match` with a trailing `*` becomes the mount for nested route readers and relative links.
+/// Content of a `*` match that should resolve nested readers and relative links below the match goes in
+/// ``RouteMatch/mount(_:)``.
 @View
 public struct PathReader<Content: View> {
     @Environment(#Key(\.router)) var router
@@ -28,14 +29,7 @@ public struct PathReader<Content: View> {
     }
 
     public var body: some View {
-        let path = router.state.store.path
-        let matcher = PathMatcher(path: path, start: router.mount?.start(in: path) ?? 0)
-        let rendered = content(matcher)
-        let childRouter = matcher.recorder.tailStart.map {
-            router.mounted(Mount(parent: router.mount, type: nil, path: path.utf8Span.span, end: $0))
-        }
-        rendered
-            .environment(#Key(\.router), childRouter ?? router)
+        content(PathMatcher(router: router))
     }
 }
 

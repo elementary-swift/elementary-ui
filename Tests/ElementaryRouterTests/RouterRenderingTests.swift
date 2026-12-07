@@ -200,8 +200,8 @@ struct RouterRenderingTests {
                     p { "home" }
                 } else if let m = path.match("/users/:id"), let id = m["id", as: Int.self] {
                     p { "user \(id)" }
-                } else if path.match("/docs/*") != nil {
-                    DocsSection()
+                } else if let docs = path.match("/docs/*") {
+                    docs.mount { DocsSection() }
                 } else {
                     p { "not found \(path.path)" }
                 }
@@ -219,13 +219,27 @@ struct RouterRenderingTests {
     @Test
     func mountsNamedRestCaptures() {
         let html = PathReader { path in
-            if path.match("/files/*path") != nil {
-                Link(to: .relative("raw")) { "Raw" }
+            if let files = path.match("/files/*path") {
+                files.mount { Link(to: .relative("raw")) { "Raw" } }
             }
         }
         .environment(#Key(\.router), Router.static(url: "/files/a/b"))
         .render()
         #expect(html == #"<a href="/files/raw">Raw</a>"#)
+    }
+
+    @Test
+    func rejectedTailMatchDoesNotMount() {
+        let html = PathReader { path in
+            if let files = path.match("/files/*path"), files["path"] == "readme" {
+                p { "readme" }
+            } else {
+                Link(to: .relative("home")) { "Home" }
+            }
+        }
+        .environment(#Key(\.router), Router.static(url: "/files/x"))
+        .render()
+        #expect(html == #"<a href="/home">Home</a>"#)
     }
 }
 

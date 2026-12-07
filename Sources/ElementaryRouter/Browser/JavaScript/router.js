@@ -7,6 +7,8 @@ let bridge = null;
 let currentIndex = 0;
 let interceptsLinks = true;
 let ignoredPops = 0;
+// how the last history change happened: "push", "replace", or "traverse"
+let lastKind = "replace";
 const scrollPositions = new Map();
 
 function currentURL() {
@@ -37,6 +39,7 @@ function onPopState(event) {
     return;
   }
   saveScroll(currentIndex);
+  lastKind = "traverse";
   bridge.traverse(currentURL(), index);
 }
 
@@ -102,11 +105,13 @@ export function routerPush(url, index) {
   persistScroll();
   history.pushState({ [INDEX_KEY]: index }, "", url);
   currentIndex = index;
+  lastKind = "push";
 }
 
 export function routerReplace(url, index) {
   history.replaceState({ ...(history.state ?? {}), [INDEX_KEY]: index }, "", url);
   currentIndex = index;
+  lastKind = "replace";
 }
 
 export function routerGo(delta, silent) {
@@ -114,8 +119,8 @@ export function routerGo(delta, silent) {
   history.go(delta);
 }
 
-// kind: "push", "replace", or "traverse"
-export function routerDidNavigate(kind, index, pathChanged, hash) {
+export function routerDidNavigate(index, pathChanged, hash) {
+  const kind = lastKind;
   currentIndex = index;
   // after the render has been committed
   requestAnimationFrame(() => {

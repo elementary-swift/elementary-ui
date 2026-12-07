@@ -196,23 +196,21 @@ func _$routerGo(_ delta: Int, _ silent: Bool) throws(JSException) -> Void {
 
 #if arch(wasm32)
 @_extern(wasm, module: "ElementaryRouter", name: "bjs_routerDidNavigate")
-fileprivate func bjs_routerDidNavigate_extern(_ kindWord0: Int32, _ kindWord1: Int32, _ kindWord2: Int32, _ index: Int32, _ pathChanged: Int32, _ hashWord0: Int32, _ hashWord1: Int32, _ hashWord2: Int32) -> Void
+fileprivate func bjs_routerDidNavigate_extern(_ index: Int32, _ pathChanged: Int32, _ hashWord0: Int32, _ hashWord1: Int32, _ hashWord2: Int32) -> Void
 #else
-fileprivate func bjs_routerDidNavigate_extern(_ kindWord0: Int32, _ kindWord1: Int32, _ kindWord2: Int32, _ index: Int32, _ pathChanged: Int32, _ hashWord0: Int32, _ hashWord1: Int32, _ hashWord2: Int32) -> Void {
+fileprivate func bjs_routerDidNavigate_extern(_ index: Int32, _ pathChanged: Int32, _ hashWord0: Int32, _ hashWord1: Int32, _ hashWord2: Int32) -> Void {
     fatalError("Only available on WebAssembly")
 }
 #endif
-@inline(never) fileprivate func bjs_routerDidNavigate(_ kindWord0: Int32, _ kindWord1: Int32, _ kindWord2: Int32, _ index: Int32, _ pathChanged: Int32, _ hashWord0: Int32, _ hashWord1: Int32, _ hashWord2: Int32) -> Void {
-    return bjs_routerDidNavigate_extern(kindWord0, kindWord1, kindWord2, index, pathChanged, hashWord0, hashWord1, hashWord2)
+@inline(never) fileprivate func bjs_routerDidNavigate(_ index: Int32, _ pathChanged: Int32, _ hashWord0: Int32, _ hashWord1: Int32, _ hashWord2: Int32) -> Void {
+    return bjs_routerDidNavigate_extern(index, pathChanged, hashWord0, hashWord1, hashWord2)
 }
 
-func _$routerDidNavigate(_ kind: String, _ index: Int, _ pathChanged: Bool, _ hash: String) throws(JSException) -> Void {
-    kind.bridgeJSWithLoweredParameter { (kindWord0, kindWord1, kindWord2) in
-        hash.bridgeJSWithLoweredParameter { (hashWord0, hashWord1, hashWord2) in
-            let pathChangedValue = pathChanged.bridgeJSLowerParameter()
-            let indexValue = index.bridgeJSLowerParameter()
-            bjs_routerDidNavigate(kindWord0, kindWord1, kindWord2, indexValue, pathChangedValue, hashWord0, hashWord1, hashWord2)
-        }
+func _$routerDidNavigate(_ index: Int, _ pathChanged: Bool, _ hash: String) throws(JSException) -> Void {
+    hash.bridgeJSWithLoweredParameter { (hashWord0, hashWord1, hashWord2) in
+        let pathChangedValue = pathChanged.bridgeJSLowerParameter()
+        let indexValue = index.bridgeJSLowerParameter()
+        bjs_routerDidNavigate(indexValue, pathChangedValue, hashWord0, hashWord1, hashWord2)
     }
     if let error = _swift_js_take_exception() {
         throw error

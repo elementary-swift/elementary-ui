@@ -309,14 +309,6 @@
             "name" : "routerDidNavigate",
             "parameters" : [
               {
-                "name" : "kind",
-                "type" : {
-                  "string" : {
-
-                  }
-                }
-              },
-              {
                 "name" : "index",
                 "type" : {
                   "integer" : {

@@ -41,10 +41,14 @@ final class Mount {
 
     /// Where the mounted content starts in `path`, or `nil` if `path` is no longer below this mount.
     func start(in path: String) -> Int? {
+        let prefixText = prefix
         let path = path.utf8Span.span
-        let prefix = prefix.utf8Span.span
-        guard path.count >= prefix.count, bytesEqual(path.extracting(..<prefix.count), prefix) else { return nil }
-        return prefix.count
+        let prefix = prefixText.utf8Span.span
+        let end = prefix.count
+        guard path.count >= end, bytesEqual(path.extracting(..<end), prefix),
+            path.count == end || path[end] == UInt8(ascii: "/")
+        else { return nil }
+        return end
     }
 
     /// Whether two mount chains have the same types and prefixes.

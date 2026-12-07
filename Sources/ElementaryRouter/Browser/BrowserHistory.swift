@@ -19,7 +19,7 @@ func routerReplace(_ url: String, _ index: Int) throws(JSException)
 func routerGo(_ delta: Int, _ silent: Bool) throws(JSException)
 
 @JSFunction(from: .snippet("/Browser/JavaScript/router.js"))
-func routerDidNavigate(_ kind: String, _ index: Int, _ pathChanged: Bool, _ hash: String) throws(JSException)
+func routerDidNavigate(_ index: Int, _ pathChanged: Bool, _ hash: String) throws(JSException)
 
 /// Receives navigation events from the browser.
 @JS
@@ -62,15 +62,7 @@ extension RouterState {
             replace: { url, index in _ = try? routerReplace(url, index) },
             go: { delta, silent in _ = try? routerGo(delta, silent) },
             setInterceptsLinks: { value in _ = try? routerSetInterceptsLinks(value) },
-            didNavigate: { kind, index, pathChanged, hash in
-                let name =
-                    switch kind {
-                    case .push: "push"
-                    case .replace: "replace"
-                    case .traverse: "traverse"
-                    }
-                _ = try? routerDidNavigate(name, index, pathChanged, hash)
-            }
+            didNavigate: { index, pathChanged, hash in _ = try? routerDidNavigate(index, pathChanged, hash) }
         )
 
         let state = RouterState(location: Location(url), backend: .browser(driver))
