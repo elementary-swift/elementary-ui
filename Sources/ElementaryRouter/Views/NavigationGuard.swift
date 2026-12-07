@@ -1,3 +1,5 @@
+#if ExperimentalRouter
+
 import ElementaryUI
 
 public extension View {
@@ -67,3 +69,5 @@ struct NavigationGuardSource: EventSource {
         })
     }
 }
+
+#endif

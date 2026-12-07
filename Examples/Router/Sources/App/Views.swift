@@ -8,7 +8,7 @@ struct AppView {
             nav {
                 Link(to: AppRoute.home) { "Home" }
                 Link(to: AppRoute.user(id: 1)) { "User 1" }
-                Link(to: AppRoute.search, query: SearchQuery(q: "swift")) { "Search" }
+                Link(to: AppRoute.search.query(SearchQuery(q: "swift"))) { "Search" }
                 Link(to: AppRoute.settings(.index)) { "Settings" }.activeMatch(.prefix)
                 Link(to: AppRoute.docs) { "Docs" }.activeMatch(.prefix)
                 a(.href("/users/2")) { "Plain <a> to user 2" }
@@ -81,7 +81,7 @@ struct SearchPage {
         h1 { "Search" }
         QueryReader(SearchQuery.self) { query in
             p { "Results for \"\(query.q)\", page \(query.page)" }
-            Link(query: query.updating { $0.page += 1 }) { "Next page" }
+            Link(to: .query(query.updating { $0.page += 1 })) { "Next page" }
         }
         button { "Back to page 1" }
             .onClick { router.updateQuery(SearchQuery.self) { $0.page = 1 } }
@@ -95,8 +95,8 @@ struct SettingsLayout<Content: View> {
     var body: some View {
         div(.class("settings")) {
             nav {
-                Link(relative: SettingsRoute.index) { "Overview" }
-                Link(relative: SettingsRoute.profile) { "Profile" }
+                Link(to: .relative(SettingsRoute.index)) { "Overview" }
+                Link(to: .relative(SettingsRoute.profile)) { "Profile" }
             }
             section { content }
         }
@@ -125,10 +125,10 @@ struct DocsSection {
             switch route {
             case .index:
                 h1 { "Docs" }
-                Link(relative: DocsRoute.page(page: "intro")) { "Intro" }
+                Link(to: .relative(DocsRoute.page(page: "intro"))) { "Intro" }
             case .page(let page):
                 h1 { "Docs: \(page)" }
-                Link(relative: DocsRoute.index) { "All docs" }
+                Link(to: .relative(DocsRoute.index)) { "All docs" }
             }
         } notFound: {
             h1 { "Docs page not found" }

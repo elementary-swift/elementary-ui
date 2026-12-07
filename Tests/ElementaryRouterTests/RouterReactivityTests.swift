@@ -1,3 +1,5 @@
+#if ExperimentalRouter
+
 import ElementaryRouter
 import Reactivity
 import Testing
@@ -89,7 +91,7 @@ struct RouterReactivityTests {
                     p { "home" }
                         .navigationGuard { attempt in
                             if isDirty { attempt.cancel() }
-                            if case .tag(name: "old")? = attempt.route(AppRoute.self) {
+                            if case .tag(name: "old")? = AppRoute(path: attempt.destination.path) {
                                 attempt.redirect(to: AppRoute.tag(name: "new"))
                             }
                         }
@@ -161,3 +163,5 @@ private struct GuardedForm {
             }
     }
 }
+
+#endif

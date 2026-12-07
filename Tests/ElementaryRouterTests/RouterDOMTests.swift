@@ -1,3 +1,5 @@
+#if ExperimentalRouter
+
 import ElementaryRouter
 import Testing
 
@@ -48,3 +50,5 @@ struct RouterDOMTests {
     }
 
 }
+
+#endif

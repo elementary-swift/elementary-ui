@@ -1,5 +1,8 @@
+#if ExperimentalRouter
+
 import ElementaryUI
 import Reactivity
+import _UTF8Internals
 
 /// Navigation and route state, read from the environment.
 ///
@@ -9,31 +12,29 @@ import Reactivity
 ///
 ///     var body: some View {
 ///         button { "Done" }.onClick {
-///             router.push(AppRoute.home)                       // absolute
-///             router.replace(relative: SettingsRoute.index)    // relative to SettingsRoute's mount
+///             router.push(AppRoute.home)                          // absolute
+///             router.replace(.relative(SettingsRoute.index))      // relative to SettingsRoute's mount
 ///         }
 ///     }
 /// }
 /// ```
 ///
-/// Calls without a label are absolute: routes print from `/`. Calls with `relative:` resolve against the
-/// nearest enclosing mount of the route's type (a ``RouteReader`` for that type, or a parent route that embeds it);
-/// using one where the type is not mounted is a programmer error. Relative strings resolve against the nearest mount
-/// of any type, or `/`.
+/// Every navigation API takes a ``NavigationTarget``: a route value (absolute) or a ``Destination``.
 ///
 /// Reads (``location``, ``query``, ``route(_:)``, ``isActive(_:match:)``) are reactive: views that read them update
 /// when the location changes. Path and query are tracked separately.
 public struct Router: Equatable {
     let state: RouterState
-    var mounts: [RouteMount]
+    /// The innermost mount of the view reading this router.
+    let mount: RouteMount?
 
-    init(state: RouterState, mounts: [RouteMount] = []) {
+    init(state: RouterState, mount: RouteMount? = nil) {
         self.state = state
-        self.mounts = mounts
+        self.mount = mount
     }
 
     public static func == (lhs: Router, rhs: Router) -> Bool {
-        lhs.state === rhs.state && lhs.mounts == rhs.mounts
+        lhs.state === rhs.state && RouteMount.equal(lhs.mount, rhs.mount)
     }
 
     // MARK: creating routers
@@ -84,137 +85,43 @@ public struct Router: Equatable {
 
     /// The current route of type `R`, parsed after `R`'s mount (or from `/` if `R` is not mounted).
     ///
-    /// Use it with pattern matching:
-    ///
     /// ```swift
     /// if case .settings(.profile)? = router.route(AppRoute.self) { ... }
     /// ```
     public func route<R: Routes>(_ type: R.Type) -> R? {
         let path = state.store.path
-        guard let start = parseStart(for: R.self, in: path.span, orNearestMount: false) else { return nil }
-        var parser = RouteParser(path.span, start: start)
-        return R._parse(&parser)
+        guard let start = parseStart(for: R.self, in: path, orNearestMount: false) else { return nil }
+        return R.parse(path, from: start)
     }
 
-    /// Whether `route` (absolute) is the current path.
-    public func isActive<R: Routes>(_ route: R, match: ActiveMatch = .exact) -> Bool {
-        isActive(.route(route), match: match)
-    }
-
-    /// Whether `route` (relative to `R`'s mount) is the current path.
-    public func isActive<R: Routes>(relative route: R, match: ActiveMatch = .exact) -> Bool {
-        isActive(.route(relative: route), match: match)
-    }
-
-    /// Whether the absolute path `path` is the current path.
-    public func isActive(_ path: String, match: ActiveMatch = .exact) -> Bool {
-        isActive(.location(Location(path)), match: match)
-    }
-
-    func isActive(_ destination: Destination, match: ActiveMatch) -> Bool {
-        let current = state.store.path
-        let target = destination.resolve(in: self).pathBytes
+    /// Whether `target` is the current path. For `.query(_:)` targets, whether the current query reads the same.
+    public func isActive(_ target: some NavigationTarget, match: ActiveMatch = .exact) -> Bool {
+        let destination = target._destination
+        let resolved = destination.resolve(in: self)
+        if case let .query(update) = destination.kind {
+            return update.canonical(resolved.query) == update.canonical(state.store.query)
+        }
         return switch match {
-        case .exact: _pathsEqual(current.span, target.span)
-        case .prefix: _pathHasPrefix(current.span, target.span)
+        case .exact: pathsEqual(state.store.path, resolved.path)
+        case .prefix: pathHasPrefix(state.store.path, resolved.path)
         }
     }
 
-    // MARK: URLs
-
-    /// The URL of `route` (absolute).
-    public func href<R: Routes>(_ route: R) -> String {
-        route.path
-    }
-
-    /// The URL of `route` with query parameters (absolute).
-    public func href<R: Routes, Q: QueryParams>(_ route: R, query: Q) -> String {
-        href(.route(route, query: query.queryItems))
-    }
-
-    /// The URL of `route`, relative to `R`'s mount.
-    public func href<R: Routes>(relative route: R) -> String {
-        href(.route(relative: route))
-    }
-
-    /// The URL of `route` with query parameters, relative to `R`'s mount.
-    public func href<R: Routes, Q: QueryParams>(relative route: R, query: Q) -> String {
-        href(.route(relative: route, query: query.queryItems))
-    }
-
-    /// Resolves a relative URL string (e.g. `"profile?tab=a"`) against the nearest mount.
-    public func href(relative url: String) -> String {
-        href(.relativeURL(url))
-    }
-
-    func href(_ destination: Destination) -> String {
-        destination.resolve(in: self).url
+    /// The URL of `target`.
+    public func href(_ target: some NavigationTarget) -> String {
+        target._destination.resolve(in: self).url
     }
 
     // MARK: navigating
 
-    /// Navigates to `route` (absolute), adding a history entry.
-    public func push<R: Routes>(_ route: R) {
-        navigate(to: .route(route), kind: .push)
+    /// Navigates to `target`, adding a history entry.
+    public func push(_ target: some NavigationTarget) {
+        state.navigate(to: target._destination.resolve(in: self), kind: .push)
     }
 
-    /// Navigates to `route` with query parameters (absolute), adding a history entry.
-    public func push<R: Routes, Q: QueryParams>(_ route: R, query: Q) {
-        navigate(to: .route(route, query: query.queryItems), kind: .push)
-    }
-
-    /// Navigates to `route` relative to `R`'s mount, adding a history entry.
-    public func push<R: Routes>(relative route: R) {
-        navigate(to: .route(relative: route), kind: .push)
-    }
-
-    /// Navigates to `route` with query parameters relative to `R`'s mount, adding a history entry.
-    public func push<R: Routes, Q: QueryParams>(relative route: R, query: Q) {
-        navigate(to: .route(relative: route, query: query.queryItems), kind: .push)
-    }
-
-    /// Navigates to an absolute URL like `/users/1?tab=a`, adding a history entry.
-    public func push(_ url: String) {
-        navigate(to: .location(Location(url)), kind: .push)
-    }
-
-    /// Navigates to a URL relative to the nearest mount, adding a history entry.
-    public func push(relative url: String) {
-        navigate(to: .relativeURL(url), kind: .push)
-    }
-
-    /// Like ``push(_:)-(R)``, but replaces the current history entry.
-    public func replace<R: Routes>(_ route: R) {
-        navigate(to: .route(route), kind: .replace)
-    }
-
-    /// Like ``push(_:query:)``, but replaces the current history entry.
-    public func replace<R: Routes, Q: QueryParams>(_ route: R, query: Q) {
-        navigate(to: .route(route, query: query.queryItems), kind: .replace)
-    }
-
-    /// Like ``push(relative:)-(R)``, but replaces the current history entry.
-    public func replace<R: Routes>(relative route: R) {
-        navigate(to: .route(relative: route), kind: .replace)
-    }
-
-    /// Like ``push(relative:query:)``, but replaces the current history entry.
-    public func replace<R: Routes, Q: QueryParams>(relative route: R, query: Q) {
-        navigate(to: .route(relative: route, query: query.queryItems), kind: .replace)
-    }
-
-    /// Like ``push(_:)-(String)``, but replaces the current history entry.
-    public func replace(_ url: String) {
-        navigate(to: .location(Location(url)), kind: .replace)
-    }
-
-    /// Like ``push(relative:)-(String)``, but replaces the current history entry.
-    public func replace(relative url: String) {
-        navigate(to: .relativeURL(url), kind: .replace)
-    }
-
-    func navigate(to destination: Destination, kind: NavigationKind) {
-        state.navigate(to: destination.resolve(in: self), kind: kind)
+    /// Navigates to `target`, replacing the current history entry.
+    public func replace(_ target: some NavigationTarget) {
+        state.navigate(to: target._destination.resolve(in: self), kind: .replace)
     }
 
     /// Goes back one entry in the history.
@@ -227,60 +134,50 @@ public struct Router: Equatable {
         state.traverse(by: 1)
     }
 
-    // MARK: query updates
-
-    /// Replaces the query with `query`, keeping keys that `Q` does not own. The path stays the same.
-    public func setQuery<Q: QueryParams>(_ query: Q, mode: HistoryMode = .replace) {
-        var destination = state.store.location
-        destination.query = query.merged(into: destination.query)
-        state.navigate(to: destination, kind: mode == .push ? .push : .replace)
-    }
-
-    /// Updates the typed query in place, keeping keys that `Q` does not own. The path stays the same.
+    /// Updates the typed query in place, replacing the current history entry. Keys that `Q` does not own are kept.
     ///
     /// ```swift
     /// router.updateQuery(SearchQuery.self) { $0.page += 1 }
     /// ```
-    public func updateQuery<Q: QueryParams>(_ type: Q.Type, mode: HistoryMode = .replace, _ update: (inout Q) -> Void) {
-        setQuery(query(Q.self).updating(update), mode: mode)
+    public func updateQuery<Q: QueryParams>(_ type: Q.Type, _ update: (inout Q) -> Void) {
+        replace(.query(query(Q.self).updating(update)))
     }
 
     // MARK: mount resolution
 
     /// The prefix for relative navigation to a route type: its nearest mount.
-    func relativePrefix(for type: ObjectIdentifier) -> ArraySlice<UInt8> {
-        guard let mount = mounts.last(where: { $0.type == type }) else {
+    func relativePrefix(for type: ObjectIdentifier) -> String {
+        guard let mount = mount?.nearest(type) else {
             assertionFailure("Relative navigation to a route type that is not mounted here; use an absolute route.")
-            return []
+            return ""
         }
         return mount.prefix
     }
 
     func relativeLocation(_ url: String) -> Location {
-        var bytes = Array(mounts.last?.prefix ?? [])
-        if let first = url.utf8.first, first != ._slash, first != ._question, first != ._hash {
-            bytes.append(._slash)
+        var text = mount?.prefix ?? ""
+        if let first = firstByte(url), first != ASCII.slash, first != ASCII.question, first != ASCII.hash {
+            text += "/"
         }
-        bytes.append(contentsOf: url.utf8)
-        return Location(url: bytes.span)
+        text += url
+        return Location(text)
     }
 
     /// Where parsing `R` starts: after `R`'s nearest mount, optionally falling back to the nearest mount of any type,
     /// else at `/`. `nil` if the mount is stale (the path no longer starts with its prefix).
-    func parseStart<R: Routes>(for _: R.Type, in path: Span<UInt8>, orNearestMount: Bool) -> Int? {
-        let id = ObjectIdentifier(R.self)
-        guard let mount = mounts.last(where: { $0.type == id }) ?? (orNearestMount ? mounts.last : nil) else { return 0 }
+    func parseStart<R: Routes>(for _: R.Type, in path: String, orNearestMount: Bool) -> Int? {
+        guard let mount = mount?.nearest(ObjectIdentifier(R.self)) ?? (orNearestMount ? mount : nil) else { return 0 }
         return mount.offset(in: path)
     }
 
-    /// The router for content below a ``RouteReader`` that parsed from `start`.
-    func mounting(type: ObjectIdentifier?, at start: Int, nested: [RouteMountRecord], in path: [UInt8]) -> Router {
-        var router = self
-        router.mounts.append(RouteMount(type: type, prefix: path[0..<start]))
-        for record in nested {
-            router.mounts.append(RouteMount(type: record.type, prefix: path[0..<record.prefixEnd]))
+    /// The router below a ``PathReader`` that matched from `start`, with a `*` tail ending at `tailEnd`.
+    func mounting(_ path: String, at start: Int, tailEnd: Int?) -> Router {
+        let bytes = path.utf8Span.span
+        var mount = RouteMount(parent: mount, type: nil, path: bytes, end: start)
+        if let tailEnd {
+            mount = RouteMount(parent: mount, type: nil, path: bytes, end: tailEnd)
         }
-        return router
+        return Router(state: state, mount: mount)
     }
 }
 
@@ -292,16 +189,47 @@ public enum ActiveMatch: Equatable {
     case prefix
 }
 
-/// A point in the path where a route type (or an opaque tail) starts.
-struct RouteMount: Equatable {
+/// A point in the path where a route type (or an opaque tail) starts, linked to the mounts above it.
+final class RouteMount {
+    let parent: RouteMount?
     /// `nil` for opaque tails and string-matched mounts.
-    var type: ObjectIdentifier?
-    /// The consumed path before the mount, e.g. `/settings`. Shares storage with the location buffer.
-    var prefix: ArraySlice<UInt8>
+    let type: ObjectIdentifier?
+    /// The consumed path before the mount, e.g. `/settings`.
+    let prefix: String
 
-    func offset(in path: Span<UInt8>) -> Int? {
-        guard path.count >= prefix.count, path.extracting(..<prefix.count)._equals(prefix.span) else { return nil }
+    init(parent: RouteMount?, type: ObjectIdentifier?, path: Span<UInt8>, end: Int) {
+        self.parent = parent
+        self.type = type
+        prefix = string(path.extracting(..<end))
+    }
+
+    func nearest(_ type: ObjectIdentifier) -> RouteMount? {
+        var mount: RouteMount? = self
+        while let current = mount {
+            if current.type == type { return current }
+            mount = current.parent
+        }
+        return nil
+    }
+
+    /// Where the mounted content starts in `path`, in UTF-8 bytes.
+    func offset(in path: String) -> Int? {
+        let path = path.utf8Span.span
+        let prefix = prefix.utf8Span.span
+        guard path.count >= prefix.count, utf8Equal(path.extracting(..<prefix.count), prefix) else { return nil }
         return prefix.count
+    }
+
+    static func equal(_ lhs: RouteMount?, _ rhs: RouteMount?) -> Bool {
+        var lhs = lhs
+        var rhs = rhs
+        while let l = lhs, let r = rhs {
+            if l === r { return true }
+            guard l.type == r.type, l.prefix.utf8Equals(r.prefix) else { return false }
+            lhs = l.parent
+            rhs = r.parent
+        }
+        return lhs == nil && rhs == nil
     }
 }
 
@@ -309,3 +237,5 @@ extension EnvironmentValues {
     /// The router for this part of the view tree.
     @Entry public var router: Router = .shared
 }
+
+#endif

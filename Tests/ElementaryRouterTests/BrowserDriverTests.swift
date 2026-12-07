@@ -1,3 +1,5 @@
+#if ExperimentalRouter
+
 import Testing
 
 @testable import ElementaryRouter
@@ -30,7 +32,7 @@ struct BrowserDriverTests {
             log.entries == [
                 "push /#bottom 1", "did push 1 false bottom",
                 "push /users/1 2", "did push 2 true ",
-                "did traverse(delta: -1) 1 true bottom",
+                "did traverse 1 true bottom",
             ]
         )
         #expect(state.location.url == "/#bottom")
@@ -80,3 +82,5 @@ struct BrowserDriverTests {
         #expect(log.entries == ["push /a 1", "did push 1 true ", "replace /a 1", "did replace 1 false "])
     }
 }
+
+#endif

@@ -24,22 +24,26 @@ func routerDidNavigate(_ kind: String, _ index: Int, _ pathChanged: Bool, _ hash
 /// Receives navigation events from the browser.
 @JS
 final class RouterBridge {
-    var state: RouterState?
+    // Closures keep this type free of router types, which compile out without the trait.
+    var onNavigate: (String) -> Void = { _ in }
+    var onTraverse: (String, Int) -> Void = { _, _ in }
 
     init() {}
 
     /// A same-origin link was clicked.
     @JS
     func navigate(url: String) {
-        state?.navigate(to: Location(url), kind: .push)
+        onNavigate(url)
     }
 
     /// The browser moved through the history (back/forward).
     @JS
     func traverse(url: String, index: Int) {
-        state?.browserDidTraverse(to: Location(url), index: index)
+        onTraverse(url, index)
     }
 }
+
+#if ExperimentalRouter
 
 extension RouterState {
     static func makeBrowserState() -> RouterState {
@@ -71,7 +75,10 @@ extension RouterState {
 
         let state = RouterState(location: Location(url), backend: .browser(driver))
         state.index = index
-        bridge.state = state
+        bridge.onNavigate = { url in state.navigate(to: Location(url), kind: .push) }
+        bridge.onTraverse = { url, index in state.browserDidTraverse(to: Location(url), index: index) }
         return state
     }
 }
+
+#endif

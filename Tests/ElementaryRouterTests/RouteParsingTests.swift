@@ -1,3 +1,5 @@
+#if ExperimentalRouter
+
 import ElementaryRouter
 import Testing
 
@@ -115,9 +117,9 @@ struct RouteParsingTests {
 
     @Test
     func printsQueryParamsWithoutDefaults() {
-        #expect(SearchQuery().queryItems.string == "")
-        #expect(SearchQuery(q: "a&b=c+d", page: 2).queryItems.string == "q=a%26b%3Dc%2Bd&page=2")
-        #expect(SearchQuery(tags: ["x", "y"]).queryItems.string == "tags=x&tags=y")
+        #expect(SearchQuery().queryItems.description == "")
+        #expect(SearchQuery(q: "a&b=c+d", page: 2).queryItems.description == "q=a%26b%3Dc%2Bd&page=2")
+        #expect(SearchQuery(tags: ["x", "y"]).queryItems.description == "tags=x&tags=y")
         let roundTripped = SearchQuery(SearchQuery(q: "a&b=c+d ü", page: 2).queryItems)
         #expect(roundTripped == SearchQuery(q: "a&b=c+d ü", page: 2))
     }
@@ -125,17 +127,17 @@ struct RouteParsingTests {
     @Test
     func mergesQueryKeepingUnknownKeys() {
         let router = Router.memory(url: "/search?utm=x&q=old&page=4")
-        router.setQuery(SearchQuery(q: "new"))
-        #expect(router.location.query.string == "q=new&utm=x")
+        router.replace(.query(SearchQuery(q: "new")))
+        #expect(router.location.query.description == "q=new&utm=x")
     }
 
     @Test
     func printsEmptyQueryValuesAsBareKeys() {
-        #expect(SearchQuery(q: "").queryItems.string == "q")
+        #expect(SearchQuery(q: "").queryItems.description == "q")
         #expect(SearchQuery(QueryItems("q")).q == "")
         let router = Router.memory(url: "/search?debug&utm=&q=old")
-        router.setQuery(SearchQuery(q: "new"))
-        #expect(router.location.query.string == "q=new&debug&utm")
+        router.replace(.query(SearchQuery(q: "new")))
+        #expect(router.location.query.description == "q=new&debug&utm")
     }
 
     @Test
@@ -145,3 +147,5 @@ struct RouteParsingTests {
         #expect(Location("https://example.com").path == "/")
     }
 }
+
+#endif

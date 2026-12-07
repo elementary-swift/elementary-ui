@@ -23,4 +23,4 @@ jobs:
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Check for API breaking changes
-        run: swift package diagnose-api-breaking-changes origin/${{ github.base_ref }}
+        run: swift package --enable-all-traits diagnose-api-breaking-changes origin/${{ github.base_ref }}

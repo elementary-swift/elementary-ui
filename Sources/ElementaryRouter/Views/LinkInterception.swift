@@ -1,3 +1,5 @@
+#if ExperimentalRouter
+
 import ElementaryUI
 
 /// Whether the router handles clicks on plain same-origin `<a href>` links.
@@ -62,3 +64,5 @@ struct LinkInterceptionSource: EventSource {
         })
     }
 }
+
+#endif

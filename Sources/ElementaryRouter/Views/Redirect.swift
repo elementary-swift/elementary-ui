@@ -1,3 +1,5 @@
+#if ExperimentalRouter
+
 import ElementaryUI
 
 /// Replaces the current location as soon as it appears.
@@ -15,34 +17,9 @@ public struct Redirect {
 
     let destination: Destination
 
-    /// Redirects to `route` (absolute).
-    public init<R: Routes>(to route: R) {
-        destination = .route(route)
-    }
-
-    /// Redirects to `route` with query parameters (absolute).
-    public init<R: Routes, Q: QueryParams>(to route: R, query: Q) {
-        destination = .route(route, query: query.queryItems)
-    }
-
-    /// Redirects to an absolute URL.
-    public init(to url: String) {
-        destination = .location(Location(url))
-    }
-
-    /// Redirects to `route`, relative to the nearest mount of `R`.
-    public init<R: Routes>(relative route: R) {
-        destination = .route(relative: route)
-    }
-
-    /// Redirects to `route` with query parameters, relative to the nearest mount of `R`.
-    public init<R: Routes, Q: QueryParams>(relative route: R, query: Q) {
-        destination = .route(relative: route, query: query.queryItems)
-    }
-
-    /// Redirects to a URL relative to the nearest mount.
-    public init(relative url: String) {
-        destination = .relativeURL(url)
+    /// Redirects to `target`.
+    public init(to target: some NavigationTarget) {
+        destination = target._destination
     }
 
     public var body: some View {
@@ -50,11 +27,13 @@ public struct Redirect {
         let destination = destination
         if router.state.isStatic {
             // server render: record instead of navigating
-            let _ = router.navigate(to: destination, kind: .replace)
+            let _ = router.replace(destination)
         }
         EmptyHTML()
             .onAppear {
-                router.navigate(to: destination, kind: .replace)
+                router.replace(destination)
             }
     }
 }
+
+#endif

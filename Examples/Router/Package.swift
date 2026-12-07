@@ -7,7 +7,7 @@ let package = Package(
     name: "RouterExample",
     platforms: [.macOS(.v26)],
     dependencies: [
-        .package(name: "elementary-ui", path: "../../", traits: traceLogs ? ["TraceLogs"] : []),
+        .package(name: "elementary-ui", path: "../../", traits: traceLogs ? ["ExperimentalRouter", "TraceLogs"] : ["ExperimentalRouter"]),
         .package(url: "https://github.com/swiftwasm/JavaScriptKit", from: "0.64.0"),
     ],
     targets: [

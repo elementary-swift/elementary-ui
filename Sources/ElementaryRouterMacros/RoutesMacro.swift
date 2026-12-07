@@ -271,34 +271,31 @@ extension RoutesMacro: ExtensionMacro {
 
     private static func generateParse(_ routeCase: RouteCase) -> String {
         var conditions: [String] = []
-        var captureIndex = 0
         var endsOpen = false
 
         for token in routeCase.tokens {
             switch token {
             case let .literal(text):
-                conditions.append("p._literal(\"\(text)\")")
+                conditions.append("parser._literal(\"\(text)\")")
             case let .capture(name):
                 let type = routeCase.values.first { $0.label == name }!.type
-                conditions.append("let __c\(captureIndex) = p._segment()")
-                conditions.append("let __v_\(name) = (\(type))(routeComponent: __c\(captureIndex))")
-                captureIndex += 1
+                conditions.append("let __v_\(name) = parser._segment((\(type)).self)")
             case let .rest(name):
                 let type = routeCase.values.first { $0.label == name }!.type
-                conditions.append("let __v_\(name) = (\(type))(routeComponent: p._rest())")
+                conditions.append("let __v_\(name) = parser._rest((\(type)).self)")
                 endsOpen = true
             case .tail:
-                conditions.append("p._tail()")
+                conditions.append("parser._tail()")
                 endsOpen = true
             }
         }
 
         if let nestedIndex = routeCase.nestedIndex {
             let type = routeCase.values[nestedIndex].type
-            conditions.append("p._mount((\(type)).self)")
-            conditions.append("let __nested = (\(type))._parse(&p)")
+            conditions.append("parser._mount((\(type)).self)")
+            conditions.append("let __nested = (\(type))._parse(&parser)")
         } else if !endsOpen {
-            conditions.append("p._isAtEnd")
+            conditions.append("parser._isAtEnd")
         }
 
         let construction: String
@@ -311,7 +308,7 @@ extension RoutesMacro: ExtensionMacro {
             construction = ".\(routeCase.name)(\(arguments.joined(separator: ", ")))"
         }
 
-        if conditions == ["p._isAtEnd"] {
+        if conditions == ["parser._isAtEnd"] {
             return """
                 if parser._isAtEnd {
                     return \(construction)
@@ -322,11 +319,11 @@ extension RoutesMacro: ExtensionMacro {
         let conditionList = conditions.joined(separator: ",\n        ")
         return """
             do {
-                var p = parser
+                let __checkpoint = parser._checkpoint()
                 if \(conditionList) {
-                    parser = p
                     return \(construction)
                 }
+                parser._restore(__checkpoint)
             }
             """
     }

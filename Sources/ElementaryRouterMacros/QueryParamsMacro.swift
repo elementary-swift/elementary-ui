@@ -58,9 +58,10 @@ extension QueryParamsMacro: ExtensionMacro {
         if hadError { return [] }
 
         let access = accessModifier(of: structDecl)
-        let reads = names.map { "items._assign(\"\($0)\", to: &self.\($0))" }.joined(separator: "\n")
-        let prints = names.map { "printer._item(\"\($0)\", self.\($0), default: __defaults.\($0))" }.joined(separator: "\n")
-        let ownsKey = names.isEmpty ? "false" : names.map { "key.rawEquals(\"\($0)\")" }.joined(separator: " || ")
+        let reads = names.map { "items._read(\"\($0)\", into: &self.\($0))" }.joined(separator: "\n")
+        let prints = names.map { "printer._write(\"\($0)\", self.\($0), default: __defaults.\($0))" }.joined(separator: "\n")
+        let ownsKey =
+            names.isEmpty ? "false" : names.map { "ElementaryRouter.QueryItems._key(key, is: \"\($0)\")" }.joined(separator: " || ")
 
         let ext: DeclSyntax = """
             extension \(type.trimmed): ElementaryRouter.QueryParams {
@@ -73,7 +74,7 @@ extension QueryParamsMacro: ExtensionMacro {
                     \(raw: prints)
                 }
 
-                \(raw: access)static func _ownsKey(_ key: ElementaryRouter.RouteComponent) -> Bool {
+                \(raw: access)static func _ownsKey(_ key: UTF8Span) -> Bool {
                     \(raw: ownsKey)
                 }
             }

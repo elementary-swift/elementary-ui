@@ -1,3 +1,5 @@
+#if ExperimentalRouter
+
 import ElementaryUI
 
 /// Renders content for the current query, read as typed parameters.
@@ -30,3 +32,5 @@ public struct QueryReader<Q: QueryParams, Content: View> {
         content(router.query(Q.self))
     }
 }
+
+#endif

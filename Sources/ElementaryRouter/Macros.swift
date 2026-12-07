@@ -1,6 +1,8 @@
+#if ExperimentalRouter
+
 /// Declares a closed set of typed routes on an enum.
 ///
-/// Every case needs a ``Path(_:)`` pattern. The macro generates parsing and printing over UTF-8 bytes.
+/// Every case needs a ``Path(_:)`` pattern. The macro generates parsing and printing.
 ///
 /// ```swift
 /// @Routes
@@ -25,7 +27,7 @@ public macro Routes() = #externalMacro(module: "ElementaryRouterMacros", type: "
 
 /// The path pattern of a case in a ``Routes()`` enum.
 @attached(peer)
-public macro Path(_ pattern: StaticString) = #externalMacro(module: "ElementaryRouterMacros", type: "PathMacro")
+public macro Path(_ pattern: String) = #externalMacro(module: "ElementaryRouterMacros", type: "PathMacro")
 
 /// Declares typed query parameters on a struct whose stored properties all have defaults.
 ///
@@ -38,6 +40,8 @@ public macro Path(_ pattern: StaticString) = #externalMacro(module: "ElementaryR
 /// }
 /// ```
 ///
-/// Property names are the query keys. Values equal to their default are not printed.
+/// Property names are the query keys. Values that print the same as their default are left out.
 @attached(extension, conformances: QueryParams, names: named(_read), named(_print), named(_ownsKey))
 public macro QueryParams() = #externalMacro(module: "ElementaryRouterMacros", type: "QueryParamsMacro")
+
+#endif

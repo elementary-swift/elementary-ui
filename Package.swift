@@ -11,7 +11,11 @@ let package = Package(
         .library(name: "ElementaryRouter", targets: ["ElementaryRouter"]),
     ],
     traits: [
-        .trait(name: "TraceLogs", description: "Enables trace logs for the ElementaryUI internals")
+        .trait(name: "TraceLogs", description: "Enables trace logs for the ElementaryUI internals"),
+        .trait(
+            name: "ExperimentalRouter",
+            description: "Enables the experimental ElementaryRouter module; its API may change in any release"
+        ),
     ],
     dependencies: [
         .package(url: "https://github.com/swiftwasm/JavaScriptKit", .upToNextMinor(from: "0.65.0")),
@@ -112,6 +116,8 @@ let package = Package(
                 .target(name: "ElementaryUI"),
                 .target(name: "ElementaryRouterMacros"),
                 .target(name: "Reactivity"),
+                .target(name: "_UTF8Internals"),
+                .product(name: "BasicContainers", package: "swift-collections"),
                 .product(name: "JavaScriptKit", package: "JavaScriptKit"),
             ],
             exclude: [

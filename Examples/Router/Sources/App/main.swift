@@ -1,3 +1,3 @@
 import ElementaryUI
 
-Application(AppView()).mount(in: "#app")
+Application(AppView()).mount(in: .body)

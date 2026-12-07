@@ -1,3 +1,5 @@
+#if ExperimentalRouter
+
 import ElementaryUI
 
 /// Renders content for the current path, matched with string patterns.
@@ -18,21 +20,21 @@ import ElementaryUI
 public struct PathReader<Content: View> {
     @Environment(#Key(\.router)) var router
 
-    @ViewEquatableIgnored let content: (RoutePath) -> Content
+    @ViewEquatableIgnored let content: (PathMatcher) -> Content
 
     /// Creates a view that matches the current path with string patterns.
-    public init(@ContentBuilder content: @escaping (RoutePath) -> Content) {
+    public init(@ContentBuilder content: @escaping (PathMatcher) -> Content) {
         self.content = content
     }
 
     public var body: some View {
         let path = router.state.store.path
-        let start = router.mounts.last?.offset(in: path.span) ?? 0
-        let routePath = RoutePath(bytes: path, start: start)
-        let rendered = content(routePath)
-        let tailEnd = routePath.recorder.tailEnd
-        let nested = tailEnd.map { [RouteMountRecord(type: nil, prefixEnd: $0)] } ?? []
+        let start = router.mount?.offset(in: path) ?? 0
+        let matcher = PathMatcher(path: path, start: start)
+        let rendered = content(matcher)
         rendered
-            .environment(#Key(\.router), router.mounting(type: nil, at: start, nested: nested, in: path))
+            .environment(#Key(\.router), router.mounting(path, at: start, tailEnd: matcher.recorder.tailEnd))
     }
 }
+
+#endif

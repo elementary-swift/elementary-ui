@@ -1,3 +1,5 @@
+#if ExperimentalRouter
+
 import ElementaryRouter
 import ElementaryUI
 import Testing
@@ -23,8 +25,8 @@ struct TestApp {
             case .search: SearchPage()
             case .settings(let sub):
                 section {
-                    Link(relative: SettingsRoute.profile) { "Profile" }
-                    Link(relative: "teams/core") { "Core" }
+                    Link(to: .relative(SettingsRoute.profile)) { "Profile" }
+                    Link(to: .relative("teams/core")) { "Core" }
                     switch sub {
                     case .index: p { "settings index" }
                     case .profile: p { "profile" }
@@ -59,7 +61,7 @@ struct TeamPage {
         if case .team(let name)? = router.route(SettingsRoute.self) {
             span { "matched settings \(name)" }
         }
-        Link(relative: SettingsRoute.index) { "Back" }
+        Link(to: .relative(SettingsRoute.index)) { "Back" }
     }
 }
 
@@ -71,7 +73,7 @@ struct DocsSection {
             case .index: p { "docs index" }
             case .page(let page):
                 p { "docs \(page)" }
-                Link(relative: DocsRoute.index) { "Docs home" }
+                Link(to: .relative(DocsRoute.index)) { "Docs home" }
             }
         } notFound: {
             p { "docs not found" }
@@ -86,7 +88,7 @@ struct SearchPage {
     var body: some View {
         let query = router.query(SearchQuery.self)
         p { "search \(query.q ?? "-") page \(query.page)" }
-        Link(to: AppRoute.search, query: SearchQuery(q: query.q, page: query.page + 1)) { "Next" }
+        Link(to: AppRoute.search.query(SearchQuery(q: query.q, page: query.page + 1))) { "Next" }
     }
 }
 
@@ -156,10 +158,10 @@ struct RouterRenderingTests {
     func rendersQueryReaderAndQueryLinks() {
         func render(_ url: String) -> String {
             QueryReader(TabQuery.self) { query in
-                Link(query: TabQuery(tab: .overview)) { "Overview" }
-                Link(query: TabQuery(tab: .images)) { "Images" }
+                Link(to: .query(TabQuery(tab: .overview))) { "Overview" }
+                Link(to: .query(TabQuery(tab: .images))) { "Images" }
                 QueryReader(SearchQuery.self) { search in
-                    Link(query: search.updating { $0.page += 1 }) { "Next" }
+                    Link(to: .query(search.updating { $0.page += 1 })) { "Next" }
                 }
                 switch query.tab {
                 case .overview: p { "overview" }
@@ -201,7 +203,7 @@ struct RouterRenderingTests {
                 } else if path.match("/docs/*") != nil {
                     DocsSection()
                 } else {
-                    p { "not found \(path.string)" }
+                    p { "not found \(path.path)" }
                 }
             }
             .environment(#Key(\.router), Router.static(url: url))
@@ -218,7 +220,7 @@ struct RouterRenderingTests {
     func mountsNamedRestCaptures() {
         let html = PathReader { path in
             if path.match("/files/*path") != nil {
-                Link(relative: "raw") { "Raw" }
+                Link(to: .relative("raw")) { "Raw" }
             }
         }
         .environment(#Key(\.router), Router.static(url: "/files/a/b"))
@@ -233,7 +235,7 @@ struct RouterNavigationTests {
     func pushesAndTraversesMemoryHistory() {
         let router = Router.memory(url: "/")
         router.push(AppRoute.user(id: 1))
-        router.push("/search?q=a")
+        router.push(.path("/search?q=a"))
         #expect(router.location.url == "/search?q=a")
         #expect(router.route(AppRoute.self) == .search)
 
@@ -267,7 +269,7 @@ struct RouterNavigationTests {
     @Test
     func pushesStringsWithoutLeadingSlashFromRoot() {
         let router = Router.memory(url: "/settings/profile")
-        router.push("search?q=a")
+        router.push(.path("search?q=a"))
         #expect(router.location.url == "/search?q=a")
     }
 
@@ -276,7 +278,7 @@ struct RouterNavigationTests {
         let router = Router.memory(url: "/search?utm=x&q=a")
         router.updateQuery(SearchQuery.self) { $0.page += 1 }
         #expect(router.location.url == "/search?q=a&page=2&utm=x")
-        router.setQuery(SearchQuery(q: "b"), mode: .push)
+        router.push(.query(SearchQuery(q: "b")))
         #expect(router.location.url == "/search?q=b&utm=x")
         router.back()
         #expect(router.location.url == "/search?q=a&page=2&utm=x")
@@ -289,15 +291,17 @@ struct RouterNavigationTests {
         #expect(!router.isActive(AppRoute.settings(.index)))
         #expect(router.isActive(AppRoute.settings(.index), match: .prefix))
         #expect(router.isActive(AppRoute.home, match: .prefix))
-        #expect(!router.isActive("/settings/pro", match: .prefix))
-        #expect(router.isActive("/settings", match: .prefix))
+        #expect(!router.isActive(.path("/settings/pro"), match: .prefix))
+        #expect(router.isActive(.path("/settings"), match: .prefix))
     }
 
     @Test
     func resolvesRelativeStringWithoutMountFromRoot() {
         let router = Router.memory(url: "/")
-        #expect(router.href(relative: "a/b?x=1") == "/a/b?x=1")
+        #expect(router.href(.relative("a/b?x=1")) == "/a/b?x=1")
         #expect(router.href(AppRoute.settings(.profile)) == "/settings/profile")
-        #expect(router.href(AppRoute.search, query: SearchQuery(q: "x y")) == "/search?q=x%20y")
+        #expect(router.href(AppRoute.search.query(SearchQuery(q: "x y"))) == "/search?q=x%20y")
     }
 }
+
+#endif
