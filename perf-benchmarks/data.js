@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796513779038,
+  "lastUpdate": 1796682974323,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -6753,6 +6753,90 @@ window.BENCHMARK_DATA = {
           {
             "name": "09_clear1k_x8",
             "value": 33.38,
+            "unit": "ms"
+          },
+          {
+            "name": "21_ready-memory",
+            "value": 1.04,
+            "unit": "MB"
+          },
+          {
+            "name": "22_run-memory",
+            "value": 1.85,
+            "unit": "MB"
+          },
+          {
+            "name": "25_run-clear-memory",
+            "value": 1.35,
+            "unit": "MB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "52261246+sliemeobn@users.noreply.github.com",
+            "name": "Simon Leeb",
+            "username": "sliemeobn"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a0d3adcc1b7e8754eb6639ca2c9e33e4e9926b59",
+          "message": "add AnyView (#177)",
+          "timestamp": "2026-12-07T23:26:08+01:00",
+          "tree_id": "b77b25e001068b4f62512921a50f76a3dbe65591",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/a0d3adcc1b7e8754eb6639ca2c9e33e4e9926b59"
+        },
+        "date": 1796682972372,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "01_run1k",
+            "value": 70.37,
+            "unit": "ms"
+          },
+          {
+            "name": "02_replace1k",
+            "value": 87.81,
+            "unit": "ms"
+          },
+          {
+            "name": "03_update10th1k_x16",
+            "value": 164.38,
+            "unit": "ms"
+          },
+          {
+            "name": "04_select1k",
+            "value": 11.24,
+            "unit": "ms"
+          },
+          {
+            "name": "05_swap1k",
+            "value": 48.8,
+            "unit": "ms"
+          },
+          {
+            "name": "06_remove-one-1k",
+            "value": 29.39,
+            "unit": "ms"
+          },
+          {
+            "name": "07_create10k",
+            "value": 758.84,
+            "unit": "ms"
+          },
+          {
+            "name": "08_create1k-after1k_x2",
+            "value": 82.29,
+            "unit": "ms"
+          },
+          {
+            "name": "09_clear1k_x8",
+            "value": 39.81,
             "unit": "ms"
           },
           {
