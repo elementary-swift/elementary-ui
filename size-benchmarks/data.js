@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796569988018,
+  "lastUpdate": 1796667485054,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -16368,6 +16368,53 @@ window.BENCHMARK_DATA = {
           {
             "name": "KeyedRows",
             "value": 138.26,
+            "unit": "kB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Simon Leeb",
+            "username": "sliemeobn",
+            "email": "52261246+sliemeobn@users.noreply.github.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "412ef818c2f866bd8ddce8d428aa425467bb2b8c",
+          "message": "fix oversized Swiftle key icons stealing clicks (#175)",
+          "timestamp": "2026-12-06T19:48:29Z",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/412ef818c2f866bd8ddce8d428aa425467bb2b8c"
+        },
+        "date": 1796667483809,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Animations",
+            "value": 174.14,
+            "unit": "kB"
+          },
+          {
+            "name": "Counter",
+            "value": 99.69,
+            "unit": "kB"
+          },
+          {
+            "name": "HelloWorld",
+            "value": 84.44,
+            "unit": "kB"
+          },
+          {
+            "name": "Inputs",
+            "value": 129.5,
+            "unit": "kB"
+          },
+          {
+            "name": "KeyedRows",
+            "value": 138.28,
             "unit": "kB"
           }
         ]
