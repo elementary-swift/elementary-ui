@@ -40,6 +40,11 @@ struct AppView {
             hr()
         }
 
+        div {
+            AnyViewDemoView()
+            hr()
+        }
+
         // TODE: replaceChildren does not keep animations and similar going....
         // if counters.count > 1 {
         //     span {}.attributes(.style(["display": "none"]))

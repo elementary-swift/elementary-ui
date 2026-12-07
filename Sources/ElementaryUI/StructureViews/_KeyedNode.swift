@@ -31,6 +31,21 @@ public struct _KeyedNode: ~Copyable {
         ctx.appendContainer(container)
     }
 
+    init(
+        key: _ViewKey,
+        context: borrowing _ViewContext,
+        ctx: inout _MountContext,
+        makeNode: (borrowing _ViewContext, inout _MountContext) -> UniqueAny
+    ) {
+        self.container = MountContainer(
+            mountedKey: key,
+            context: context,
+            ctx: &ctx,
+            makeNode: makeNode
+        )
+        ctx.appendContainer(container)
+    }
+
     mutating func patch(
         key: _ViewKey,
         context: inout _TransactionContext,

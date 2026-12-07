@@ -35,6 +35,13 @@ struct ServerRenderingTests {
     }
 
     @Test
+    func rendersAnyView() async throws {
+        let view = div { AnyView(AnyView(p { "a" })) }
+        #expect(view.render() == "<div><p>a</p></div>")
+        #expect(try await view.renderAsync() == "<div><p>a</p></div>")
+    }
+
+    @Test
     func rendersComposedViews() {
         #expect(Outer().render() == "<section><h1>Title</h1><p>Child 1</p><p>Child 2</p></section>")
     }
