@@ -119,6 +119,37 @@ struct RouterReactivityTests {
     }
 
     @Test
+    func cancelledTraversalRedirectKeepsTheIndex() {
+        let router = Router.memory(url: "/")
+        var isBlocking = true
+        let dom = TestDOM()
+        dom.mount {
+            p { "app" }
+                .navigationGuard { attempt in
+                    guard isBlocking else { return }
+                    switch attempt.destination.path {
+                    case "/users/1": attempt.redirect(to: AppRoute.tag(name: "x"))
+                    case "/tags/x": attempt.cancel()
+                    default: break
+                    }
+                }
+                .environment(#Key(\.router), router)
+        }
+        dom.runNextFrame()
+
+        isBlocking = false
+        router.push(AppRoute.user(id: 1))
+        router.push(AppRoute.user(id: 2))
+        isBlocking = true
+        router.back()
+        #expect(router.location.path == "/users/2")
+
+        isBlocking = false
+        router.back()
+        #expect(router.location.path == "/users/1")
+    }
+
+    @Test
     func guardsSeeTheLatestHandler() {
         let router = Router.memory(url: "/")
         let form = GuardedFormModel()

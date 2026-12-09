@@ -158,7 +158,9 @@ final class RouterState {
             if kind == .traverse {
                 // the traversal happened; the redirect replaces the entry it arrived at
                 index += delta
-                return navigate(to: redirect, kind: .replace, redirects: redirects + 1)
+                if navigate(to: redirect, kind: .replace, redirects: redirects + 1) { return true }
+                index -= delta
+                return false
             }
             return navigate(to: redirect, kind: kind, redirects: redirects + 1)
         }
