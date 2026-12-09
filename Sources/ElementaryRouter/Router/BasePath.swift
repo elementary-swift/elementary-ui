@@ -5,11 +5,7 @@ struct BasePath {
     /// `""` for `/`, else a normal-form path like `/app`.
     let prefix: String
 
-    static let root = BasePath(prefix: "")
-
-    init(prefix: String) {
-        self.prefix = prefix
-    }
+    static let root = BasePath("/")
 
     /// `path` like `/app/` or `/app`.
     init(_ path: String) {

@@ -87,8 +87,8 @@ final class RouterState {
     /// The index of the current history entry.
     var index: Int = 0
 
-    /// Registrations of mounted views, innermost last.
-    private(set) var registrations: [RouterRegistration] = []
+    /// Guards of mounted views, innermost last.
+    private(set) var guards: [NavigationGuard] = []
     private var isNavigating = false
 
     /// The committed location. Reading it does not subscribe.
@@ -105,19 +105,19 @@ final class RouterState {
         if case .static = backend { true } else { false }
     }
 
-    func register(_ registration: RouterRegistration) {
-        registrations.append(registration)
+    func register(_ navigationGuard: NavigationGuard) {
+        guards.append(navigationGuard)
     }
 
-    func unregister(_ registration: RouterRegistration) {
-        registrations.removeAll { $0 === registration }
+    func unregister(_ navigationGuard: NavigationGuard) {
+        guards.removeAll { $0 === navigationGuard }
     }
 
     // MARK: navigation
 
-    /// Runs guards and commits the navigation. Returns `false` if it was cancelled.
+    /// Runs guards and commits the navigation. Returns `false` if it was cancelled. `delta` is the distance of a
+    /// traversal.
     @discardableResult
-    /// `delta` is the distance of a traversal.
     func navigate(to destination: Location, kind: NavigationKind, delta: Int = 0, redirects: Int = 0) -> Bool {
         if case .static = backend { return false }
 
@@ -128,9 +128,9 @@ final class RouterState {
 
         isNavigating = true
         var attempt = NavigationAttempt(from: location, to: destination, kind: kind, router: Router(state: self))
-        for registration in registrations.reversed() {
-            if let router = registration.router { attempt.router = router }
-            registration.guardHandler(&attempt)
+        for navigationGuard in guards.reversed() {
+            if let router = navigationGuard.router { attempt.router = router }
+            navigationGuard.handler(&attempt)
             if attempt.isCancelled || attempt.redirectTarget != nil { break }
         }
         isNavigating = false

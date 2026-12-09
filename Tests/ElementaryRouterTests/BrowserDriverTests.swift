@@ -63,7 +63,7 @@ struct BrowserDriverTests {
         let log = Log()
         let state = makeState(log)
         state.navigate(to: Location("/a"), kind: .push)
-        state.register(RouterRegistration(router: Router(state: state), guardHandler: { $0.cancel() }))
+        state.register(NavigationGuard(router: Router(state: state), handler: { $0.cancel() }))
         state.browserDidTraverse(to: Location("/"), index: 0)
         #expect(log.entries.last == "go 1 true")
         #expect(state.location.path == "/a")

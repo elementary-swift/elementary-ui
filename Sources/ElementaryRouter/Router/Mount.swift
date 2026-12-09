@@ -8,7 +8,7 @@ import _UTF8Internals
 final class Mount {
     /// A mount found while parsing, before it is linked.
     struct Record {
-        /// `nil` for opaque tails and string patterns.
+        /// `nil` for opaque tails.
         var type: ObjectIdentifier?
         /// The byte offset where the mount starts.
         var end: Int

@@ -142,11 +142,6 @@ public struct Router: Equatable {
         guard let mount = mount?.nearest(ObjectIdentifier(R.self)) ?? (orNearestMount ? mount : nil) else { return 0 }
         return mount.start(in: location)
     }
-
-    /// The router for content below `mount`.
-    func mounted(_ mount: Mount) -> Router {
-        Router(state: state, mount: mount)
-    }
 }
 
 /// How a link or ``Router/isActive(_:match:)`` compares a target with the current path.
