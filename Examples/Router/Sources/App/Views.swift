@@ -19,45 +19,36 @@ struct AppView {
         main {
             RouteReader(AppRoute.self) { route in
                 switch route {
-                case .home:
-                    Page {
-                        h1 { "Home" }
-                        p { "Pick a page above." }
-                        div(.class("tall")) {}
-                        a(.href("#bottom")) { "jump" }
-                        p(.id("bottom")) { "bottom" }
-                    }
-                case .user(let id):
-                    Page { UserPage(id: id) }
-                case .search:
-                    Page { SearchPage() }
+                case .home: HomePage()
+                case .user(let id): UserPage(id: id)
+                case .search: SearchPage()
                 case .settings(let sub):
-                    Page {
-                        SettingsLayout {
-                            switch sub {
-                            case .index: p { "Settings overview" }
-                            case .profile: ProfileForm()
-                            }
+                    SettingsLayout {
+                        switch sub {
+                        case .index: p { "Settings overview" }
+                        case .profile: ProfileForm()
                         }
                     }
-                case .docs:
-                    Page { DocsSection() }
+                case .docs: DocsSection()
                 }
             } notFound: {
-                Page { h1 { "Not found" } }
+                h1 { "Not found" }
             }
+            .transition(.fade, animation: .snappy)
         }
     }
 }
 
-/// Fades pages in and out on every navigation: links, code, and back/forward.
 @View
-struct Page<Content: View> {
-    @ContentBuilder let content: Content
-
+struct HomePage {
     var body: some View {
-        div(.class("page")) { content }
-            .transition(.fade, animation: .smooth)
+        article {
+            h1 { "Home" }
+            p { "Pick a page above." }
+            div(.class("tall")) {}
+            a(.href("#bottom")) { "jump" }
+            p(.id("bottom")) { "bottom" }
+        }
     }
 }
 
@@ -67,11 +58,13 @@ struct UserPage {
     let id: Int
 
     var body: some View {
-        h1 { "User \(id)" }
-        button { "Next user" }
-            .onClick { router.push(AppRoute.user(id: id + 1)) }
-        button { "Back" }
-            .onClick { router.back() }
+        article {
+            h1 { "User \(id)" }
+            button { "Next user" }
+                .onClick { router.push(AppRoute.user(id: id + 1)) }
+            button { "Back" }
+                .onClick { router.back() }
+        }
     }
 }
 
@@ -80,13 +73,15 @@ struct SearchPage {
     @Environment(#Key(\.router)) var router
 
     var body: some View {
-        h1 { "Search" }
-        QueryReader(SearchQuery.self) { query in
-            p { "Results for \"\(query.q)\", page \(query.page)" }
-            RouterAnchor(to: .query(query.updating { $0.page += 1 })) { "Next page" }
+        article {
+            h1 { "Search" }
+            QueryReader(SearchQuery.self) { query in
+                p { "Results for \"\(query.q)\", page \(query.page)" }
+                RouterAnchor(to: .query(query.updating { $0.page += 1 })) { "Next page" }
+            }
+            button { "Back to page 1" }
+                .onClick { router.updateQuery(SearchQuery.self) { $0.page = 1 } }
         }
-        button { "Back to page 1" }
-            .onClick { router.updateQuery(SearchQuery.self) { $0.page = 1 } }
     }
 }
 
@@ -123,17 +118,19 @@ struct ProfileForm {
 @View
 struct DocsSection {
     var body: some View {
-        RouteReader(DocsRoute.self) { route in
-            switch route {
-            case .index:
-                h1 { "Docs" }
-                RouterAnchor(to: .relative(DocsRoute.page(page: "intro")), activeMatch: .exact) { "Intro" }
-            case .page(let page):
-                h1 { "Docs: \(page)" }
-                RouterAnchor(to: .relative(DocsRoute.index)) { "All docs" }
+        article {
+            RouteReader(DocsRoute.self) { route in
+                switch route {
+                case .index:
+                    h1 { "Docs" }
+                    RouterAnchor(to: .relative(DocsRoute.page(page: "intro")), activeMatch: .exact) { "Intro" }
+                case .page(let page):
+                    h1 { "Docs: \(page)" }
+                    RouterAnchor(to: .relative(DocsRoute.index)) { "All docs" }
+                }
+            } notFound: {
+                h1 { "Docs page not found" }
             }
-        } notFound: {
-            h1 { "Docs page not found" }
         }
     }
 }
