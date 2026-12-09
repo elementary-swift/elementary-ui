@@ -40,6 +40,7 @@ private enum _BJS_Closure_14BrowserInterop7JSEventC_y {
             let param0Value = param0.bridgeJSLowerParameter()
             let callbackValue = callback.bridgeJSLowerParameter()
             invoke_js_callback_BrowserInterop_14BrowserInterop7JSEventC_y(callbackValue, param0Value)
+            _swift_js_trap_on_exception()
             #else
             fatalError("Only available on WebAssembly")
             #endif
@@ -102,6 +103,7 @@ private enum _BJS_Closure_14BrowserInteropSd_y {
             let param0Value = param0.bridgeJSLowerParameter()
             let callbackValue = callback.bridgeJSLowerParameter()
             invoke_js_callback_BrowserInterop_14BrowserInteropSd_y(callbackValue, param0Value)
+            _swift_js_trap_on_exception()
             #else
             fatalError("Only available on WebAssembly")
             #endif
@@ -163,6 +165,7 @@ private enum _BJS_Closure_14BrowserInteropy_y {
             #if arch(wasm32)
             let callbackValue = callback.bridgeJSLowerParameter()
             invoke_js_callback_BrowserInterop_14BrowserInteropy_y(callbackValue)
+            _swift_js_trap_on_exception()
             #else
             fatalError("Only available on WebAssembly")
             #endif
