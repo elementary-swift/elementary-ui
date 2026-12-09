@@ -27,30 +27,9 @@ struct TaskDemoView {
 
     func track(_ name: String) async {
         log.append("\(name) started")
-        await suspendUntilCancelled()
+        // never yields; ends when the task is cancelled
+        let (stream, _) = AsyncStream<Void>.makeStream()
+        for await _ in stream {}
         log.append("\(name) cancelled")
-    }
-}
-
-// Task.sleep is unavailable in Embedded Swift.
-private func suspendUntilCancelled() async {
-    final class Suspension {
-        var continuation: UnsafeContinuation<Void, Never>?
-        var isCancelled = false
-    }
-
-    let suspension = Suspension()
-    await withTaskCancellationHandler {
-        await withUnsafeContinuation { continuation in
-            if suspension.isCancelled {
-                continuation.resume()
-            } else {
-                suspension.continuation = continuation
-            }
-        }
-    } onCancel: {
-        suspension.isCancelled = true
-        suspension.continuation?.resume()
-        suspension.continuation = nil
     }
 }
