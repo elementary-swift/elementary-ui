@@ -29,8 +29,8 @@ import ElementaryUI
 public struct RouteReader<R: Route, Content: View, NotFound: View> {
     @Environment(#Key(\.router)) var router
 
-    @ViewEquatableIgnored let content: (R) -> Content
-    @ViewEquatableIgnored let notFound: () -> NotFound
+    let content: (R) -> Content
+    let notFound: () -> NotFound
 
     /// Creates a view that switches on the current route of type `R`.
     public init(

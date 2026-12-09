@@ -44,7 +44,7 @@ public extension QueryParams {
     /// A copy changed by `update`.
     ///
     /// ```swift
-    /// Link(to: .query(query.updating { $0.page += 1 })) { "Next" }
+    /// RouterAnchor(to: .query(query.updating { $0.page += 1 })) { "Next" }
     /// ```
     func updating(_ update: (inout Self) -> Void) -> Self {
         var copy = self
@@ -217,11 +217,10 @@ public struct QueryWriter: ~Copyable {
         }
     }
 
-    /// Keys are compared as written, like ``QueryItems`` lookups.
-    private func wasWritten(_ key: Span<UInt8>) -> Bool {
+    private func wasWritten(_ rawKey: Span<UInt8>) -> Bool {
         for i in writtenKeys.indices {
             let written = writtenKeys[i]
-            if bytesEqual(written.utf8Span.span, key) { return true }
+            if URLComponent.query.decodes(rawKey, to: written.utf8Span.span) { return true }
         }
         return false
     }

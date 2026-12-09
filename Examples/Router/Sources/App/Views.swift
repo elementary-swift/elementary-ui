@@ -6,12 +6,12 @@ struct AppView {
     var body: some View {
         header {
             nav {
-                Link(to: AppRoute.home) { "Home" }
-                Link(to: AppRoute.user(id: 1)) { "User 1" }
-                Link(to: AppRoute.search.query(SearchQuery(q: "swift"))) { "Search" }
-                Link(to: AppRoute.settings(.index)) { "Settings" }.activeMatch(.prefix)
-                Link(to: AppRoute.docs) { "Docs" }.activeMatch(.prefix)
-                a(.href("/users/2")) { "Plain <a> to user 2" }
+                RouterAnchor(to: AppRoute.home, activeMatch: .exact) { "Home" }
+                RouterAnchor(to: AppRoute.user(id: 1), activeMatch: .exact) { "User 1" }
+                RouterAnchor(to: AppRoute.search.query(SearchQuery(q: "swift")), activeMatch: .exact) { "Search" }
+                RouterAnchor(to: AppRoute.settings(.index), activeMatch: .prefix) { "Settings" }
+                RouterAnchor(to: AppRoute.docs, activeMatch: .prefix) { "Docs" }
+                a(.href(AppRoute.user(id: 2).path)) { "Plain <a> to user 2" }
             }
         }
         main {
@@ -81,7 +81,7 @@ struct SearchPage {
         h1 { "Search" }
         QueryReader(SearchQuery.self) { query in
             p { "Results for \"\(query.q)\", page \(query.page)" }
-            Link(to: .query(query.updating { $0.page += 1 })) { "Next page" }
+            RouterAnchor(to: .query(query.updating { $0.page += 1 })) { "Next page" }
         }
         button { "Back to page 1" }
             .onClick { router.updateQuery(SearchQuery.self) { $0.page = 1 } }
@@ -95,8 +95,8 @@ struct SettingsLayout<Content: View> {
     var body: some View {
         div(.class("settings")) {
             nav {
-                Link(to: .relative(SettingsRoute.index)) { "Overview" }
-                Link(to: .relative(SettingsRoute.profile)) { "Profile" }
+                RouterAnchor(to: .relative(SettingsRoute.index), activeMatch: .exact) { "Overview" }
+                RouterAnchor(to: .relative(SettingsRoute.profile), activeMatch: .exact) { "Profile" }
             }
             section { content }
         }
@@ -125,10 +125,10 @@ struct DocsSection {
             switch route {
             case .index:
                 h1 { "Docs" }
-                Link(to: .relative(DocsRoute.page(page: "intro"))) { "Intro" }
+                RouterAnchor(to: .relative(DocsRoute.page(page: "intro")), activeMatch: .exact) { "Intro" }
             case .page(let page):
                 h1 { "Docs: \(page)" }
-                Link(to: .relative(DocsRoute.index)) { "All docs" }
+                RouterAnchor(to: .relative(DocsRoute.index)) { "All docs" }
             }
         } notFound: {
             h1 { "Docs page not found" }

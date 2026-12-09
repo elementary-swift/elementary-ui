@@ -1,6 +1,7 @@
 #if ExperimentalRouter
 
 import ElementaryRouter
+import Reactivity
 import Testing
 
 @testable @_spi(Benchmarking) import ElementaryUI
@@ -34,8 +35,52 @@ private struct DOMApp {
     }
 }
 
+@Reactive
+private final class LabelModel {
+    var name = "Alice"
+}
+
+@View
+private struct LabelHost {
+    let model: LabelModel
+
+    var body: some View {
+        AnchorLabel(name: model.name)
+    }
+}
+
+@View
+private struct AnchorLabel {
+    let name: String
+
+    var body: some View {
+        RouterAnchor(to: AppRoute.user(id: 1)) { name }
+        RouteReader(AppRoute.self) { _ in
+            p { name }
+        } notFound: {
+            p { "not found" }
+        }
+        QueryReader(SearchQuery.self) { _ in p { name } }
+    }
+}
+
 @Suite
 struct RouterDOMTests {
+    @Test
+    func contentUpdatesWithItsParent() {
+        let model = LabelModel()
+        let dom = TestDOM()
+        dom.mount { LabelHost(model: model).environment(#Key(\.router), Router.memory(url: "/")) }
+        dom.runNextFrame()
+        #expect(
+            (dom.root.ref as! TestDOM.NodeRef).children.map(\.html).joined() == #"<a href="/users/1">Alice</a><p>Alice</p><p>Alice</p>"#
+        )
+
+        model.name = "Bob"
+        dom.runNextFrame()
+        #expect((dom.root.ref as! TestDOM.NodeRef).children.map(\.html).joined() == #"<a href="/users/1">Bob</a><p>Bob</p><p>Bob</p>"#)
+    }
+
     @Test
     func leavingNestedRouteReaderRemovesIt() {
         let router = Router.memory(url: "/docs/intro")

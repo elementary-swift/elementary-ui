@@ -21,7 +21,7 @@ import ElementaryUI
 public struct PathReader<Content: View> {
     @Environment(#Key(\.router)) var router
 
-    @ViewEquatableIgnored let content: (PathMatcher) -> Content
+    let content: (PathMatcher) -> Content
 
     /// Creates a view that matches the current path with string patterns.
     public init(@ContentBuilder content: @escaping (PathMatcher) -> Content) {

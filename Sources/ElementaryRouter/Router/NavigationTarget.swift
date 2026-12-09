@@ -8,7 +8,7 @@ import _UTF8Internals
 /// ```swift
 /// router.push(AppRoute.user(id: 1))
 /// router.push(AppRoute.search.query(SearchQuery(q: "swift")))
-/// Link(to: .relative(SettingsRoute.profile)) { "Profile" }
+/// RouterAnchor(to: .relative(SettingsRoute.profile)) { "Profile" }
 /// ```
 public protocol NavigationTarget {
     /// The destination this target navigates to.
@@ -76,7 +76,7 @@ public struct Destination: NavigationTarget, Equatable {
 }
 
 public extension NavigationTarget where Self == Destination {
-    /// An absolute URL like `/users/1?tab=a`. A missing leading `/` is added.
+    /// An app-relative URL like `/users/1?tab=a`. It must start with `/`.
     static func path(_ url: String) -> Destination {
         Destination(.absolute(Location(url)))
     }
@@ -88,7 +88,8 @@ public extension NavigationTarget where Self == Destination {
         return Destination(.relativeRoute(type: ObjectIdentifier(R.self), segments: writer.segments))
     }
 
-    /// A URL like `"profile?tab=a"`, relative to the nearest mount.
+    /// A URL like `"profile?tab=a"`, appended to the path of the nearest mount. `.` and `..` segments are not
+    /// supported.
     static func relative(_ url: String) -> Destination {
         Destination(.relativeURL(url))
     }

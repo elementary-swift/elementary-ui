@@ -15,8 +15,11 @@ public struct Location: Equatable {
     /// The byte offset where the query (including its `?`) ends.
     let queryEnd: Int
 
-    /// Parses an app-relative URL like `/users/1?tab=a#top`. A missing leading `/` is added.
+    /// Parses an app-relative URL like `/users/1?tab=a#top`.
+    ///
+    /// The URL must start with `/`; URLs with a scheme or host, and `.` or `..` segments, are not supported.
     public init(_ url: String) {
+        assert(url.firstByte == UInt8(ascii: "/"), "Location URLs must start with \"/\": \(url)")
         self.init(parsing: url, below: "")
     }
 
@@ -131,9 +134,14 @@ struct LocationBuilder: ~Copyable {
     mutating func appendPath(normalizing path: Span<UInt8>) {
         var scanner = PathScanner(path)
         while let segment = scanner.nextSegment() {
+            assert(!isDotSegment(path.extracting(segment)), "Paths with \".\" or \"..\" segments are not supported")
             bytes.append(UInt8(ascii: "/"))
             bytes.append(copying: path.extracting(segment))
         }
+    }
+
+    private func isDotSegment(_ segment: Span<UInt8>) -> Bool {
+        segment.count <= 2 && segment[0] == UInt8(ascii: ".") && segment[segment.count - 1] == UInt8(ascii: ".")
     }
 
     mutating func endPath() {

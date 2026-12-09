@@ -64,6 +64,22 @@ enum HandWrittenRoute: Route, Equatable {
     }
 }
 
+struct FilterQuery: QueryParams, Equatable {
+    var name: String? = nil
+
+    init(name: String? = nil) {
+        self.name = name
+    }
+
+    init(query: QueryItems) {
+        query.read("filter[name]", into: &name)
+    }
+
+    func write(to query: inout QueryWriter) {
+        query.write("filter[name]", name)
+    }
+}
+
 struct HandWrittenQuery: QueryParams, Equatable {
     var q: String? = nil
     var page: Int = 1
@@ -98,7 +114,6 @@ struct RouteParsingTests {
     @Test(
         arguments: [
             ("/", AppRoute.home),
-            ("", AppRoute.home),
             ("/users/42", .user(id: 42)),
             ("/users/42/", .user(id: 42)),
             ("/users/-3", .user(id: -3)),
@@ -226,9 +241,19 @@ struct RouteParsingTests {
     }
 
     @Test
+    func queryKeysAreComparedDecoded() {
+        let written = FilterQuery(name: "a b").queryItems
+        #expect(written.description == "filter%5Bname%5D=a%20b")
+        #expect(FilterQuery(query: written) == FilterQuery(name: "a b"))
+        #expect(FilterQuery(query: QueryItems("filter[name]=x")) == FilterQuery(name: "x"))
+        #expect(QueryItems("a+b=1")["a b"] == "1")
+
+        let router = Router.memory(url: "/list?filter[name]=x&page=2")
+        #expect(router.href(.query(FilterQuery(name: "y"))) == "/list?filter%5Bname%5D=y&page=2")
+    }
+
+    @Test
     func normalizesPaths() {
-        #expect(Location("about?x=1").url == "/about?x=1")
-        #expect(Location("").url == "/")
         #expect(Location("//users///1/?#").url == "/users/1")
         #expect(Location("/a/?q=1#top").path == "/a")
         #expect(Location("/a/?q=1#top").query.description == "q=1")

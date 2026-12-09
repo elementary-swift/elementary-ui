@@ -43,7 +43,7 @@ public protocol Route: NavigationTarget {
 }
 
 public extension Route {
-    /// Parses a route from an absolute path, as if the route type were mounted at `/`.
+    /// Parses a route from an app-relative path starting with `/`, as if the route type were mounted at `/`.
     ///
     /// Anything after `?` or `#` is ignored.
     init?(path: some StringProtocol) {

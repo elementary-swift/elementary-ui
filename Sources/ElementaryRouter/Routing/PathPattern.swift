@@ -9,16 +9,24 @@ import _UTF8Internals
 public struct PathMatcher {
     let router: Router
     let location: Location
-    let start: Int
+    /// `nil` once the location is no longer below the mount, e.g. while the content leaves.
+    let start: Int?
 
     init(router: Router) {
         self.router = router
-        location = router.state.store.pathLocation
-        start = router.mount?.start(in: location) ?? 0
+        let location = router.state.store.pathLocation
+        self.location = location
+        if let mount = router.mount {
+            start = mount.start(in: location)
+        } else {
+            start = 0
+        }
     }
 
-    /// The remaining path (still percent-encoded), `/` if nothing remains.
+    /// The remaining path (still percent-encoded), `/` if nothing remains, `""` if the location is no longer below
+    /// the mount.
     public var path: String {
+        guard let start else { return "" }
         let url = location.url
         return start < location.pathEnd ? String(utf8: url.utf8Span.span.extracting(start..<location.pathEnd)) : "/"
     }
@@ -33,6 +41,7 @@ public struct PathMatcher {
     /// A pattern ending in `*` or `*name` matches any rest. Content passed to ``RouteMatch/mount(_:)`` then resolves
     /// nested readers and relative links against the matched prefix.
     public func match(_ pattern: String) -> RouteMatch? {
+        guard let start else { return nil }
         var captures: [(name: String, value: String)] = []
         var tailStart: Int?
         let url = location.url

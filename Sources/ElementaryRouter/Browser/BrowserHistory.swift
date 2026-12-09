@@ -47,6 +47,15 @@ final class RouterBridge {
 
 import _UTF8Internals
 
+// The router has already committed the location, so a failed history update is reported, not undone.
+private func reportingErrors(_ body: () throws(JSException) -> Void) {
+    do {
+        try body()
+    } catch {
+        print("ElementaryRouter: browser history update failed: \(error.description)")
+    }
+}
+
 extension RouterState {
     static func makeBrowserState() -> RouterState {
         let bridge = RouterBridge()
@@ -56,15 +65,18 @@ extension RouterState {
             url = try routerInstall(bridge)
             index = try routerCurrentIndex()
         } catch {
+            print("ElementaryRouter: browser history unavailable, using an in-memory history: \(error.description)")
             return RouterState(location: Location("/"), backend: .memory)
         }
 
         let driver = BrowserHistoryDriver(
-            push: { url, index in _ = try? routerPush(url, index) },
-            replace: { url, index in _ = try? routerReplace(url, index) },
-            go: { delta, silent in _ = try? routerGo(delta, silent) },
-            setInterceptsLinks: { value in _ = try? routerSetInterceptsLinks(value) },
-            didNavigate: { index, pathChanged, hash in _ = try? routerDidNavigate(index, pathChanged, hash) }
+            push: { url, index in reportingErrors { () throws(JSException) in try routerPush(url, index) } },
+            replace: { url, index in reportingErrors { () throws(JSException) in try routerReplace(url, index) } },
+            go: { delta, silent in reportingErrors { () throws(JSException) in try routerGo(delta, silent) } },
+            setInterceptsLinks: { value in reportingErrors { () throws(JSException) in try routerSetInterceptsLinks(value) } },
+            didNavigate: { index, pathChanged, hash in
+                reportingErrors { () throws(JSException) in try routerDidNavigate(index, pathChanged, hash) }
+            }
         )
 
         let location = Location(url)

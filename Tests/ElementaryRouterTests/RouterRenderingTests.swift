@@ -14,8 +14,8 @@ enum DocsRoute: Equatable {
 struct TestApp {
     var body: some View {
         nav {
-            Link(to: AppRoute.home) { "Home" }
-            Link(to: AppRoute.settings(.index)) { "Settings" }.activeMatch(.prefix)
+            RouterAnchor(to: AppRoute.home, activeMatch: .exact) { "Home" }
+            RouterAnchor(to: AppRoute.settings(.index), activeMatch: .prefix) { "Settings" }
         }
         RouteReader(AppRoute.self) { route in
             switch route {
@@ -25,8 +25,8 @@ struct TestApp {
             case .search: SearchPage()
             case .settings(let sub):
                 section {
-                    Link(to: .relative(SettingsRoute.profile)) { "Profile" }
-                    Link(to: .relative("teams/core")) { "Core" }
+                    RouterAnchor(to: .relative(SettingsRoute.profile), activeMatch: .exact) { "Profile" }
+                    RouterAnchor(to: .relative("teams/core"), activeMatch: .exact) { "Core" }
                     switch sub {
                     case .index: p { "settings index" }
                     case .profile: p { "profile" }
@@ -61,7 +61,7 @@ struct TeamPage {
         if case .team(let name)? = router.route(SettingsRoute.self) {
             span { "matched settings \(name)" }
         }
-        Link(to: .relative(SettingsRoute.index)) { "Back" }
+        RouterAnchor(to: .relative(SettingsRoute.index)) { "Back" }
     }
 }
 
@@ -73,7 +73,7 @@ struct DocsSection {
             case .index: p { "docs index" }
             case .page(let page):
                 p { "docs \(page)" }
-                Link(to: .relative(DocsRoute.index)) { "Docs home" }
+                RouterAnchor(to: .relative(DocsRoute.index)) { "Docs home" }
             }
         } notFound: {
             p { "docs not found" }
@@ -88,7 +88,7 @@ struct SearchPage {
     var body: some View {
         let query = router.query(SearchQuery.self)
         p { "search \(query.q ?? "-") page \(query.page)" }
-        Link(to: AppRoute.search.query(SearchQuery(q: query.q, page: query.page + 1))) { "Next" }
+        RouterAnchor(to: AppRoute.search.query(SearchQuery(q: query.q, page: query.page + 1)), activeMatch: .exact) { "Next" }
     }
 }
 
@@ -102,6 +102,27 @@ private let settingsNav = #"<nav><a href="/">Home</a><a href="/settings" aria-cu
 
 @Suite
 struct RouterRenderingTests {
+    @Test
+    func linksAreActiveOnlyWhenOptedIn() {
+        let html = div {
+            RouterAnchor(to: AppRoute.home) { "Home" }
+            RouterAnchor(to: AppRoute.home, activeMatch: .exact) { "Home" }
+        }
+        .environment(#Key(\.router), Router.static(url: "/"))
+        .render()
+        #expect(html == #"<div><a href="/">Home</a><a href="/" aria-current="page">Home</a></div>"#)
+    }
+
+    @Test
+    func routerAnchorsTakeChainedAttributes() {
+        let html = div {
+            RouterAnchor(to: AppRoute.home, activeMatch: .exact) { "Home" }.attributes(.class("nav"))
+        }
+        .environment(#Key(\.router), Router.static(url: "/"))
+        .render()
+        #expect(html == #"<div><a href="/" aria-current="page" class="nav">Home</a></div>"#)
+    }
+
     @Test
     func rendersHome() {
         #expect(render("/") == homeNav + "<p>home</p>")
@@ -158,10 +179,10 @@ struct RouterRenderingTests {
     func rendersQueryReaderAndQueryLinks() {
         func render(_ url: String) -> String {
             QueryReader(TabQuery.self) { query in
-                Link(to: .query(TabQuery(tab: .overview))) { "Overview" }
-                Link(to: .query(TabQuery(tab: .images))) { "Images" }
+                RouterAnchor(to: .query(TabQuery(tab: .overview)), activeMatch: .exact) { "Overview" }
+                RouterAnchor(to: .query(TabQuery(tab: .images)), activeMatch: .exact) { "Images" }
                 QueryReader(SearchQuery.self) { search in
-                    Link(to: .query(search.updating { $0.page += 1 })) { "Next" }
+                    RouterAnchor(to: .query(search.updating { $0.page += 1 }), activeMatch: .exact) { "Next" }
                 }
                 switch query.tab {
                 case .overview: p { "overview" }
@@ -220,7 +241,7 @@ struct RouterRenderingTests {
     func mountsNamedRestCaptures() {
         let html = PathReader { path in
             if let files = path.match("/files/*path") {
-                files.mount { Link(to: .relative("raw")) { "Raw" } }
+                files.mount { RouterAnchor(to: .relative("raw")) { "Raw" } }
             }
         }
         .environment(#Key(\.router), Router.static(url: "/files/a/b"))
@@ -234,7 +255,7 @@ struct RouterRenderingTests {
             if let files = path.match("/files/*path"), files["path"] == "readme" {
                 p { "readme" }
             } else {
-                Link(to: .relative("home")) { "Home" }
+                RouterAnchor(to: .relative("home")) { "Home" }
             }
         }
         .environment(#Key(\.router), Router.static(url: "/files/x"))
@@ -278,13 +299,6 @@ struct RouterNavigationTests {
         router.push(AppRoute.user(id: 1))
         router.back()
         #expect(router.location.path == "/")
-    }
-
-    @Test
-    func pushesStringsWithoutLeadingSlashFromRoot() {
-        let router = Router.memory(url: "/settings/profile")
-        router.push(.path("search?q=a"))
-        #expect(router.location.url == "/search?q=a")
     }
 
     @Test

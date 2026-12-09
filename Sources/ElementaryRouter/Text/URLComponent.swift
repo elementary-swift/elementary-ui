@@ -37,6 +37,14 @@ enum URLComponent {
         return body(try? UTF8Span(validating: decoded.span))
     }
 
+    /// Whether `raw` decodes to `text`.
+    func decodes(_ raw: Span<UInt8>, to text: Span<UInt8>) -> Bool {
+        decode(raw) { decoded in
+            guard let decoded else { return false }
+            return bytesEqual(decoded.span, text)
+        }
+    }
+
     private func hasEscapes(_ raw: Span<UInt8>) -> Bool {
         for i in raw.indices where raw[i] == UInt8(ascii: "%") || (self == .query && raw[i] == UInt8(ascii: "+")) {
             return true

@@ -2,7 +2,7 @@
 
 /// The query of a location (without the leading `?`), as written.
 ///
-/// Lookups scan the text in place; values are decoded only when read. Keys are compared as written.
+/// Lookups scan the text in place; keys and values are percent-decoded (`+` as space) when compared or read.
 public struct QueryItems: Equatable, CustomStringConvertible {
     /// The text that contains the query, such as a whole URL.
     let storage: String
@@ -76,7 +76,7 @@ public struct QueryItems: Equatable, CustomStringConvertible {
     func forEachValue(of key: String, _ body: (_ value: Span<UInt8>) -> Bool) {
         let key = key.utf8Span
         forEachItem { itemKey, value in
-            bytesEqual(itemKey, key.span) ? body(value) : true
+            URLComponent.query.decodes(itemKey, to: key.span) ? body(value) : true
         }
     }
 }

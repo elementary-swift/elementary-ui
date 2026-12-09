@@ -83,6 +83,16 @@ struct BrowserDriverTests {
     }
 
     @Test
+    func pathMatcherDoesNotMatchOutsideItsMount() {
+        let router = Router.memory(url: "/users/1")
+        let docs = router.mounted(Mount(parent: nil, type: nil, location: Location("/docs/intro"), end: 5))
+        let matcher = PathMatcher(router: docs)
+        #expect(matcher.match("/*") == nil)
+        #expect(matcher.path == "")
+        #expect(PathMatcher(router: router).match("/users/:id")?["id"] == "1")
+    }
+
+    @Test
     func pushToCurrentURLReplaces() {
         let log = Log()
         let state = makeState(log)

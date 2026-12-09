@@ -21,7 +21,7 @@ import ElementaryUI
 public struct QueryReader<Q: QueryParams, Content: View> {
     @Environment(#Key(\.router)) var router
 
-    @ViewEquatableIgnored let content: (Q) -> Content
+    let content: (Q) -> Content
 
     /// Creates a view that renders the current query of type `Q`.
     public init(_ type: Q.Type, @ContentBuilder content: @escaping (Q) -> Content) {
