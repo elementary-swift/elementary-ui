@@ -209,6 +209,128 @@ struct LifecycleTests {
         #expect(finalCount == 2)
     }
 
+    // MARK: - task(id:) Tests
+
+    @Test
+    func restartsTaskWhenIDChanges() async {
+        let taskStream = AsyncStream<String> { continuation in
+            let state = CounterState()
+            var events = 0
+
+            _ = patchOps {
+                div {}
+                    .task(id: state.number) { [n = state.number] in
+                        continuation.yield("start \(n)")
+                        events += 1
+                        if n == 0 {
+                            try? await Task.sleep(for: .seconds(10000))
+                            continuation.yield("end \(n) cancelled: \(Task.isCancelled)")
+                            events += 1
+                        }
+                        if events == 3 { continuation.finish() }
+                    }
+            } toggle: {
+                state.number = 1
+            }
+        }
+
+        var events: [String] = []
+        for await event in taskStream {
+            events.append(event)
+        }
+
+        #expect(events.sorted() == ["end 0 cancelled: true", "start 0", "start 1"])
+    }
+
+    @Test
+    func doesNotRestartTaskWhenIDStaysSame() async {
+        let state = CounterState()
+        let other = ToggleState()
+        let cancelled = CancellationFlag()
+        let (started, onStart) = AsyncStream<Void>.makeStream()
+
+        let dom = TestDOM()
+        dom.mount {
+            div {
+                if other.value { span {} }
+            }
+            .task(id: state.number) {
+                await cancelled.wait(signalling: onStart)
+            }
+        }
+        dom.runNextFrame()
+        for await _ in started { break }
+
+        other.toggle()
+        state.number = 0
+        dom.runNextFrame()
+        #expect(!cancelled.value)
+
+        state.number = 1
+        dom.runNextFrame()
+        #expect(cancelled.value)
+    }
+
+    @Test
+    func keepsTaskRunningAcrossRerenders() async {
+        let state = CounterState()
+        let visible = ToggleState()
+        visible.toggle()
+        let cancelled = CancellationFlag()
+        let (started, onStart) = AsyncStream<Void>.makeStream()
+
+        let dom = TestDOM()
+        dom.mount {
+            div {
+                if visible.value {
+                    p { "\(state.number)" }
+                        .task {
+                            await cancelled.wait(signalling: onStart)
+                        }
+                }
+            }
+        }
+        dom.runNextFrame()
+        for await _ in started { break }
+
+        state.number = 1
+        dom.runNextFrame()
+        #expect(!cancelled.value)
+
+        visible.toggle()
+        dom.runNextFrame()
+        #expect(cancelled.value)
+    }
+
+    @Test
+    func cancelsTaskWithIDOnDisappear() async {
+        let taskStream = AsyncStream<Bool> { continuation in
+            let state = ToggleState()
+            state.toggle()
+
+            _ = patchOps {
+                div {
+                    if state.value {
+                        p {}.task(id: 0) {
+                            try? await Task.sleep(for: .seconds(10000))
+                            continuation.yield(Task.isCancelled)
+                            continuation.finish()
+                        }
+                    }
+                }
+            } toggle: {
+                state.toggle()
+            }
+        }
+
+        var results: [Bool] = []
+        for await cancelled in taskStream {
+            results.append(cancelled)
+        }
+
+        #expect(results == [true])
+    }
+
     // MARK: - Combined Lifecycle Tests
 
     @Test
@@ -310,6 +432,20 @@ struct LifecycleTests {
 }
 
 // MARK: - Test Helper Classes
+
+private final class CancellationFlag: @unchecked Sendable {
+    var value = false
+
+    // onCancel runs synchronously inside `cancel()`, so `value` is set before the cancelling frame returns.
+    func wait(signalling started: AsyncStream<Void>.Continuation) async {
+        await withTaskCancellationHandler {
+            started.yield()
+            try? await Task.sleep(for: .seconds(10000))
+        } onCancel: {
+            self.value = true
+        }
+    }
+}
 
 @Reactive
 private class ToggleState {

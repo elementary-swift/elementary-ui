@@ -36,6 +36,8 @@ Visit the guide at [**elementary.codes**](https://elementary.codes).
 - ``View/onAppear(_:)``
 - ``View/onDisappear(_:)``
 - ``View/onChange(of:initial:_:)``
+- ``View/task(_:)``
+- ``View/task(id:_:)``
 
 ## Animations
 - ``withAnimation(_:_:)``

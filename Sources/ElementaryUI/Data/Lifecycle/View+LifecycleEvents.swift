@@ -1,5 +1,3 @@
-import _Concurrency
-
 public extension View {
     /// Adds an action to perform when this view appears.
     ///
@@ -51,42 +49,6 @@ public extension View {
         _LifecycleEventView(wrapped: self, listener: .onDisappear(action))
     }
 
-    /// Adds an asynchronous task to run when this view appears.
-    ///
-    /// Use this modifier to run async operations when a view is added to the view hierarchy. The task
-    /// is automatically cancelled when the view is removed.
-    ///
-    /// ## Usage
-    ///
-    /// ```swift
-    /// @View
-    /// struct UserProfile {
-    ///     @State var user: User?
-    ///
-    ///     var body: some View {
-    ///         div {
-    ///             if let user {
-    ///                 p { user.name }
-    ///             } else {
-    ///                 p { "Loading..." }
-    ///             }
-    ///         }
-    ///         .task {
-    ///             user = await fetchUser()
-    ///         }
-    ///     }
-    /// }
-    /// ```
-    ///
-    /// - Parameter task: An async closure to execute when the view appears.
-    ///   The task is cancelled when the view disappears.
-    /// - Returns: A view that performs the task on mount and cancels it on unmount.
-    func task(_ task: @escaping () async -> Void) -> some View<Tag> {
-        _LifecycleEventView(
-            wrapped: self,
-            listener: .onAppearReturningCancelFunction({ Task { await task() }.cancel })
-        )
-    }
 }
 
 enum LifecycleHook {

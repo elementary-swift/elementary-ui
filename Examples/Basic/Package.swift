@@ -14,7 +14,8 @@ let package = Package(
         .executableTarget(
             name: "App",
             dependencies: [
-                .product(name: "ElementaryUI", package: "elementary-ui")
+                .product(name: "ElementaryUI", package: "elementary-ui"),
+                .product(name: "JavaScriptEventLoop", package: "JavaScriptKit"),
             ],
             linkerSettings: [
                 .unsafeFlags(
