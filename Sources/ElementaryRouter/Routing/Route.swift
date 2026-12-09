@@ -47,28 +47,33 @@ public extension Route {
     ///
     /// Anything after `?` or `#` is ignored.
     init?(path: some StringProtocol) {
-        guard let route = Self.match(Location(String(path)).path, from: 0, below: nil)?.route else { return nil }
+        guard let route = Self.match(Location(String(path)), from: 0, below: nil)?.route else { return nil }
         self = route
     }
 
     /// The route's path, as if the route type were mounted at `/`.
     var path: String {
-        var writer = RouteWriter()
-        write(to: &writer)
-        return writer.path
+        location.url
     }
 
     var navigationDestination: Destination {
-        Destination(.absolute(Location(path)))
+        Destination(.absolute(location))
     }
 }
 
 extension Route {
-    /// Parses `path` from the byte offset `start`, returning the route and the innermost mount it leaves for
+    var location: Location {
+        var writer = RouteWriter()
+        write(to: &writer)
+        return writer.location
+    }
+
+    /// Parses the path of `location` from the byte offset `start`, returning the route and the innermost mount it leaves for
     /// content below it.
-    static func match(_ path: String, from start: Int, below parent: Mount?) -> (route: Self, mount: Mount)? {
-        let bytes = path.utf8Span.span
-        var parser = RouteParser(bytes, from: start)
+    static func match(_ location: Location, from start: Int, below parent: Mount?) -> (route: Self, mount: Mount)? {
+        let url = location.url
+        let bytes = url.utf8Span.span
+        var parser = RouteParser(bytes.extracting(location.pathRange), from: start)
         guard let route = parse(from: &parser), parser.isAtEnd else { return nil }
         var mount = Mount(parent: parent, type: ObjectIdentifier(Self.self), path: bytes, end: start)
         for i in parser.mounts.indices {

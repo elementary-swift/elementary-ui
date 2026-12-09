@@ -8,19 +8,19 @@ import _UTF8Internals
 /// Patterns use the same syntax as ``Path(_:)``: `/users/:id`, `/files/*path`, `/docs/*`.
 public struct PathMatcher {
     let router: Router
-    let fullPath: String
+    let location: Location
     let start: Int
 
     init(router: Router) {
         self.router = router
-        fullPath = router.state.store.path
-        start = router.mount?.start(in: fullPath) ?? 0
+        location = router.state.store.pathLocation
+        start = router.mount?.start(in: location) ?? 0
     }
 
     /// The remaining path (still percent-encoded), `/` if nothing remains.
     public var path: String {
-        let bytes = fullPath.utf8Span.span
-        return start < bytes.count ? String(utf8: bytes.extracting(start...)) : "/"
+        let url = location.url
+        return start < location.pathEnd ? String(utf8: url.utf8Span.span.extracting(start..<location.pathEnd)) : "/"
     }
 
     /// Whether the remaining path matches `pattern`.
@@ -35,7 +35,8 @@ public struct PathMatcher {
     public func match(_ pattern: String) -> RouteMatch? {
         var captures: [(name: String, value: String)] = []
         var tailStart: Int?
-        var parser = RouteParser(fullPath.utf8Span.span, from: start)
+        let url = location.url
+        var parser = RouteParser(url.utf8Span.span.extracting(location.pathRange), from: start)
         var segments = PathScanner(pattern.utf8Span.span)
         while let range = segments.nextSegment() {
             let segment = segments.bytes.extracting(range)
@@ -55,7 +56,7 @@ public struct PathMatcher {
         }
         guard parser.isAtEnd else { return nil }
         let mounted = tailStart.map {
-            router.mounted(Mount(parent: router.mount, type: nil, path: fullPath.utf8Span.span, end: $0))
+            router.mounted(Mount(parent: router.mount, type: nil, location: location, end: $0))
         }
         return RouteMatch(captures: captures, router: mounted ?? router)
     }

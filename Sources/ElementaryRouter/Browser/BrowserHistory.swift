@@ -45,6 +45,8 @@ final class RouterBridge {
 
 #if ExperimentalRouter
 
+import _UTF8Internals
+
 extension RouterState {
     static func makeBrowserState() -> RouterState {
         let bridge = RouterBridge()
@@ -65,10 +67,17 @@ extension RouterState {
             didNavigate: { index, pathChanged, hash in _ = try? routerDidNavigate(index, pathChanged, hash) }
         )
 
-        let state = RouterState(location: Location(url), backend: .browser(driver))
+        let location = Location(url)
+        let state = RouterState(location: location, backend: .browser(driver))
         state.index = index
+        if !location.url.utf8Equals(url) { driver.replace(location.url, index) }
         bridge.onNavigate = { url in state.navigate(to: Location(url), kind: .push) }
-        bridge.onTraverse = { url, index in state.browserDidTraverse(to: Location(url), index: index) }
+        bridge.onTraverse = { url, index in
+            let location = Location(url)
+            state.browserDidTraverse(to: location, index: index)
+            // the browser shows the URL as written; show the normal form of the entry it arrived at
+            if state.location == location, !location.url.utf8Equals(url) { driver.replace(location.url, state.index) }
+        }
         return state
     }
 }

@@ -88,9 +88,9 @@ public struct Router: Equatable {
     /// if case .settings(.profile)? = router.route(AppRoute.self) { ... }
     /// ```
     public func route<R: Route>(_: R.Type) -> R? {
-        let path = state.store.path
-        guard let start = start(of: R.self, in: path, orNearestMount: false) else { return nil }
-        return R.match(path, from: start, below: nil)?.route
+        let location = state.store.pathLocation
+        guard let start = start(of: R.self, in: location, orNearestMount: false) else { return nil }
+        return R.match(location, from: start, below: nil)?.route
     }
 
     /// Whether `target` is the current path. For `.query(_:)` targets, whether the current query reads the same.
@@ -103,7 +103,7 @@ public struct Router: Equatable {
         if case let .query(update) = destination.kind {
             return update.isCurrent(state.store.query)
         }
-        return pathMatches(state.store.path, prefix: resolved.path, exact: match == .exact)
+        return state.store.pathLocation.pathMatches(resolved, exact: match == .exact)
     }
 
     /// The URL of `target`.
@@ -145,11 +145,11 @@ public struct Router: Equatable {
 
     // MARK: mounts
 
-    /// Where content of `R` starts in `path`: after `R`'s nearest mount, optionally falling back to the nearest
+    /// Where content of `R` starts in the path of `location`: after `R`'s nearest mount, optionally falling back to the nearest
     /// mount of any type, else at `/`. `nil` if the path is no longer below that mount.
-    func start<R: Route>(of _: R.Type, in path: String, orNearestMount: Bool) -> Int? {
+    func start<R: Route>(of _: R.Type, in location: Location, orNearestMount: Bool) -> Int? {
         guard let mount = mount?.nearest(ObjectIdentifier(R.self)) ?? (orNearestMount ? mount : nil) else { return 0 }
-        return mount.start(in: path)
+        return mount.start(in: location)
     }
 
     /// The router for content below `mount`.

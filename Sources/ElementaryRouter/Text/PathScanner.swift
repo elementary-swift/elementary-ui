@@ -49,18 +49,6 @@ struct PathScanner: ~Escapable {
     }
 }
 
-/// Whether `path` has all segments of `prefix` (or exactly them, if `exact`), compared as written.
-func pathMatches(_ path: String, prefix: String, exact: Bool) -> Bool {
-    var path = PathScanner(path.utf8Span.span)
-    var prefix = PathScanner(prefix.utf8Span.span)
-    while let expected = prefix.nextSegment() {
-        guard let actual = path.nextSegment(),
-            bytesEqual(path.bytes.extracting(actual), prefix.bytes.extracting(expected))
-        else { return false }
-    }
-    return !exact || path.isAtEnd
-}
-
 /// Walks the `key=value` items of a query (without the leading `?`), skipping items with an empty key.
 struct QueryScanner: ~Escapable {
     let bytes: Span<UInt8>

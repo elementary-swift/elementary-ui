@@ -8,20 +8,24 @@ public struct RouteWriter: ~Copyable {
 
     init() {}
 
-    /// The written path, `/` if nothing was written.
-    var path: String {
-        bytes.isEmpty ? "/" : String(utf8: bytes.span)
+    /// The written path in normal form: `/segment…`, or `""` if nothing was written.
+    var segments: String {
+        String(utf8: bytes.span)
     }
 
-    /// The written segments without the leading `/`, empty if nothing was written.
-    var relativePath: String {
-        bytes.isEmpty ? "" : String(utf8: bytes.span.extracting(1...))
+    /// The written path as a location.
+    var location: Location {
+        let url = bytes.isEmpty ? "/" : String(utf8: bytes.span)
+        let count = url.utf8Span.count
+        return Location(url: url, pathEnd: count, queryEnd: count)
     }
 
-    /// Appends one segment.
+    /// Appends one segment. An empty value writes nothing, as paths have no empty segments.
     public mutating func segment(_ value: some RouteParameter) {
+        let text = value.routeParameter
+        guard !text.isEmpty else { return }
         bytes.append(UInt8(ascii: "/"))
-        URLComponent.segment.encode(value.routeParameter, into: &bytes)
+        URLComponent.segment.encode(text, into: &bytes)
     }
 
     /// Appends a value that can span several segments. Empty segments are dropped.

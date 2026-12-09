@@ -1,7 +1,5 @@
 #if ExperimentalRouter
 
-import _UTF8Internals
-
 /// A navigation that has not been committed yet, passed to ``navigationGuard(_:)`` handlers.
 ///
 /// ```swift
@@ -32,7 +30,7 @@ public struct NavigationAttempt {
 
     /// Whether the destination is a different path (as opposed to a query or hash change only).
     public var changesPath: Bool {
-        !source.path.utf8Equals(destination.path)
+        !source.hasSamePath(as: destination)
     }
 
     /// Stops the navigation. For back and forward, the browser is moved back to where it was.

@@ -226,10 +226,15 @@ struct RouteParsingTests {
     }
 
     @Test
-    func addsMissingLeadingSlash() {
+    func normalizesPaths() {
         #expect(Location("about?x=1").url == "/about?x=1")
-        #expect(Location("").path == "/")
-        #expect(Location("https://example.com").path == "/")
+        #expect(Location("").url == "/")
+        #expect(Location("//users///1/?#").url == "/users/1")
+        #expect(Location("/a/?q=1#top").path == "/a")
+        #expect(Location("/a/?q=1#top").query.description == "q=1")
+        #expect(Location("/a/?q=1#top").hash == "top")
+        #expect(Location("/a#x?y").query.isEmpty)
+        #expect(AppRoute.tag(name: "").path == "/tags")
     }
 }
 

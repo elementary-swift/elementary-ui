@@ -1,30 +1,36 @@
 #if ExperimentalRouter
 
-import _UTF8Internals
-
 /// The query of a location (without the leading `?`), as written.
 ///
 /// Lookups scan the text in place; values are decoded only when read. Keys are compared as written.
 public struct QueryItems: Equatable, CustomStringConvertible {
-    let text: String
+    /// The text that contains the query, such as a whole URL.
+    let storage: String
+    /// The byte range of the query in `storage`.
+    let range: Range<Int>
 
-    init(text: String) {
-        self.text = text
+    init(storage: String, range: Range<Int>) {
+        self.storage = storage
+        self.range = range
     }
 
     /// Creates query items from a query string, with or without the leading `?`.
     public init(_ query: String) {
-        text = query.firstByte == UInt8(ascii: "?") ? String(utf8: query.utf8Span.span.extracting(1...)) : query
+        let count = query.utf8Span.count
+        self.init(storage: query, range: (query.firstByte == UInt8(ascii: "?") ? 1 : 0)..<count)
     }
 
     /// An empty query.
-    public static var empty: QueryItems { QueryItems(text: "") }
+    public static var empty: QueryItems { QueryItems(storage: "", range: 0..<0) }
 
     /// Whether the query has no items.
-    public var isEmpty: Bool { text.isEmpty }
+    public var isEmpty: Bool { range.isEmpty }
 
     /// The query, without the leading `?`.
-    public var description: String { text }
+    public var description: String {
+        let storage = storage
+        return String(utf8: storage.utf8Span.span.extracting(range))
+    }
 
     /// The first decoded value for `key`, or `nil` if the key is missing. A key without `=` has the value `""`.
     public subscript(key: String) -> String? {
@@ -52,12 +58,15 @@ public struct QueryItems: Equatable, CustomStringConvertible {
     }
 
     public static func == (lhs: QueryItems, rhs: QueryItems) -> Bool {
-        lhs.text.utf8Equals(rhs.text)
+        let lhsText = lhs.storage
+        let rhsText = rhs.storage
+        return bytesEqual(lhsText.utf8Span.span.extracting(lhs.range), rhsText.utf8Span.span.extracting(rhs.range))
     }
 
     /// Calls `body` with each item's raw key and value until it returns `false`.
     func forEachItem(_ body: (_ key: Span<UInt8>, _ value: Span<UInt8>) -> Bool) {
-        var scanner = QueryScanner(text.utf8Span.span)
+        let storage = storage
+        var scanner = QueryScanner(storage.utf8Span.span.extracting(range))
         while let item = scanner.next() {
             guard body(scanner.bytes.extracting(item.key), scanner.bytes.extracting(item.value)) else { return }
         }

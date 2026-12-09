@@ -310,6 +310,21 @@ struct RouterNavigationTests {
     }
 
     @Test
+    func normalizesEnteringURLs() {
+        let router = Router.memory(url: "/settings//profile/")
+        #expect(router.location.url == "/settings/profile")
+        #expect(router.isActive(AppRoute.settings(.profile)))
+        router.push(.path("/settings/profile/"))
+        #expect(router.location.url == "/settings/profile")
+        router.back()
+        #expect(router.location.url == "/settings/profile")
+        #expect(router.href(.path("/a#top").query(SearchQuery(q: "x"))) == "/a?q=x#top")
+        router.push(.path("/search?q=a#top"))
+        router.replace(.query(SearchQuery()))
+        #expect(router.location.url == "/search")
+    }
+
+    @Test
     func resolvesRelativeStringWithoutMountFromRoot() {
         let router = Router.memory(url: "/")
         #expect(router.href(.relative("a/b?x=1")) == "/a/b?x=1")

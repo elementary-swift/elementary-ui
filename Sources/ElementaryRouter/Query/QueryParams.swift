@@ -54,11 +54,12 @@ public extension QueryParams {
 }
 
 extension QueryParams {
-    /// Writes these parameters over `items`, keeping the items whose keys they do not write.
-    func merged(into items: QueryItems) -> QueryItems {
-        var writer = QueryWriter(keeping: items)
+    /// The path of `location` with these parameters written over its query, keeping the items whose keys they do
+    /// not write. The hash is dropped.
+    func merged(into location: Location) -> Location {
+        var writer = QueryWriter(below: location)
         write(to: &writer)
-        return writer.finish()
+        return writer.finishLocation()
     }
 }
 
@@ -135,12 +136,25 @@ extension Array: QueryValue where Element: RouteParameter {
 
 /// Writes query items for ``QueryParams/write(to:)``. Keys and values are percent-encoded as needed.
 public struct QueryWriter: ~Copyable {
+    /// A path and `?` when writing a location, then the query.
     var bytes = UniqueArray<UInt8>()
+    /// Where the query starts in `bytes`.
+    private let queryStart: Int
     private let kept: QueryItems
     private var writtenKeys = UniqueArray<String>()
 
     init(keeping kept: QueryItems) {
         self.kept = kept
+        queryStart = 0
+    }
+
+    /// A writer for a location with the path of `location`, keeping its query items whose keys are not written.
+    init(below location: Location) {
+        let url = location.url
+        bytes.append(copying: url.utf8Span.span.extracting(location.pathRange))
+        bytes.append(UInt8(ascii: "?"))
+        queryStart = bytes.count
+        kept = location.query
     }
 
     /// Writes `value` for `key`.
@@ -156,7 +170,7 @@ public struct QueryWriter: ~Copyable {
         markWritten(key)
         let start = bytes.count
         value.write(to: &self, key: key)
-        let separator = start > 0 && bytes.count > start ? 1 : 0
+        let separator = start > queryStart && bytes.count > start ? 1 : 0
         var writtenDefault = QueryWriter(keeping: .empty)
         defaultValue.write(to: &writtenDefault, key: key)
         if bytesEqual(bytes.span.extracting((start + separator)...), writtenDefault.bytes.span) {
@@ -177,6 +191,19 @@ public struct QueryWriter: ~Copyable {
 
     /// The written items, followed by the kept items whose keys were not written.
     consuming func finish() -> QueryItems {
+        appendKept()
+        return QueryItems(storage: String(utf8: bytes.span), range: queryStart..<bytes.count)
+    }
+
+    /// The location of a writer created with ``init(below:)``.
+    consuming func finishLocation() -> Location {
+        appendKept()
+        let pathEnd = queryStart - 1
+        if bytes.count == queryStart { bytes.removeLast() }
+        return Location(url: String(utf8: bytes.span), pathEnd: pathEnd, queryEnd: bytes.count)
+    }
+
+    private mutating func appendKept() {
         kept.forEachItem { key, value in
             if !wasWritten(key) {
                 appendSeparator()
@@ -188,18 +215,15 @@ public struct QueryWriter: ~Copyable {
             }
             return true
         }
-        return QueryItems(text: String(utf8: bytes.span))
     }
 
-    private func wasWritten(_ rawKey: Span<UInt8>) -> Bool {
-        URLComponent.query.decode(rawKey) { key in
-            guard let key else { return false }
-            for i in writtenKeys.indices {
-                let written = writtenKeys[i]
-                if bytesEqual(written.utf8Span.span, key.span) { return true }
-            }
-            return false
+    /// Keys are compared as written, like ``QueryItems`` lookups.
+    private func wasWritten(_ key: Span<UInt8>) -> Bool {
+        for i in writtenKeys.indices {
+            let written = writtenKeys[i]
+            if bytesEqual(written.utf8Span.span, key) { return true }
         }
+        return false
     }
 
     /// Marks `key` so that merging drops the kept items with that key.
@@ -209,7 +233,7 @@ public struct QueryWriter: ~Copyable {
     }
 
     private mutating func appendSeparator() {
-        if !bytes.isEmpty { bytes.append(UInt8(ascii: "&")) }
+        if bytes.count > queryStart { bytes.append(UInt8(ascii: "&")) }
     }
 }
 

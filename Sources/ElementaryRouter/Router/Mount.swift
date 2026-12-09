@@ -29,6 +29,11 @@ final class Mount {
         self.init(parent: parent, type: record.type, path: path, end: record.end)
     }
 
+    convenience init(parent: Mount?, type: ObjectIdentifier?, location: Location, end: Int) {
+        let url = location.url
+        self.init(parent: parent, type: type, path: url.utf8Span.span, end: end)
+    }
+
     /// This mount or the nearest one above it of `type`.
     func nearest(_ type: ObjectIdentifier) -> Mount? {
         var mount: Mount? = self
@@ -39,10 +44,11 @@ final class Mount {
         return nil
     }
 
-    /// Where the mounted content starts in `path`, or `nil` if `path` is no longer below this mount.
-    func start(in path: String) -> Int? {
+    /// Where the mounted content starts in the path of `location`, or `nil` if it is no longer below this mount.
+    func start(in location: Location) -> Int? {
         let prefixText = prefix
-        let path = path.utf8Span.span
+        let url = location.url
+        let path = url.utf8Span.span.extracting(location.pathRange)
         let prefix = prefixText.utf8Span.span
         let end = prefix.count
         guard path.count >= end, bytesEqual(path.extracting(..<end), prefix),

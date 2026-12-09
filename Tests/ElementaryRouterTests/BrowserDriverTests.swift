@@ -77,9 +77,9 @@ struct BrowserDriverTests {
     func mountsEndAtSegmentBoundaries() {
         let bytes = "/settings/a".utf8Span.span
         let mount = Mount(parent: nil, type: nil, path: bytes, end: 9)
-        #expect(mount.start(in: "/settings/b") == 9)
-        #expect(mount.start(in: "/settings") == 9)
-        #expect(mount.start(in: "/settingsx") == nil)
+        #expect(mount.start(in: Location("/settings/b")) == 9)
+        #expect(mount.start(in: Location("/settings")) == 9)
+        #expect(mount.start(in: Location("/settingsx")) == nil)
     }
 
     @Test

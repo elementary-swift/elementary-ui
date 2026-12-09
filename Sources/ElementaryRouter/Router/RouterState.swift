@@ -3,32 +3,47 @@
 import BasicContainers
 import ElementaryUI
 import Reactivity
-import _UTF8Internals
 
-/// The reactive part of the router: what views read.
+/// The current location, with separate change tracking for path, query, and hash.
 ///
-/// Path and query are separate properties, so a query-only change does not re-run route switches.
+/// A query-only change does not re-run route switches, and a path change does not re-run query readers.
 @Reactive
 final class LocationStore {
-    var path: String
-    var query: QueryItems
-    var hash: String
+    @ReactiveIgnored private(set) var current: Location
+    private var pathChanges = 0
+    private var queryChanges = 0
+    private var hashChanges = 0
 
     init(_ location: Location) {
-        path = location.path
-        query = location.query
-        hash = location.hash
+        current = location
     }
 
-    /// Reading it subscribes to path, query, and hash.
+    /// The current location. Reading it subscribes to path, query, and hash.
     var location: Location {
-        Location(path: path, query: query, hash: hash)
+        _ = pathChanges
+        _ = queryChanges
+        _ = hashChanges
+        return current
+    }
+
+    /// The current location, for reading its path. Reading it subscribes to path changes only.
+    var pathLocation: Location {
+        _ = pathChanges
+        return current
+    }
+
+    /// The current query. Reading it subscribes to query changes only.
+    var query: QueryItems {
+        _ = queryChanges
+        return current.query
     }
 
     func apply(_ location: Location) {
-        if !path.utf8Equals(location.path) { path = location.path }
-        if query != location.query { query = location.query }
-        if !hash.utf8Equals(location.hash) { hash = location.hash }
+        let previous = current
+        current = location
+        if !previous.hasSamePath(as: location) { pathChanges &+= 1 }
+        if previous.query != location.query { queryChanges &+= 1 }
+        if !previous.hasSameHash(as: location) { hashChanges &+= 1 }
     }
 }
 
@@ -66,8 +81,6 @@ final class RouterState {
 
     let store: LocationStore
     var backend: Backend
-    /// The committed location. Unlike `store`, reading it does not subscribe.
-    private(set) var location: Location
 
     /// The in-memory history entries (only used by the memory backend).
     var entries = UniqueArray<Location>()
@@ -79,10 +92,12 @@ final class RouterState {
     var redirectTarget: Location?
     private var isNavigating = false
 
+    /// The committed location. Reading it does not subscribe.
+    var location: Location { store.current }
+
     init(location: Location, backend: Backend) {
         self.store = LocationStore(location)
         self.backend = backend
-        self.location = location
         entries.append(location)
     }
 
@@ -170,7 +185,7 @@ final class RouterState {
     }
 
     private func commit(_ destination: Location, kind: NavigationKind, delta: Int) {
-        let pathChanged = !destination.path.utf8Equals(location.path)
+        let pathChanged = !destination.hasSamePath(as: location)
         // like the browser, navigating to the current URL does not add an entry
         let kind = kind == .push && destination == location ? .replace : kind
 
@@ -195,7 +210,6 @@ final class RouterState {
             }
         }
 
-        location = destination
         store.apply(destination)
 
         if case let .browser(driver) = backend {

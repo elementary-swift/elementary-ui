@@ -43,12 +43,11 @@ public struct RouteReader<R: Route, Content: View, NotFound: View> {
     }
 
     public var body: some View {
-        let path = router.state.store.path
-        let start = router.start(of: R.self, in: path, orNearestMount: true)
-        let matched = start.flatMap { R.match(path, from: $0, below: router.mount) }
+        let location = router.state.store.pathLocation
+        let start = router.start(of: R.self, in: location, orNearestMount: true)
+        let matched = start.flatMap { R.match(location, from: $0, below: router.mount) }
         let childRouter = router.mounted(
-            matched?.mount
-                ?? Mount(parent: router.mount, type: ObjectIdentifier(R.self), path: path.utf8Span.span, end: start ?? 0)
+            matched?.mount ?? Mount(parent: router.mount, type: ObjectIdentifier(R.self), location: location, end: start ?? 0)
         )
         let route = matched?.route
 

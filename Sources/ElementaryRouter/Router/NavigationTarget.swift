@@ -23,7 +23,7 @@ public protocol NavigationTarget {
 public struct Destination: NavigationTarget, Equatable {
     enum Kind: Equatable {
         case absolute(Location)
-        case relativeRoute(type: ObjectIdentifier, path: String)
+        case relativeRoute(type: ObjectIdentifier, segments: String)
         case relativeURL(String)
         case query(QueryUpdate)
 
@@ -50,19 +50,28 @@ public struct Destination: NavigationTarget, Equatable {
     public var navigationDestination: Destination { self }
 
     func resolve(in router: Router) -> Location {
-        let location =
-            switch kind {
-            case let .absolute(location):
-                location
-            case let .relativeRoute(type, path):
-                Location(joining: router.mountPrefix(for: type), path)
-            case let .relativeURL(url):
-                Location(joining: router.mount?.prefix ?? "", url)
-            case let .query(update):
-                Location(path: router.state.store.path, query: update.apply(router.state.store.query))
-            }
-        guard let query else { return location }
-        return Location(path: location.path, query: query)
+        switch kind {
+        case let .absolute(location):
+            guard let query else { return location }
+            return location.replacingQuery(query)
+        case let .relativeRoute(type, segments):
+            let prefix = router.mountPrefix(for: type)
+            let query = query ?? .empty
+            let queryText = query.storage
+            var builder = LocationBuilder()
+            builder.appendPath(prefix.utf8Span.span)
+            builder.appendPath(segments.utf8Span.span)
+            builder.endPath()
+            builder.appendQuery(queryText.utf8Span.span.extracting(query.range))
+            return builder.finish()
+        case let .relativeURL(url):
+            let location = Location(parsing: url, below: router.mount?.prefix ?? "")
+            guard let query else { return location }
+            return location.replacingQuery(query)
+        case let .query(update):
+            _ = router.state.store.query  // the result depends on the query, too
+            return update.apply(router.state.store.pathLocation)
+        }
     }
 }
 
@@ -76,7 +85,7 @@ public extension NavigationTarget where Self == Destination {
     static func relative<R: Route>(_ route: R) -> Destination {
         var writer = RouteWriter()
         route.write(to: &writer)
-        return Destination(.relativeRoute(type: ObjectIdentifier(R.self), path: writer.relativePath))
+        return Destination(.relativeRoute(type: ObjectIdentifier(R.self), segments: writer.segments))
     }
 
     /// A URL like `"profile?tab=a"`, relative to the nearest mount.
@@ -106,7 +115,8 @@ struct QueryUpdate: Equatable {
     let type: ObjectIdentifier
     /// The parameters, as written.
     let written: QueryItems
-    let apply: (QueryItems) -> QueryItems
+    /// The path of a location with these parameters merged into its query.
+    let apply: (Location) -> Location
     /// Whether a query reads as these parameters.
     let isCurrent: (QueryItems) -> Bool
 
