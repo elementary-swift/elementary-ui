@@ -81,6 +81,7 @@ final class RouterState {
 
     let store: LocationStore
     var backend: Backend
+    let base: BasePath
 
     /// The in-memory history entries (only used by the memory backend).
     var entries = UniqueArray<Location>()
@@ -89,15 +90,15 @@ final class RouterState {
 
     /// Registrations of mounted views, innermost last.
     private(set) var registrations: [RouterRegistration] = []
-    var redirectTarget: Location?
     private var isNavigating = false
 
     /// The committed location. Reading it does not subscribe.
     var location: Location { store.current }
 
-    init(location: Location, backend: Backend) {
+    init(location: Location, backend: Backend, base: BasePath = .root) {
         self.store = LocationStore(location)
         self.backend = backend
+        self.base = base
         entries.append(location)
     }
 
@@ -127,11 +128,7 @@ final class RouterState {
     @discardableResult
     /// `delta` is the distance of a traversal.
     func navigate(to destination: Location, kind: NavigationKind, delta: Int = 0, redirects: Int = 0) -> Bool {
-        if case .static = backend {
-            // the first navigation during a server render is recorded as a redirect
-            if redirectTarget == nil { redirectTarget = destination }
-            return false
-        }
+        if case .static = backend { return false }
 
         guard !isNavigating else {
             assertionFailure("Navigating from within a navigation guard is not supported; use attempt.redirect(to:)")
@@ -206,8 +203,8 @@ final class RouterState {
 
         if case let .browser(driver) = backend {
             switch kind {
-            case .push: driver.push(destination.url, index)
-            case .replace: driver.replace(destination.url, index)
+            case .push: driver.push(base.url(for: destination), index)
+            case .replace: driver.replace(base.url(for: destination), index)
             case .traverse: break  // the browser already moved
             }
         }

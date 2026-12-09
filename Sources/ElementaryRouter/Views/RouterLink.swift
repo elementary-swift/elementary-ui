@@ -37,7 +37,7 @@ public struct RouterLink<Label: View> {
         let isActive = activeMatch.map { router.isActive(destination, resolved: resolved, match: $0) } ?? false
         style.makeBody(
             RouterLinkStyleConfiguration(
-                href: resolved.url,
+                href: router.state.base.url(for: resolved),
                 activeMatch: activeMatch,
                 isActive: isActive,
                 label: AnyView(label())

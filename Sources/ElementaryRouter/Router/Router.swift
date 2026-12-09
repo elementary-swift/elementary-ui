@@ -43,26 +43,17 @@ public struct Router: Equatable {
         Router(state: RouterState(location: Location(url), backend: .memory))
     }
 
-    /// A router for server-side rendering a single URL. Navigation is not possible;
-    /// a ``Redirect`` (or any navigation) during rendering is recorded in ``redirectTarget``.
+    /// A router for server-side rendering a single URL. Navigation is not possible.
     ///
-    /// ```swift
-    /// let router = Router.static(url: request.uri.description)
-    /// let html = App().environment(#Key(\.router), router).render()
-    /// if let redirect = router.redirectTarget { /* respond with 302 */ }
-    /// ```
-    public static func `static`(url: String) -> Router {
-        Router(state: RouterState(location: Location(url), backend: .static))
+    /// `url` is the request URL; for an app served below `base` (e.g. `/app/`), it is read relative to `base`.
+    public static func `static`(url: String, base: String = "/") -> Router {
+        let base = BasePath(base)
+        return Router(state: RouterState(location: Location(base.strip(url) ?? url), backend: .static, base: base))
     }
 
     /// The default router: backed by the browser history in the browser, an in-memory history elsewhere.
     public static var shared: Router {
         Router(state: RouterState.shared)
-    }
-
-    /// On a static router, the location that rendering tried to navigate to (e.g. through ``Redirect``).
-    public var redirectTarget: Location? {
-        state.redirectTarget
     }
 
     // MARK: reading
@@ -106,9 +97,9 @@ public struct Router: Equatable {
         return state.store.pathLocation.pathMatches(resolved, exact: match == .exact)
     }
 
-    /// The URL of `target`.
+    /// The URL of `target`, including the base path.
     public func href(_ target: some NavigationTarget) -> String {
-        target.navigationDestination.resolve(in: self).url
+        state.base.url(for: target.navigationDestination.resolve(in: self))
     }
 
     // MARK: navigating

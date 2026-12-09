@@ -10,7 +10,7 @@
         "methods" : [
           {
             "abiName" : "bjs_RouterBridge_navigate",
-            "documentation" : "A same-origin link was clicked.",
+            "documentation" : "A same-origin link was clicked. Returns whether the router handles it.",
             "effects" : {
               "isAsync" : false,
               "isStatic" : false,
@@ -29,7 +29,7 @@
               }
             ],
             "returnType" : {
-              "void" : {
+              "bool" : {
 
               }
             }
@@ -119,6 +119,27 @@
                   }
                 }
               }
+            ],
+            "returnType" : {
+              "string" : {
+
+              }
+            }
+          },
+          {
+            "accessLevel" : "internal",
+            "effects" : {
+              "isAsync" : false,
+              "isStatic" : false,
+              "isThrows" : true
+            },
+            "from" : {
+              "kind" : "snippet",
+              "path" : "\/Browser\/JavaScript\/router.js"
+            },
+            "name" : "routerBase",
+            "parameters" : [
+
             ],
             "returnType" : {
               "string" : {

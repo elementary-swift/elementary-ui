@@ -10,11 +10,12 @@
 
 @_expose(wasm, "bjs_RouterBridge_navigate")
 @_cdecl("bjs_RouterBridge_navigate")
-public func _bjs_RouterBridge_navigate(_ _self: UnsafeMutableRawPointer, _ urlBytes: Int32, _ urlLength: Int32) -> Void {
+public func _bjs_RouterBridge_navigate(_ _self: UnsafeMutableRawPointer, _ urlBytes: Int32, _ urlLength: Int32) -> Int32 {
     #if arch(wasm32)
     let url = String.bridgeJSLiftParameter(urlBytes, urlLength)
     let _self = RouterBridge.bridgeJSLiftParameter(_self)
-    _self.navigate(url: url)
+    let ret = _self.navigate(url: url)
+    return ret.bridgeJSLowerReturn()
     #else
     fatalError("Only available on WebAssembly")
     #endif
@@ -83,6 +84,26 @@ fileprivate func bjs_routerInstall_extern(_ bridge: UnsafeMutableRawPointer) -> 
 func _$routerInstall(_ bridge: RouterBridge) throws(JSException) -> String {
     let bridgePointer = bridge.bridgeJSLowerParameter()
     let ret = bjs_routerInstall(bridgePointer)
+    if let error = _swift_js_take_exception() {
+        throw error
+    }
+    return String.bridgeJSLiftReturn(ret)
+}
+
+#if arch(wasm32)
+@_extern(wasm, module: "ElementaryRouter", name: "bjs_routerBase")
+fileprivate func bjs_routerBase_extern() -> Int32
+#else
+fileprivate func bjs_routerBase_extern() -> Int32 {
+    fatalError("Only available on WebAssembly")
+}
+#endif
+@inline(never) fileprivate func bjs_routerBase() -> Int32 {
+    return bjs_routerBase_extern()
+}
+
+func _$routerBase() throws(JSException) -> String {
+    let ret = bjs_routerBase()
     if let error = _swift_js_take_exception() {
         throw error
     }

@@ -4,6 +4,9 @@ import JavaScriptKit
 func routerInstall(_ bridge: RouterBridge) throws(JSException) -> String
 
 @JSFunction(from: .snippet("/Browser/JavaScript/router.js"))
+func routerBase() throws(JSException) -> String
+
+@JSFunction(from: .snippet("/Browser/JavaScript/router.js"))
 func routerCurrentIndex() throws(JSException) -> Int
 
 @JSFunction(from: .snippet("/Browser/JavaScript/router.js"))
@@ -25,14 +28,14 @@ func routerDidNavigate(_ index: Int, _ pathChanged: Bool, _ hash: String) throws
 @JS
 final class RouterBridge {
     // Closures keep this type free of router types, which compile out without the trait.
-    var onNavigate: (String) -> Void = { _ in }
+    var onNavigate: (String) -> Bool = { _ in false }
     var onTraverse: (String, Int) -> Void = { _, _ in }
 
     init() {}
 
-    /// A same-origin link was clicked.
+    /// A same-origin link was clicked. Returns whether the router handles it.
     @JS
-    func navigate(url: String) {
+    func navigate(url: String) -> Bool {
         onNavigate(url)
     }
 
@@ -61,9 +64,11 @@ extension RouterState {
         let bridge = RouterBridge()
         let url: String
         let index: Int
+        let base: BasePath
         do {
             url = try routerInstall(bridge)
             index = try routerCurrentIndex()
+            base = BasePath(try routerBase())
         } catch {
             print("ElementaryRouter: browser history unavailable, using an in-memory history: \(error.description)")
             return RouterState(location: Location("/"), backend: .memory)
@@ -79,16 +84,21 @@ extension RouterState {
             }
         )
 
-        let location = Location(url)
-        let state = RouterState(location: location, backend: .browser(driver))
+        let location = Location(base.strip(url) ?? url)
+        let state = RouterState(location: location, backend: .browser(driver), base: base)
         state.index = index
-        if !location.url.utf8Equals(url) { driver.replace(location.url, index) }
-        bridge.onNavigate = { url in state.navigate(to: Location(url), kind: .push) }
+        if !base.url(for: location).utf8Equals(url) { driver.replace(base.url(for: location), index) }
+        bridge.onNavigate = { url in
+            guard let url = base.strip(url) else { return false }
+            state.navigate(to: Location(url), kind: .push)
+            return true
+        }
         bridge.onTraverse = { url, index in
-            let location = Location(url)
+            let location = Location(base.strip(url) ?? url)
             state.browserDidTraverse(to: location, index: index)
             // the browser shows the URL as written; show the normal form of the entry it arrived at
-            if state.location == location, !location.url.utf8Equals(url) { driver.replace(location.url, state.index) }
+            let normalURL = base.url(for: location)
+            if state.location == location, !normalURL.utf8Equals(url) { driver.replace(normalURL, state.index) }
         }
         return state
     }

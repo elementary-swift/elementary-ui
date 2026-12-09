@@ -61,8 +61,7 @@ function onClick(event) {
   const url = new URL(href, location.href);
   if (url.origin !== location.origin) return;
 
-  event.preventDefault();
-  bridge.navigate(url.pathname + url.search + url.hash);
+  if (bridge.navigate(url.pathname + url.search + url.hash)) event.preventDefault();
 }
 
 function decodeHash(hash) {
@@ -91,6 +90,13 @@ export function routerInstall(routerBridge) {
   document.addEventListener("click", onClick);
   window.addEventListener("pagehide", persistScroll);
   return currentURL();
+}
+
+export function routerBase() {
+  const base = document.querySelector("base[href]");
+  if (!base) return "/";
+  const url = new URL(base.href);
+  return url.origin === location.origin ? url.pathname : "/";
 }
 
 export function routerCurrentIndex() {

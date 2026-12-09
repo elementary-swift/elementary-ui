@@ -10,7 +10,7 @@ struct BrowserDriverTests {
         var entries: [String] = []
     }
 
-    func makeState(_ log: Log) -> RouterState {
+    func makeState(_ log: Log, base: BasePath = .root) -> RouterState {
         let driver = BrowserHistoryDriver(
             push: { url, index in log.entries.append("push \(url) \(index)") },
             replace: { url, index in log.entries.append("replace \(url) \(index)") },
@@ -18,7 +18,28 @@ struct BrowserDriverTests {
             setInterceptsLinks: { value in log.entries.append("intercepts \(value)") },
             didNavigate: { index, pathChanged, hash in log.entries.append("did \(index) \(pathChanged) \(hash)") }
         )
-        return RouterState(location: Location("/"), backend: .browser(driver))
+        return RouterState(location: Location("/"), backend: .browser(driver), base: base)
+    }
+
+    @Test
+    func writesHistoryURLsBelowTheBasePath() {
+        let log = Log()
+        let state = makeState(log, base: BasePath("/app/"))
+        state.navigate(to: Location("/users/1"), kind: .push)
+        state.navigate(to: Location("/"), kind: .replace)
+        #expect(log.entries == ["push /app/users/1 1", "did 1 true ", "replace /app/ 1", "did 1 true "])
+    }
+
+    @Test
+    func stripsTheBasePath() {
+        let base = BasePath("/app/")
+        #expect(base.strip("/app") == "/")
+        #expect(base.strip("/app/") == "/")
+        #expect(base.strip("/app?q=1") == "/?q=1")
+        #expect(base.strip("/app/users/1#top") == "/users/1#top")
+        #expect(base.strip("/apple") == nil)
+        #expect(base.strip("/") == nil)
+        #expect(BasePath("/").strip("/x") == "/x")
     }
 
     @Test

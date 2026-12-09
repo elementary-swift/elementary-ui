@@ -42,7 +42,7 @@ public struct RouterAnchor<Content: View> {
     public var body: some View<HTMLTag.a> {
         let resolved = destination.resolve(in: router)
         let isActive = activeMatch.map { router.isActive(destination, resolved: resolved, match: $0) } ?? false
-        a(.href(resolved.url)) { content }
+        a(.href(router.state.base.url(for: resolved))) { content }
             .attributes(.custom(name: "aria-current", value: activeMatch == .prefix ? "true" : "page"), when: isActive)
     }
 }

@@ -9,8 +9,7 @@ import ElementaryUI
 ///     Redirect(to: AppRoute.home)
 /// ```
 ///
-/// During server-side rendering with ``Router/static(url:)``, the target is recorded in
-/// ``Router/redirectTarget`` so the server can respond with a redirect status instead.
+/// During server-side rendering it emits a `<meta http-equiv="refresh">` tag instead.
 @View
 public struct Redirect {
     @Environment(#Key(\.router)) var router
@@ -26,13 +25,16 @@ public struct Redirect {
         let router = router
         let destination = destination
         if router.state.isStatic {
-            // server render: record instead of navigating
-            let _ = router.replace(destination)
+            meta(
+                .custom(name: "http-equiv", value: "refresh"),
+                .custom(name: "content", value: "0; url=\(router.href(destination))")
+            )
+        } else {
+            EmptyHTML()
+                .onAppear {
+                    router.replace(destination)
+                }
         }
-        EmptyHTML()
-            .onAppear {
-                router.replace(destination)
-            }
     }
 }
 

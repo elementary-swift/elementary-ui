@@ -114,6 +114,23 @@ struct RouterRenderingTests {
     }
 
     @Test
+    func rendersBelowABasePath() {
+        let router = Router.static(url: "/app/settings?x=1", base: "/app/")
+        let html = div {
+            RouterAnchor(to: AppRoute.home) { "Home" }
+            RouterAnchor(to: AppRoute.settings(.index), activeMatch: .exact) { "Settings" }
+            Redirect(to: AppRoute.home)
+        }
+        .environment(#Key(\.router), router)
+        .render()
+        #expect(router.location.url == "/settings?x=1")
+        #expect(
+            html == #"<div><a href="/app/">Home</a><a href="/app/settings" aria-current="page">Settings</a>"#
+                + #"<meta http-equiv="refresh" content="0; url=/app/"></div>"#
+        )
+    }
+
+    @Test
     func routerAnchorsTakeChainedAttributes() {
         let html = div {
             RouterAnchor(to: AppRoute.home, activeMatch: .exact) { "Home" }.attributes(.class("nav"))
@@ -206,11 +223,9 @@ struct RouterRenderingTests {
     }
 
     @Test
-    func recordsRedirectDuringServerRender() {
-        let router = Router.static(url: "/tags/old")
-        _ = TestApp().environment(#Key(\.router), router).render()
-        #expect(router.redirectTarget?.url == "/tags/new")
-        #expect(Router.static(url: "/tags/x").redirectTarget == nil)
+    func redirectsRenderMetaRefreshOnTheServer() {
+        let html = TestApp().environment(#Key(\.router), Router.static(url: "/tags/old")).render()
+        #expect(html.contains(#"<meta http-equiv="refresh" content="0; url=/tags/new">"#))
     }
 
     @Test

@@ -3,6 +3,8 @@ import ElementaryUI
 
 @View
 struct AppView {
+    @Environment(#Key(\.router)) var router
+
     var body: some View {
         header {
             nav {
@@ -11,7 +13,7 @@ struct AppView {
                 RouterAnchor(to: AppRoute.search.query(SearchQuery(q: "swift")), activeMatch: .exact) { "Search" }
                 RouterAnchor(to: AppRoute.settings(.index), activeMatch: .prefix) { "Settings" }
                 RouterAnchor(to: AppRoute.docs, activeMatch: .prefix) { "Docs" }
-                a(.href(AppRoute.user(id: 2).path)) { "Plain <a> to user 2" }
+                a(.href(router.href(AppRoute.user(id: 2)))) { "Plain <a> to user 2" }
             }
         }
         main {
