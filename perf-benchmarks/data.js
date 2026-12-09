@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796682974323,
+  "lastUpdate": 1796810320764,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -6837,6 +6837,90 @@ window.BENCHMARK_DATA = {
           {
             "name": "09_clear1k_x8",
             "value": 39.81,
+            "unit": "ms"
+          },
+          {
+            "name": "21_ready-memory",
+            "value": 1.04,
+            "unit": "MB"
+          },
+          {
+            "name": "22_run-memory",
+            "value": 1.85,
+            "unit": "MB"
+          },
+          {
+            "name": "25_run-clear-memory",
+            "value": 1.35,
+            "unit": "MB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "52261246+sliemeobn@users.noreply.github.com",
+            "name": "Simon Leeb",
+            "username": "sliemeobn"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4314c6e27b13317721fc6ef61da72cfe31e16d31",
+          "message": "update JavaScriptKit to 0.65.0 (#178)",
+          "timestamp": "2026-12-09T10:47:45+01:00",
+          "tree_id": "2d9cd540a0e8ecf814b21281800023fee867ba94",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/4314c6e27b13317721fc6ef61da72cfe31e16d31"
+        },
+        "date": 1796810320216,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "01_run1k",
+            "value": 93.98,
+            "unit": "ms"
+          },
+          {
+            "name": "02_replace1k",
+            "value": 112,
+            "unit": "ms"
+          },
+          {
+            "name": "03_update10th1k_x16",
+            "value": 204,
+            "unit": "ms"
+          },
+          {
+            "name": "04_select1k",
+            "value": 11.21,
+            "unit": "ms"
+          },
+          {
+            "name": "05_swap1k",
+            "value": 48.03,
+            "unit": "ms"
+          },
+          {
+            "name": "06_remove-one-1k",
+            "value": 37.99,
+            "unit": "ms"
+          },
+          {
+            "name": "07_create10k",
+            "value": 1091.8,
+            "unit": "ms"
+          },
+          {
+            "name": "08_create1k-after1k_x2",
+            "value": 109.58,
+            "unit": "ms"
+          },
+          {
+            "name": "09_clear1k_x8",
+            "value": 52.63,
             "unit": "ms"
           },
           {
