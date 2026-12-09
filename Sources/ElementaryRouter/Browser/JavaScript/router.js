@@ -5,7 +5,6 @@ const SCROLL_KEY = "__elementaryRouterScroll";
 
 let bridge = null;
 let currentIndex = 0;
-let interceptsLinks = true;
 let ignoredPops = 0;
 // how the last history change happened: "push", "replace", or "traverse"
 let lastKind = "replace";
@@ -44,7 +43,7 @@ function onPopState(event) {
 }
 
 function onClick(event) {
-  if (!interceptsLinks || event.defaultPrevented || event.button !== 0) return;
+  if (event.defaultPrevented || event.button !== 0) return;
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
   const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
@@ -52,7 +51,7 @@ function onClick(event) {
 
   const target = anchor.getAttribute("target");
   if (target && target !== "_self") return;
-  if (anchor.hasAttribute("download") || anchor.hasAttribute("data-router-ignore")) return;
+  if (anchor.hasAttribute("download") || anchor.closest("[data-router-ignore]")) return;
   const rel = anchor.getAttribute("rel");
   if (rel && rel.split(/\s+/).includes("external")) return;
 
@@ -101,10 +100,6 @@ export function routerBase() {
 
 export function routerCurrentIndex() {
   return currentIndex;
-}
-
-export function routerSetInterceptsLinks(value) {
-  interceptsLinks = value;
 }
 
 export function routerPush(url, index) {

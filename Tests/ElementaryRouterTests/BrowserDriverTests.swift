@@ -15,7 +15,6 @@ struct BrowserDriverTests {
             push: { url, index in log.entries.append("push \(url) \(index)") },
             replace: { url, index in log.entries.append("replace \(url) \(index)") },
             go: { delta, silent in log.entries.append("go \(delta) \(silent)") },
-            setInterceptsLinks: { value in log.entries.append("intercepts \(value)") },
             didNavigate: { index, pathChanged, hash in log.entries.append("did \(index) \(pathChanged) \(hash)") }
         )
         return RouterState(location: Location("/"), backend: .browser(driver), base: base)
@@ -72,45 +71,11 @@ struct BrowserDriverTests {
     }
 
     @Test
-    func restoresNestedLinkInterception() {
-        let log = Log()
-        let state = makeState(log)
-        let outer = RouterRegistrationSource(state: state, registration: RouterRegistration(interceptsLinks: false)).subscribe { _ in }
-        let inner = RouterRegistrationSource(state: state, registration: RouterRegistration(interceptsLinks: false)).subscribe { _ in }
-        inner.cancel()
-        outer.cancel()
-        #expect(log.entries == ["intercepts false", "intercepts false", "intercepts false", "intercepts true"])
-    }
-
-    @Test
-    func appliesChangedLinkInterception() {
-        let log = Log()
-        let state = makeState(log)
-        let registration = RouterRegistration(interceptsLinks: true)
-        let subscription = RouterRegistrationSource(state: state, registration: registration).subscribe { _ in }
-        registration.interceptsLinks = false
-        state.updateLinkInterception()
-        subscription.cancel()
-        #expect(log.entries == ["intercepts true", "intercepts false", "intercepts true"])
-    }
-
-    @Test
     func mountsEndAtSegmentBoundaries() {
-        let bytes = "/settings/a".utf8Span.span
-        let mount = Mount(parent: nil, type: nil, path: bytes, end: 9)
+        let mount = Mount(parent: nil, type: nil, url: "/settings/a", end: 9)
         #expect(mount.start(in: Location("/settings/b")) == 9)
         #expect(mount.start(in: Location("/settings")) == 9)
         #expect(mount.start(in: Location("/settingsx")) == nil)
-    }
-
-    @Test
-    func pathMatcherDoesNotMatchOutsideItsMount() {
-        let router = Router.memory(url: "/users/1")
-        let docs = router.mounted(Mount(parent: nil, type: nil, location: Location("/docs/intro"), end: 5))
-        let matcher = PathMatcher(router: docs)
-        #expect(matcher.match("/*") == nil)
-        #expect(matcher.path == "")
-        #expect(PathMatcher(router: router).match("/users/:id")?["id"] == "1")
     }
 
     @Test

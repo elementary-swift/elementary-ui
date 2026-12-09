@@ -10,9 +10,6 @@ func routerBase() throws(JSException) -> String
 func routerCurrentIndex() throws(JSException) -> Int
 
 @JSFunction(from: .snippet("/Browser/JavaScript/router.js"))
-func routerSetInterceptsLinks(_ value: Bool) throws(JSException)
-
-@JSFunction(from: .snippet("/Browser/JavaScript/router.js"))
 func routerPush(_ url: String, _ index: Int) throws(JSException)
 
 @JSFunction(from: .snippet("/Browser/JavaScript/router.js"))
@@ -78,7 +75,6 @@ extension RouterState {
             push: { url, index in reportingErrors { () throws(JSException) in try routerPush(url, index) } },
             replace: { url, index in reportingErrors { () throws(JSException) in try routerReplace(url, index) } },
             go: { delta, silent in reportingErrors { () throws(JSException) in try routerGo(delta, silent) } },
-            setInterceptsLinks: { value in reportingErrors { () throws(JSException) in try routerSetInterceptsLinks(value) } },
             didNavigate: { index, pathChanged, hash in
                 reportingErrors { () throws(JSException) in try routerDidNavigate(index, pathChanged, hash) }
             }

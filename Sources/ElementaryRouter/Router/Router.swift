@@ -51,7 +51,7 @@ public struct Router: Equatable {
         return Router(state: RouterState(location: Location(base.strip(url) ?? url), backend: .static, base: base))
     }
 
-    /// The default router: backed by the browser history in the browser, an in-memory history elsewhere.
+    /// The default router: backed by the browser history in the browser. Elsewhere, set a router explicitly.
     public static var shared: Router {
         Router(state: RouterState.shared)
     }

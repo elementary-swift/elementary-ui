@@ -51,17 +51,13 @@ public extension Route {
         self = route
     }
 
-    /// The route's path, as if the route type were mounted at `/`.
-    var path: String {
-        location.url
-    }
-
     var navigationDestination: Destination {
         Destination(.absolute(location))
     }
 }
 
 extension Route {
+
     var location: Location {
         var writer = RouteWriter()
         write(to: &writer)
@@ -75,9 +71,9 @@ extension Route {
         let bytes = url.utf8Span.span
         var parser = RouteParser(bytes.extracting(location.pathRange), from: start)
         guard let route = parse(from: &parser), parser.isAtEnd else { return nil }
-        var mount = Mount(parent: parent, type: ObjectIdentifier(Self.self), path: bytes, end: start)
+        var mount = Mount(parent: parent, type: ObjectIdentifier(Self.self), url: url, end: start)
         for i in parser.mounts.indices {
-            mount = Mount(parent: mount, record: parser.mounts[i], path: bytes)
+            mount = Mount(parent: mount, type: parser.mounts[i].type, url: url, end: parser.mounts[i].end)
         }
         return (route, mount)
     }

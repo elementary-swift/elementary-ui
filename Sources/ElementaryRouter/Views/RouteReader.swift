@@ -42,12 +42,17 @@ public struct RouteReader<R: Route, Content: View, NotFound: View> {
         self.notFound = notFound
     }
 
+    /// Creates a view that switches on the current route of type `R`, rendering nothing if it does not match.
+    public init(_ type: R.Type, @ContentBuilder content: @escaping (R) -> Content) where NotFound == EmptyHTML {
+        self.init(type, content: content, notFound: { EmptyHTML() })
+    }
+
     public var body: some View {
         let location = router.state.store.pathLocation
         let start = router.start(of: R.self, in: location, orNearestMount: true)
         let matched = start.flatMap { R.match(location, from: $0, below: router.mount) }
         let childRouter = router.mounted(
-            matched?.mount ?? Mount(parent: router.mount, type: ObjectIdentifier(R.self), location: location, end: start ?? 0)
+            matched?.mount ?? Mount(parent: router.mount, type: ObjectIdentifier(R.self), url: location.url, end: start ?? 0)
         )
         let route = matched?.route
 

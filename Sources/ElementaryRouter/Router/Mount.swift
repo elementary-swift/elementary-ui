@@ -19,19 +19,11 @@ final class Mount {
     /// The path before the mount, e.g. `/settings`.
     let prefix: String
 
-    init(parent: Mount?, type: ObjectIdentifier?, path: Span<UInt8>, end: Int) {
+    /// A mount of `type` at the byte offset `end` of `url`.
+    init(parent: Mount?, type: ObjectIdentifier?, url: String, end: Int) {
         self.parent = parent
         self.type = type
-        prefix = String(utf8: path.extracting(..<end))
-    }
-
-    convenience init(parent: Mount?, record: Record, path: Span<UInt8>) {
-        self.init(parent: parent, type: record.type, path: path, end: record.end)
-    }
-
-    convenience init(parent: Mount?, type: ObjectIdentifier?, location: Location, end: Int) {
-        let url = location.url
-        self.init(parent: parent, type: type, path: url.utf8Span.span, end: end)
+        prefix = String(utf8: url.utf8Span.span.extracting(..<end))
     }
 
     /// This mount or the nearest one above it of `type`.

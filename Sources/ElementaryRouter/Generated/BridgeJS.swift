@@ -131,26 +131,6 @@ func _$routerCurrentIndex() throws(JSException) -> Int {
 }
 
 #if arch(wasm32)
-@_extern(wasm, module: "ElementaryRouter", name: "bjs_routerSetInterceptsLinks")
-fileprivate func bjs_routerSetInterceptsLinks_extern(_ value: Int32) -> Void
-#else
-fileprivate func bjs_routerSetInterceptsLinks_extern(_ value: Int32) -> Void {
-    fatalError("Only available on WebAssembly")
-}
-#endif
-@inline(never) fileprivate func bjs_routerSetInterceptsLinks(_ value: Int32) -> Void {
-    return bjs_routerSetInterceptsLinks_extern(value)
-}
-
-func _$routerSetInterceptsLinks(_ value: Bool) throws(JSException) -> Void {
-    let valueValue = value.bridgeJSLowerParameter()
-    bjs_routerSetInterceptsLinks(valueValue)
-    if let error = _swift_js_take_exception() {
-        throw error
-    }
-}
-
-#if arch(wasm32)
 @_extern(wasm, module: "ElementaryRouter", name: "bjs_routerPush")
 fileprivate func bjs_routerPush_extern(_ urlWord0: Int32, _ urlWord1: Int32, _ urlWord2: Int32, _ index: Int32) -> Void
 #else

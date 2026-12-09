@@ -17,44 +17,29 @@ public extension View {
     /// Handlers of more deeply nested views run first; the first cancellation or redirect wins.
     /// A cancelled back or forward navigation moves the browser back to where it was.
     consuming func navigationGuard(_ handler: @escaping (inout NavigationAttempt) -> Void) -> some View<Tag> {
-        _RouterRegistrationView(wrapped: self, guardHandler: handler, interceptsLinks: nil)
-    }
-
-    /// Whether the router handles clicks on plain same-origin `<a href>` links while this view is mounted.
-    ///
-    /// Links are intercepted by default; the most recently mounted modifier wins. Individual links opt out with a
-    /// `data-router-ignore` attribute, `target`, `download`, or `rel="external"`.
-    consuming func interceptsLinks(_ intercepts: Bool) -> some View<Tag> {
-        _RouterRegistrationView(wrapped: self, guardHandler: nil, interceptsLinks: intercepts)
+        _NavigationGuardView(wrapped: self, handler: handler)
     }
 }
 
-/// What a mounted view contributes to navigation: a guard, a link-interception setting, or both.
+/// A navigation guard of a mounted view.
 final class RouterRegistration {
     /// The router of the registering view, for relative redirects.
     var router: Router?
-    var guardHandler: ((inout NavigationAttempt) -> Void)?
-    var interceptsLinks: Bool?
+    var guardHandler: (inout NavigationAttempt) -> Void
 
-    init(
-        router: Router? = nil,
-        guardHandler: ((inout NavigationAttempt) -> Void)? = nil,
-        interceptsLinks: Bool? = nil
-    ) {
+    init(router: Router? = nil, guardHandler: @escaping (inout NavigationAttempt) -> Void = { _ in }) {
         self.router = router
         self.guardHandler = guardHandler
-        self.interceptsLinks = interceptsLinks
     }
 }
 
 @View
-struct _RouterRegistrationView<Wrapped: View> {
+struct _NavigationGuardView<Wrapped: View> {
     @Environment(#Key(\.router)) var router
     @State var registration = RouterRegistration()
 
     let wrapped: Wrapped
-    @ViewEquatableIgnored let guardHandler: ((inout NavigationAttempt) -> Void)?
-    let interceptsLinks: Bool?
+    @ViewEquatableIgnored let handler: (inout NavigationAttempt) -> Void
 
     var body: some View<Wrapped.Tag> {
         let _ = update()
@@ -65,12 +50,7 @@ struct _RouterRegistrationView<Wrapped: View> {
     /// The registration outlives this render, so it must see the latest handler and mounts.
     private func update() {
         registration.router = router
-        registration.guardHandler = guardHandler
-        guard registration.interceptsLinks != interceptsLinks else { return }
-        let isRegistered = registration.interceptsLinks != nil
-        registration.interceptsLinks = interceptsLinks
-        // before mounting, registering applies the setting
-        if isRegistered { router.state.updateLinkInterception() }
+        registration.guardHandler = handler
     }
 }
 

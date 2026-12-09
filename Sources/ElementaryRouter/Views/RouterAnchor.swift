@@ -14,8 +14,7 @@ import ElementaryUI
 /// ```
 ///
 /// It renders a real `<a href>`; add attributes as on any `a` (the router sets `href`). Clicks are handled by the
-/// router's link interception (see ``View/interceptsLinks(_:)``), so the link also works for middle clicks, "open in
-/// new tab", and server-rendered HTML.
+/// router's link interception, so the link also works for middle clicks, "open in new tab", and server-rendered HTML.
 @View
 public struct RouterAnchor<Content: View> {
     @Environment(#Key(\.router)) var router

@@ -231,13 +231,14 @@ struct RouterRenderingTests {
     @Test
     func rendersStringPatterns() {
         func render(_ url: String) -> String {
-            PathReader { path in
+            RouteReader(PathRoute.self) { path in
                 if path.matches("/") {
                     p { "home" }
                 } else if let m = path.match("/users/:id"), let id = m["id", as: Int.self] {
                     p { "user \(id)" }
-                } else if let docs = path.match("/docs/*") {
-                    docs.mount { DocsSection() }
+                } else if let m = path.match("/files/*path") {
+                    p { "file \(m["path"] ?? "")" }
+                    RouterAnchor(to: .relative("raw")) { "Raw" }
                 } else {
                     p { "not found \(path.path)" }
                 }
@@ -249,33 +250,21 @@ struct RouterRenderingTests {
         #expect(render("/") == "<p>home</p>")
         #expect(render("/users/3") == "<p>user 3</p>")
         #expect(render("/users/x") == "<p>not found /users/x</p>")
-        #expect(render("/docs/intro") == #"<p>docs intro</p><a href="/docs">Docs home</a>"#)
+        #expect(render("/files/a%20b/c") == #"<p>file a b/c</p><a href="/raw">Raw</a>"#)
     }
 
     @Test
-    func mountsNamedRestCaptures() {
-        let html = PathReader { path in
-            if let files = path.match("/files/*path") {
-                files.mount { RouterAnchor(to: .relative("raw")) { "Raw" } }
+    func stringPatternsResolveBelowTheirMount() {
+        let html = RouteReader(AppRoute.self) { route in
+            if case .docs = route {
+                RouteReader(PathRoute.self) { path in
+                    if let m = path.match("/:page") { p { "page \(m["page"] ?? "")" } }
+                }
             }
         }
-        .environment(#Key(\.router), Router.static(url: "/files/a/b"))
+        .environment(#Key(\.router), Router.static(url: "/docs/intro"))
         .render()
-        #expect(html == #"<a href="/files/raw">Raw</a>"#)
-    }
-
-    @Test
-    func rejectedTailMatchDoesNotMount() {
-        let html = PathReader { path in
-            if let files = path.match("/files/*path"), files["path"] == "readme" {
-                p { "readme" }
-            } else {
-                RouterAnchor(to: .relative("home")) { "Home" }
-            }
-        }
-        .environment(#Key(\.router), Router.static(url: "/files/x"))
-        .render()
-        #expect(html == #"<a href="/home">Home</a>"#)
+        #expect(html == "<p>page intro</p>")
     }
 }
 

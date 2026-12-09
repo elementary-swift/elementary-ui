@@ -182,34 +182,6 @@
               "kind" : "snippet",
               "path" : "\/Browser\/JavaScript\/router.js"
             },
-            "name" : "routerSetInterceptsLinks",
-            "parameters" : [
-              {
-                "name" : "value",
-                "type" : {
-                  "bool" : {
-
-                  }
-                }
-              }
-            ],
-            "returnType" : {
-              "void" : {
-
-              }
-            }
-          },
-          {
-            "accessLevel" : "internal",
-            "effects" : {
-              "isAsync" : false,
-              "isStatic" : false,
-              "isThrows" : true
-            },
-            "from" : {
-              "kind" : "snippet",
-              "path" : "\/Browser\/JavaScript\/router.js"
-            },
             "name" : "routerPush",
             "parameters" : [
               {

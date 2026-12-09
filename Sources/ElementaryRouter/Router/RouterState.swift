@@ -63,7 +63,6 @@ struct BrowserHistoryDriver {
     var replace: (_ url: String, _ index: Int) -> Void
     /// Moves through the history; `silent` moves are not reported back.
     var go: (_ delta: Int, _ silent: Bool) -> Void
-    var setInterceptsLinks: (_ value: Bool) -> Void
     /// Called after a committed navigation, so the platform can restore or reset the scroll position.
     var didNavigate: (_ index: Int, _ pathChanged: Bool, _ hash: String) -> Void
 }
@@ -108,18 +107,10 @@ final class RouterState {
 
     func register(_ registration: RouterRegistration) {
         registrations.append(registration)
-        if registration.interceptsLinks != nil { updateLinkInterception() }
     }
 
     func unregister(_ registration: RouterRegistration) {
         registrations.removeAll { $0 === registration }
-        if registration.interceptsLinks != nil { updateLinkInterception() }
-    }
-
-    /// Applies the most recently mounted link-interception setting.
-    func updateLinkInterception() {
-        guard case let .browser(driver) = backend else { return }
-        driver.setInterceptsLinks(registrations.last { $0.interceptsLinks != nil }?.interceptsLinks ?? true)
     }
 
     // MARK: navigation
@@ -138,9 +129,8 @@ final class RouterState {
         isNavigating = true
         var attempt = NavigationAttempt(from: location, to: destination, kind: kind, router: Router(state: self))
         for registration in registrations.reversed() {
-            guard let handler = registration.guardHandler else { continue }
             if let router = registration.router { attempt.router = router }
-            handler(&attempt)
+            registration.guardHandler(&attempt)
             if attempt.isCancelled || attempt.redirectTarget != nil { break }
         }
         isNavigating = false

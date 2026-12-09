@@ -1,6 +1,6 @@
 #if ExperimentalRouter
 
-import ElementaryRouter
+@testable import ElementaryRouter
 import Testing
 
 @Route
@@ -160,8 +160,8 @@ struct RouteParsingTests {
         ] as [(AppRoute, String)]
     )
     func prints(route: AppRoute, path: String) {
-        #expect(route.path == path)
-        #expect(AppRoute(path: route.path) == route || route == .file(path: "/a/b/"))
+        #expect(route.location.url == path)
+        #expect(AppRoute(path: route.location.url) == route || route == .file(path: "/a/b/"))
     }
 
     @Test
@@ -211,7 +211,7 @@ struct RouteParsingTests {
     func parsesNonCanonicalIntsAndWritesCanonicalOnes() {
         #expect(AppRoute(path: "/users/007") == .user(id: 7))
         #expect(AppRoute(path: "/users/+7") == .user(id: 7))
-        #expect(AppRoute.user(id: 7).path == "/users/7")
+        #expect(AppRoute.user(id: 7).location.url == "/users/7")
     }
 
     @Test
@@ -235,7 +235,7 @@ struct RouteParsingTests {
         #expect(HandWrittenRoute(path: "/users/7/") == .user(id: 7))
         #expect(HandWrittenRoute(path: "/users/7/x") == nil)
         #expect(HandWrittenRoute(path: "/settings/teams/a%20b") == .settings(.team(team: "a b")))
-        #expect(HandWrittenRoute.settings(.team(team: "a/b")).path == "/settings/teams/a%2Fb")
+        #expect(HandWrittenRoute.settings(.team(team: "a/b")).location.url == "/settings/teams/a%2Fb")
         #expect(HandWrittenQuery(query: QueryItems("page=2&x=1")) == HandWrittenQuery(page: 2))
         #expect(HandWrittenQuery(q: "a").queryItems.description == "q=a")
     }
@@ -259,7 +259,7 @@ struct RouteParsingTests {
         #expect(Location("/a/?q=1#top").query.description == "q=1")
         #expect(Location("/a/?q=1#top").hash == "top")
         #expect(Location("/a#x?y").query.isEmpty)
-        #expect(AppRoute.tag(name: "").path == "/tags")
+        #expect(AppRoute.tag(name: "").location.url == "/tags")
     }
 }
 

@@ -2,9 +2,11 @@
 
 /// A value that converts to and from the text of one URL component: a path segment or a query value.
 ///
-/// `RawRepresentable` types whose raw value is a `RouteParameter` get a conformance for free:
+/// `LosslessStringConvertible` types, and `RawRepresentable` types whose raw value is a `RouteParameter`, get a
+/// conformance for free:
 ///
 /// ```swift
+/// extension Double: RouteParameter {}
 /// enum PostKind: String, RouteParameter { case drafts, published }
 /// ```
 public protocol RouteParameter: QueryValue {
@@ -15,37 +17,17 @@ public protocol RouteParameter: QueryValue {
     var routeParameter: String { get }
 }
 
-extension String: RouteParameter {
+extension RouteParameter where Self: LosslessStringConvertible {
     public init?(routeParameter text: UTF8Span) {
-        self.init(copying: text)
+        self.init(String(copying: text))
     }
 
-    public var routeParameter: String { self }
+    public var routeParameter: String { description }
 }
 
-extension Int: RouteParameter {
-    public init?(routeParameter text: UTF8Span) {
-        guard let value = Int(String(copying: text)) else { return nil }
-        self = value
-    }
-
-    public var routeParameter: String { String(self) }
-}
-
-extension Bool: RouteParameter {
-    public init?(routeParameter text: UTF8Span) {
-        let bytes = text.span
-        if bytesEqual(bytes, "true".utf8Span.span) {
-            self = true
-        } else if bytesEqual(bytes, "false".utf8Span.span) {
-            self = false
-        } else {
-            return nil
-        }
-    }
-
-    public var routeParameter: String { self ? "true" : "false" }
-}
+extension String: RouteParameter {}
+extension Int: RouteParameter {}
+extension Bool: RouteParameter {}
 
 extension RouteParameter where Self: RawRepresentable, RawValue: RouteParameter {
     public init?(routeParameter text: UTF8Span) {
