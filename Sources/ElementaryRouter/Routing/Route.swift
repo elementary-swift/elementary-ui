@@ -42,6 +42,18 @@ public protocol Route: NavigationTarget {
     func write(to path: inout RouteWriter)
 }
 
+/// A route that every path parses as, like ``PathRoute``. A ``RouteReader`` of it needs no `notFound` content.
+public protocol CatchAllRoute: Route {
+    /// Parses a route from the remaining path, consuming all of it.
+    static func parse(catchingAll path: inout RouteParser) -> Self
+}
+
+public extension CatchAllRoute {
+    static func parse(from path: inout RouteParser) -> Self? {
+        parse(catchingAll: &path)
+    }
+}
+
 public extension Route {
     /// Parses a route from an app-relative path starting with `/`, as if the route type were mounted at `/`.
     ///

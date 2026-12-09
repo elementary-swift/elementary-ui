@@ -15,7 +15,7 @@ private struct ReactiveApp {
                     switch route {
                     case .home: Track(name: "home") { p { "home" } }
                     case .user(let id): UserView(id: id)
-                    case .search: QueryReader()
+                    case .search: QueryPage()
                     default: p { "other" }
                     }
                 }
@@ -35,7 +35,7 @@ private struct UserView {
 }
 
 @View
-private struct QueryReader {
+private struct QueryPage {
     @Environment(#Key(\.router)) var router
 
     var body: some View {
@@ -55,17 +55,6 @@ struct RouterReactivityTests {
             router.push(AppRoute.user(id: 1))
         }
         #expect(calls == ["switch", "user 1"])
-    }
-
-    @Test
-    func updatesCaptureInPlace() {
-        let router = Router.memory(url: "/users/1")
-        let calls = trackUpdating {
-            ReactiveApp().environment(#Key(\.router), router)
-        } toggle: {
-            router.push(AppRoute.user(id: 2))
-        }
-        #expect(calls == ["switch", "user 2"])
     }
 
     @Test

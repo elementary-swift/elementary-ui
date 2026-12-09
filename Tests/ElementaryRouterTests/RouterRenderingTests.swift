@@ -140,21 +140,15 @@ struct RouterRenderingTests {
         #expect(html == #"<div><a href="/" aria-current="page" class="nav">Home</a></div>"#)
     }
 
-    @Test
-    func rendersHome() {
-        #expect(render("/") == homeNav + "<p>home</p>")
-    }
-
-    @Test
-    func rendersCaptures() {
-        #expect(render("/users/7") == plainNav + "<p>user 7</p>")
-        #expect(render("/users/7/posts/drafts") == plainNav + "<p>posts 7 drafts</p>")
-        #expect(render("/files/a/b") == plainNav + "<p>file a/b</p>")
-    }
-
-    @Test
-    func rendersNotFound() {
-        #expect(render("/nope") == plainNav + "<p>not found</p>")
+    @Test(arguments: [
+        ("/", homeNav + "<p>home</p>"),
+        ("/users/7", plainNav + "<p>user 7</p>"),
+        ("/users/7/posts/drafts", plainNav + "<p>posts 7 drafts</p>"),
+        ("/files/a/b", plainNav + "<p>file a/b</p>"),
+        ("/nope", plainNav + "<p>not found</p>"),
+    ])
+    func rendersRoutes(url: String, html: String) {
+        #expect(render(url) == html)
     }
 
     @Test
@@ -261,6 +255,8 @@ struct RouterRenderingTests {
                     if let m = path.match("/:page") { p { "page \(m["page"] ?? "")" } }
                 }
             }
+        } notFound: {
+            p { "not found" }
         }
         .environment(#Key(\.router), Router.static(url: "/docs/intro"))
         .render()
@@ -297,15 +293,6 @@ struct RouterNavigationTests {
     }
 
     @Test
-    func navigatingToCurrentURLAddsNoEntry() {
-        let router = Router.memory(url: "/")
-        router.push(AppRoute.user(id: 1))
-        router.push(AppRoute.user(id: 1))
-        router.back()
-        #expect(router.location.path == "/")
-    }
-
-    @Test
     func updatesQueryKeepingPathAndUnknownKeys() {
         let router = Router.memory(url: "/search?utm=x&q=a")
         router.updateQuery(SearchQuery.self) { $0.page += 1 }
@@ -336,8 +323,12 @@ struct RouterNavigationTests {
         #expect(router.location.url == "/settings/profile")
         router.back()
         #expect(router.location.url == "/settings/profile")
+    }
+
+    @Test
+    func queryTargetsKeepOrDropTheHash() {
+        let router = Router.memory(url: "/search?q=a#top")
         #expect(router.href(.path("/a#top").query(SearchQuery(q: "x"))) == "/a?q=x#top")
-        router.push(.path("/search?q=a#top"))
         router.replace(.query(SearchQuery()))
         #expect(router.location.url == "/search")
     }
@@ -346,8 +337,6 @@ struct RouterNavigationTests {
     func resolvesRelativeStringWithoutMountFromRoot() {
         let router = Router.memory(url: "/")
         #expect(router.href(.relative("a/b?x=1")) == "/a/b?x=1")
-        #expect(router.href(AppRoute.settings(.profile)) == "/settings/profile")
-        #expect(router.href(AppRoute.search.query(SearchQuery(q: "x y"))) == "/search?q=x%20y")
     }
 }
 

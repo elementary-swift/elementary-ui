@@ -26,6 +26,7 @@ private struct DOMApp {
         RouteReader(AppRoute.self) { route in
             switch route {
             case .home: h1 { "home" }
+            case .user(let id): p { "user \(id)" }
             case .docs: DocsSection()
             default: h1 { "other" }
             }
@@ -64,6 +65,10 @@ private struct AnchorLabel {
     }
 }
 
+private func html(_ dom: TestDOM) -> String {
+    (dom.root.ref as! TestDOM.NodeRef).children.map(\.html).joined()
+}
+
 @Suite
 struct RouterDOMTests {
     @Test
@@ -73,12 +78,12 @@ struct RouterDOMTests {
         dom.mount { LabelHost(model: model).environment(#Key(\.router), Router.memory(url: "/")) }
         dom.runNextFrame()
         #expect(
-            (dom.root.ref as! TestDOM.NodeRef).children.map(\.html).joined() == #"<a href="/users/1">Alice</a><p>Alice</p><p>Alice</p>"#
+            html(dom) == #"<a href="/users/1">Alice</a><p>Alice</p><p>Alice</p>"#
         )
 
         model.name = "Bob"
         dom.runNextFrame()
-        #expect((dom.root.ref as! TestDOM.NodeRef).children.map(\.html).joined() == #"<a href="/users/1">Bob</a><p>Bob</p><p>Bob</p>"#)
+        #expect(html(dom) == #"<a href="/users/1">Bob</a><p>Bob</p><p>Bob</p>"#)
     }
 
     @Test
@@ -87,13 +92,26 @@ struct RouterDOMTests {
         let dom = TestDOM()
         dom.mount { DOMApp().environment(#Key(\.router), router) }
         dom.runNextFrame()
-        #expect((dom.root.ref as! TestDOM.NodeRef).children.map(\.html).joined() == #"<p>docs intro</p><a href="/docs">Docs home</a>"#)
+        #expect(html(dom) == #"<p>docs intro</p><a href="/docs">Docs home</a>"#)
 
         router.push(AppRoute.home)
         dom.runNextFrame()
-        #expect((dom.root.ref as! TestDOM.NodeRef).children.map(\.html).joined() == "<h1>home</h1>")
+        #expect(html(dom) == "<h1>home</h1>")
     }
 
+    @Test
+    func captureChangeUpdatesInPlace() {
+        let router = Router.memory(url: "/users/1")
+        let dom = TestDOM()
+        dom.mount { DOMApp().environment(#Key(\.router), router) }
+        dom.runNextFrame()
+        let node = (dom.root.ref as! TestDOM.NodeRef).children[0]
+
+        router.push(AppRoute.user(id: 2))
+        dom.runNextFrame()
+        #expect(html(dom) == "<p>user 2</p>")
+        #expect((dom.root.ref as! TestDOM.NodeRef).children[0] === node)
+    }
 }
 
 #endif

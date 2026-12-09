@@ -106,6 +106,8 @@ public protocol _Mountable {
     )
 }
 
+extension Never: View {}
+
 extension Never: _Mountable {
     public typealias _MountedNode = _EmptyNode
 

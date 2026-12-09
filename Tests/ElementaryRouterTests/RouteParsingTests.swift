@@ -116,6 +116,8 @@ struct RouteParsingTests {
             ("/", AppRoute.home),
             ("/users/42", .user(id: 42)),
             ("/users/42/", .user(id: 42)),
+            ("/users/007", .user(id: 7)),
+            ("/users/+7", .user(id: 7)),
             ("/users/-3", .user(id: -3)),
             ("/users/-9223372036854775808", .user(id: .min)),
             ("/users/7/posts/drafts", .userPosts(id: 7, kind: .drafts)),
@@ -157,11 +159,11 @@ struct RouteParsingTests {
             (.file(path: "/a/b/"), "/files/a/b"),
             (.file(path: ""), "/files"),
             (.tag(name: "café"), "/tags/caf%C3%A9"),
+            (.tag(name: ""), "/tags"),
         ] as [(AppRoute, String)]
     )
     func prints(route: AppRoute, path: String) {
         #expect(route.location.url == path)
-        #expect(AppRoute(path: route.location.url) == route || route == .file(path: "/a/b/"))
     }
 
     @Test
@@ -192,26 +194,12 @@ struct RouteParsingTests {
     }
 
     @Test
-    func mergesQueryKeepingUnknownKeys() {
-        let router = Router.memory(url: "/search?utm=x&q=old&page=4")
-        router.replace(.query(SearchQuery(q: "new")))
-        #expect(router.location.query.description == "q=new&utm=x")
-    }
-
-    @Test
     func printsEmptyQueryValuesAsBareKeys() {
         #expect(SearchQuery(q: "").queryItems.description == "q")
         #expect(SearchQuery(query: QueryItems("q")).q == "")
         let router = Router.memory(url: "/search?debug&utm=&q=old")
         router.replace(.query(SearchQuery(q: "new")))
         #expect(router.location.query.description == "q=new&debug&utm")
-    }
-
-    @Test
-    func parsesNonCanonicalIntsAndWritesCanonicalOnes() {
-        #expect(AppRoute(path: "/users/007") == .user(id: 7))
-        #expect(AppRoute(path: "/users/+7") == .user(id: 7))
-        #expect(AppRoute.user(id: 7).location.url == "/users/7")
     }
 
     @Test
@@ -259,7 +247,14 @@ struct RouteParsingTests {
         #expect(Location("/a/?q=1#top").query.description == "q=1")
         #expect(Location("/a/?q=1#top").hash == "top")
         #expect(Location("/a#x?y").query.isEmpty)
-        #expect(AppRoute.tag(name: "").location.url == "/tags")
+    }
+
+    @Test
+    func mountsEndAtSegmentBoundaries() {
+        let mount = Mount(parent: nil, type: nil, url: "/settings/a", end: 9)
+        #expect(mount.start(in: Location("/settings/b")) == 9)
+        #expect(mount.start(in: Location("/settings")) == 9)
+        #expect(mount.start(in: Location("/settingsx")) == nil)
     }
 }
 

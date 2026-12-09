@@ -30,7 +30,7 @@ public struct RouteReader<R: Route, Content: View, NotFound: View> {
     @Environment(#Key(\.router)) var router
 
     let content: (R) -> Content
-    let notFound: () -> NotFound
+    let notFound: (() -> NotFound)?
 
     /// Creates a view that switches on the current route of type `R`.
     public init(
@@ -42,9 +42,10 @@ public struct RouteReader<R: Route, Content: View, NotFound: View> {
         self.notFound = notFound
     }
 
-    /// Creates a view that switches on the current route of type `R`, rendering nothing if it does not match.
-    public init(_ type: R.Type, @ContentBuilder content: @escaping (R) -> Content) where NotFound == EmptyHTML {
-        self.init(type, content: content, notFound: { EmptyHTML() })
+    /// Creates a view that switches on the current route of a type that every path parses as.
+    public init(_ type: R.Type, @ContentBuilder content: @escaping (R) -> Content) where R: CatchAllRoute, NotFound == Never {
+        self.content = content
+        self.notFound = nil
     }
 
     public var body: some View {
@@ -60,7 +61,7 @@ public struct RouteReader<R: Route, Content: View, NotFound: View> {
         if let route {
             content(route)
                 .environment(#Key(\.router), childRouter)
-        } else {
+        } else if let notFound {
             notFound()
                 .environment(#Key(\.router), childRouter)
         }

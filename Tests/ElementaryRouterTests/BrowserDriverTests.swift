@@ -71,14 +71,6 @@ struct BrowserDriverTests {
     }
 
     @Test
-    func mountsEndAtSegmentBoundaries() {
-        let mount = Mount(parent: nil, type: nil, url: "/settings/a", end: 9)
-        #expect(mount.start(in: Location("/settings/b")) == 9)
-        #expect(mount.start(in: Location("/settings")) == 9)
-        #expect(mount.start(in: Location("/settingsx")) == nil)
-    }
-
-    @Test
     func pushToCurrentURLReplaces() {
         let log = Log()
         let state = makeState(log)

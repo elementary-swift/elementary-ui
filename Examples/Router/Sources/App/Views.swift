@@ -86,6 +86,8 @@ struct SettingsSection {
                     case .index: p { "Settings overview" }
                     case .profile: ProfileForm()
                     }
+                } notFound: {
+                    p { "Settings page not found" }
                 }
                 .transition(.fade, animation: .snappy)
             }

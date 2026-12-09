@@ -14,7 +14,7 @@ import _UTF8Internals
 /// ```
 ///
 /// Patterns use the same syntax as ``Path(_:)``; `*` and `*name` match any rest.
-public struct PathRoute: Route {
+public struct PathRoute: CatchAllRoute {
     /// The path, still percent-encoded.
     public let path: String
     private let captures: [(name: String, value: String)]
@@ -24,7 +24,7 @@ public struct PathRoute: Route {
         self.captures = captures
     }
 
-    public static func parse(from path: inout RouteParser) -> PathRoute? {
+    public static func parse(catchingAll path: inout RouteParser) -> PathRoute {
         let range = path.scanner.rest()
         return PathRoute(path: "/" + String(utf8: path.scanner.bytes.extracting(range)), captures: [])
     }
