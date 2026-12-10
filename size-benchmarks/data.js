@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796846300909,
+  "lastUpdate": 1796893830188,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -16656,6 +16656,55 @@ window.BENCHMARK_DATA = {
           {
             "name": "KeyedRows",
             "value": 139.02,
+            "unit": "kB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "52261246+sliemeobn@users.noreply.github.com",
+            "name": "Simon Leeb",
+            "username": "sliemeobn"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "33202fd08b4e5cf020d9e8ae9f5069768332b800",
+          "message": "add experimental ElementaryRouter (#180)\n\n* add ElementaryRouter\n\n* fix router review findings\n\n* gate router behind ExperimentalRouter trait and collapse its API\n\n* rethink router internals around Route parse/write\n\n* simplify router registrations and fix review findings\n\n* store Location as one url and write queries into it\n\n* restore history index when a traversal redirect is cancelled\n\n* replace Link with RouterAnchor and fix router review findings\n\n* add base path support and render redirects as meta refresh\n\n* simplify router API: PathRoute, drop interceptsLinks and route.path\n\n* rename router registrations to navigation guards and drop leftovers\n\n* clean up router example and move page transition onto the router\n\n* move router example transition into the settings sub-router\n\n* require notFound unless the route is a CatchAllRoute and tidy router tests\n\n* optimize router hot paths and rename Mount to RouteMatch\n\n* add redirect and not-found page to router example",
+          "timestamp": "2026-12-10T10:01:52+01:00",
+          "tree_id": "ca4cc0fe3cf6a512409e8659fd3cc03730ebb8ec",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/33202fd08b4e5cf020d9e8ae9f5069768332b800"
+        },
+        "date": 1796893829317,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Animations",
+            "value": 174.89,
+            "unit": "kB"
+          },
+          {
+            "name": "Counter",
+            "value": 100.38,
+            "unit": "kB"
+          },
+          {
+            "name": "HelloWorld",
+            "value": 85.19,
+            "unit": "kB"
+          },
+          {
+            "name": "Inputs",
+            "value": 130.59,
+            "unit": "kB"
+          },
+          {
+            "name": "KeyedRows",
+            "value": 139.01,
             "unit": "kB"
           }
         ]
