@@ -86,9 +86,13 @@ final class _TransitionRemoval: _PendingRemoval {
     private func makeLeavingDOMNodesInert(tx: inout _TransactionContext) {
         guard !leavingDOMNodes.isEmpty else { return }
         tx.scheduler.addCommitAction { [self] context in
-            for node in leavingDOMNodes where !context.dom.hasAttribute(node, name: "inert") {
-                context.dom.setAttribute(node, name: "inert", value: "")
-                inertDOMNodes.append(node)
+            for node in leavingDOMNodes {
+                // `inert` has no effect on SVG elements.
+                context.dom.setStyleProperty(node, name: "pointer-events", value: "none")
+                if !context.dom.hasAttribute(node, name: "inert") {
+                    context.dom.setAttribute(node, name: "inert", value: "")
+                    inertDOMNodes.append(node)
+                }
             }
         }
     }
@@ -97,6 +101,9 @@ final class _TransitionRemoval: _PendingRemoval {
     private func restoreInertness(tx: inout _TransactionContext) {
         guard !leavingDOMNodes.isEmpty else { return }
         tx.scheduler.addCommitAction { [self] context in
+            for node in leavingDOMNodes {
+                context.dom.removeStyleProperty(node, name: "pointer-events")
+            }
             for node in inertDOMNodes {
                 context.dom.removeAttribute(node, name: "inert")
             }

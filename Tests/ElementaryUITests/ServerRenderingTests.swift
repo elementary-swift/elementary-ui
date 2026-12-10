@@ -126,6 +126,7 @@ struct ServerRenderingTests {
                 .transition(.opacity)
                 .render() == "<div>a</div>"
         )
+        #expect(SVG.svg { SVG.g {}.transition(.opacity) }.render() == SVG.svg { SVG.g {} }.render())
     }
 
     @Test
