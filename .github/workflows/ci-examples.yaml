@@ -25,6 +25,7 @@ jobs:
         examples:
           - Examples/Swiftle
           - Examples/Basic
+          - Examples/Router
     container: ${{ matrix.swift.image }}
 
     steps:

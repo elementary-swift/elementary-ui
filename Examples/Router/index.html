@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+  <head>
+    <title>ElementaryRouter demo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 0;
+      }
+      header nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        padding: 1rem;
+        border-bottom: 1px solid #ddd;
+      }
+      main {
+        padding: 1rem;
+      }
+      a {
+        white-space: nowrap;
+        color: #2457c5;
+        text-decoration: none;
+      }
+      a[aria-current] {
+        font-weight: 700;
+        text-decoration: underline;
+      }
+      .settings {
+        display: flex;
+        gap: 2rem;
+      }
+      .settings-content {
+        display: grid;
+      }
+      .settings-content > * {
+        grid-area: 1 / 1;
+      }
+      .settings nav {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      .tall {
+        height: 150vh;
+      }
+    </style>
+  </head>
+
+  <body id="app">
+    <script type="module">
+      import { init } from "virtual:swift-wasm?js";
+      await init();
+    </script>
+  </body>
+</html>

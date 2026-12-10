@@ -97,7 +97,7 @@ Swift 6.4 or later with matching *Swift SDKs for WebAssembly* from [swift.org](h
 - ~~implement @ViewEquatableIgnored~~
 - ~~split out JavaScriptKit stuff in separate module to contain spread, maybe one day we can switch to faster interop somehow~~
 - ~~add basic docs, a good intro readme, and push a 0.1 out the door! (probably best to wait for Swift 6.2 to drop)~~
-- a router implementation (probably in extra module?)
+- a router implementation: experimental `ElementaryRouter` module behind the `ExperimentalRouter` trait (see [Examples/Router](Examples/Router))
 - maybe conditionally support @Observable for non-embedded builds?
 - ~~figure out why `@Environment` with optional `ReactiveObject` does not build in embedded~~
 - preference system (i.e., bubbling up values)

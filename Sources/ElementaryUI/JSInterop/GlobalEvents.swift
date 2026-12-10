@@ -12,6 +12,11 @@ public protocol EventSource<Event> {
 public struct EventSourceSubscription {
     let _cancel: () -> Void
 
+    /// Creates a subscription that runs `cancel` when it ends.
+    public init(cancel: @escaping () -> Void) {
+        _cancel = cancel
+    }
+
     public func cancel() {
         _cancel()
     }

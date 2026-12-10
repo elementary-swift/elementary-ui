@@ -1,0 +1,160 @@
+#if ExperimentalRouter
+
+import ElementaryUI
+import Reactivity
+
+/// Navigation and route state, read from the environment.
+///
+/// ```swift
+/// @View struct ProfileForm {
+///     @Environment(#Key(\.router)) var router
+///
+///     var body: some View {
+///         button { "Done" }.onClick {
+///             router.push(AppRoute.home)                          // absolute
+///             router.replace(.relative(SettingsRoute.index))      // relative to where SettingsRoute matched
+///         }
+///     }
+/// }
+/// ```
+///
+/// Every navigation API takes a ``NavigationTarget``: a route value (absolute) or a ``Destination``.
+///
+/// Reads (``location``, ``query``, ``route(_:)``, ``isActive(_:match:)``) are reactive: views that read them update
+/// when the location changes. Path and query are tracked separately.
+public struct Router: Equatable {
+    let state: RouterState
+    /// The innermost match of the view reading this router.
+    let routeMatch: RouteMatch?
+
+    init(state: RouterState, routeMatch: RouteMatch? = nil) {
+        self.state = state
+        self.routeMatch = routeMatch
+    }
+
+    public static func == (lhs: Router, rhs: Router) -> Bool {
+        lhs.state === rhs.state && RouteMatch.chainsEqual(lhs.routeMatch, rhs.routeMatch)
+    }
+
+    // MARK: creating routers
+
+    /// A router with an in-memory history, starting at `url`. Useful for tests and previews.
+    public static func memory(url: String = "/") -> Router {
+        Router(state: RouterState(location: Location(url), backend: .memory))
+    }
+
+    /// A router for server-side rendering a single URL. Navigation is not possible.
+    ///
+    /// `url` is the request URL; for an app served below `base` (e.g. `/app/`), it is read relative to `base`.
+    public static func `static`(url: String, base: String = "/") -> Router {
+        let base = BasePath(base)
+        return Router(state: RouterState(location: Location(base.strip(url) ?? url), backend: .static, base: base))
+    }
+
+    /// The default router: backed by the browser history in the browser. Elsewhere, set a router explicitly.
+    public static var shared: Router {
+        Router(state: RouterState.shared)
+    }
+
+    // MARK: reading
+
+    /// The current location. Reading it subscribes to path, query, and hash changes.
+    public var location: Location {
+        state.store.location
+    }
+
+    /// The current query items. Reading it subscribes to query changes only.
+    public var query: QueryItems {
+        state.store.query
+    }
+
+    /// The current query, read as typed parameters. Missing or malformed values keep their defaults.
+    public func query<Query: QueryParams>(_: Query.Type) -> Query {
+        Query(query: state.store.query)
+    }
+
+    /// The current route of type `R`, parsed after where `R` matched (or from `/` if it did not).
+    ///
+    /// ```swift
+    /// if case .settings(.profile)? = router.route(AppRoute.self) { ... }
+    /// ```
+    public func route<R: Route>(_: R.Type) -> R? {
+        let location = state.store.pathLocation
+        guard let start = start(of: R.self, in: location, orNearestMatch: false) else { return nil }
+        return R.match(location, from: start, below: nil)?.route
+    }
+
+    /// Whether `target` is the current path. For `.query(_:)` targets, whether the current query reads the same.
+    public func isActive(_ target: some NavigationTarget, match: ActiveMatch = .exact) -> Bool {
+        let destination = target.navigationDestination
+        return isActive(destination, resolved: destination.resolve(in: self), match: match)
+    }
+
+    func isActive(_ destination: Destination, resolved: Location, match: ActiveMatch) -> Bool {
+        if case let .query(update) = destination.kind {
+            return update.isCurrent(state.store.query)
+        }
+        return state.store.pathLocation.pathMatches(resolved, exact: match == .exact)
+    }
+
+    /// The URL of `target`, including the base path.
+    public func href(_ target: some NavigationTarget) -> String {
+        state.base.url(for: target.navigationDestination.resolve(in: self))
+    }
+
+    // MARK: navigating
+
+    /// Navigates to `target`, adding a history entry.
+    public func push(_ target: some NavigationTarget) {
+        state.navigate(to: target.navigationDestination.resolve(in: self), kind: .push)
+    }
+
+    /// Navigates to `target`, replacing the current history entry.
+    public func replace(_ target: some NavigationTarget) {
+        state.navigate(to: target.navigationDestination.resolve(in: self), kind: .replace)
+    }
+
+    /// Goes back one entry in the history.
+    public func back() {
+        state.traverse(by: -1)
+    }
+
+    /// Goes forward one entry in the history.
+    public func forward() {
+        state.traverse(by: 1)
+    }
+
+    /// Updates the typed query in place, replacing the current history entry. Keys that `Query` does not write are
+    /// kept.
+    ///
+    /// ```swift
+    /// router.updateQuery(SearchQuery.self) { $0.page += 1 }
+    /// ```
+    public func updateQuery<Query: QueryParams>(_: Query.Type, _ update: (inout Query) -> Void) {
+        replace(.query(query(Query.self).updating(update)))
+    }
+
+    // MARK: matches
+
+    /// Where content of `R` starts in the path of `location`: after `R`'s nearest match, optionally falling back to the nearest
+    /// match of any type, else at `/`. `nil` if the path is no longer below that match.
+    func start<R: Route>(of _: R.Type, in location: Location, orNearestMatch: Bool) -> Int? {
+        guard let match = routeMatch?.nearest(ObjectIdentifier(R.self)) ?? (orNearestMatch ? routeMatch : nil) else { return 0 }
+        return match.start(in: location)
+    }
+}
+
+/// How a link or ``Router/isActive(_:match:)`` compares a target with the current path.
+public enum ActiveMatch: Equatable {
+    /// The current path is the target.
+    case exact
+    /// The current path is the target or below it (segment-wise).
+    case prefix
+}
+
+extension EnvironmentValues {
+    /// The router for this part of the view tree.
+    @Entry public var router: Router = .shared
+}
+
+#endif
