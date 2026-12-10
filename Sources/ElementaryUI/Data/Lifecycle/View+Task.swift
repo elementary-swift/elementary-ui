@@ -95,7 +95,8 @@ final class _TaskState<ID: Equatable>: Unmountable {
     }
 }
 
-struct _TaskView<Wrapped: View, ID: Equatable>: View, _Mountable {
+struct _TaskView<Wrapped: MarkupContent & _Mountable, ID: Equatable> {
+    typealias Body = Never
     typealias Tag = Wrapped.Tag
     typealias _MountedNode = _StatefulNode<_TaskState<ID>, Wrapped._MountedNode>
 
@@ -131,6 +132,11 @@ struct _TaskView<Wrapped: View, ID: Equatable>: View, _Mountable {
         Wrapped._patchNode(view.wrapped, node: &node.child, tx: &tx)
     }
 }
+
+extension _TaskView: _Mountable {}
+extension _TaskView: MarkupContent {}
+extension _TaskView: HTML, View where Wrapped: View {}
+extension _TaskView: SVGContent, SVGView where Wrapped: SVGView {}
 
 // server rendering never runs tasks
 extension _TaskView: _ServerTransparentContent {

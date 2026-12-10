@@ -30,7 +30,8 @@ public extension View {
     }
 }
 
-struct _OnChangeView<Wrapped: View, Value: Equatable>: View {
+struct _OnChangeView<Wrapped: MarkupContent & _Mountable, Value: Equatable> {
+    typealias Body = Never
     typealias Tag = Wrapped.Tag
     typealias _MountedNode = _StatefulNode<State, Wrapped._MountedNode>
 
@@ -89,6 +90,11 @@ struct _OnChangeView<Wrapped: View, Value: Equatable>: View {
         Wrapped._patchNode(view.wrapped, node: &node.child, tx: &tx)
     }
 }
+
+extension _OnChangeView: _Mountable {}
+extension _OnChangeView: MarkupContent {}
+extension _OnChangeView: HTML, View where Wrapped: View {}
+extension _OnChangeView: SVGContent, SVGView where Wrapped: SVGView {}
 
 // server rendering never runs change actions
 extension _OnChangeView: _ServerTransparentContent {

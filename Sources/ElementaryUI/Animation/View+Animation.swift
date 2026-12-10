@@ -1,6 +1,6 @@
-struct _TransactionModifierView<Wrapped: View, Value: Equatable>: View {
+struct _TransactionModifierView<Wrapped: MarkupContent & _Mountable, Value: Equatable> {
     public typealias Tag = Wrapped.Tag
-    public typealias Content = Never
+    public typealias Body = Never
     public typealias _MountedNode = _StatefulNode<State, Wrapped._MountedNode>
 
     struct State {
@@ -110,6 +110,11 @@ extension View {
         _TransactionModifierView(view: self, value: value) { $0.animation = animation }
     }
 }
+
+extension _TransactionModifierView: _Mountable {}
+extension _TransactionModifierView: MarkupContent {}
+extension _TransactionModifierView: HTML, View where Wrapped: View {}
+extension _TransactionModifierView: SVGContent, SVGView where Wrapped: SVGView {}
 
 // server rendering never animates
 extension _TransactionModifierView: _ServerTransparentContent {
