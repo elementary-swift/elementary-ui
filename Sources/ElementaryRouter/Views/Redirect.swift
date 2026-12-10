@@ -11,28 +11,28 @@ import ElementaryUI
 ///
 /// During server-side rendering it emits a `<meta http-equiv="refresh">` tag instead.
 @View
-public struct Redirect {
+public struct Redirect<Target: NavigationTarget> {
     @Environment(#Key(\.router)) var router
 
-    let destination: Destination
+    let target: Target
 
     /// Redirects to `target`.
-    public init(to target: some NavigationTarget) {
-        destination = target.navigationDestination
+    public init(to target: Target) {
+        self.target = target
     }
 
     public var body: some View {
         let router = router
-        let destination = destination
+        let target = target
         if router.state.isStatic {
             meta(
                 .custom(name: "http-equiv", value: "refresh"),
-                .custom(name: "content", value: "0; url=\(router.href(destination))")
+                .custom(name: "content", value: "0; url=\(router.href(target))")
             )
         } else {
             EmptyHTML()
                 .onAppear {
-                    router.replace(destination)
+                    router.replace(target)
                 }
         }
     }

@@ -84,6 +84,8 @@ extension QueryParamsMacro: ExtensionMacro {
 
         let access = accessModifier(of: structDecl)
         let reads = names.map { "query.read(\"\($0)\", into: &self.\($0))" }.joined(separator: "\n")
+        let comparisons = (["true"] + names.map { "ElementaryRouter.__routeValuesEqual(lhs.\($0), rhs.\($0))" })
+            .joined(separator: "\n&& ")
         let writes = names.map { "query.write(\"\($0)\", self.\($0), default: defaults.\($0))" }.joined(separator: "\n")
 
         let ext: DeclSyntax = """
@@ -96,6 +98,10 @@ extension QueryParamsMacro: ExtensionMacro {
                 \(raw: access)func write(to query: inout ElementaryRouter.QueryWriter) {
                     \(raw: names.isEmpty ? "" : "let defaults = Self()")
                     \(raw: writes)
+                }
+
+                \(raw: access)static func == (lhs: Self, rhs: Self) -> Bool {
+                    \(raw: comparisons)
                 }
             }
             """

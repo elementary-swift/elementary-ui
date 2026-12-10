@@ -19,6 +19,7 @@ enum URLComponent {
         }
     }
 
+    @inline(never)
     func encode(_ byte: UInt8, into bytes: inout UniqueArray<UInt8>) {
         if allowsUnencoded(byte) {
             bytes.append(byte)

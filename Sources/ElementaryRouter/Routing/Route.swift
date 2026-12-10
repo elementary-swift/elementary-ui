@@ -34,7 +34,9 @@ import BasicContainers
 /// }
 /// ```
 ///
-/// A route value is an absolute ``NavigationTarget``: `router.push(AppRoute.home)`.
+/// A route value is an absolute ``NavigationTarget``: `router.push(AppRoute.home)`. `@Route` generates `==`; a
+/// hand-written route should compare strings with `__routeValuesEqual(_:_:)`, as `String.==` pulls Unicode
+/// normalization into Embedded builds.
 public protocol Route: NavigationTarget {
     /// Parses a route from the remaining path. The whole path must be consumed for the route to match.
     static func parse(from path: inout RouteParser) -> Self?
@@ -63,14 +65,14 @@ public extension Route {
         self = route
     }
 
-    var navigationDestination: Destination {
-        Destination(.absolute(location))
+    func resolve(in router: Router) -> Location {
+        writtenLocation
     }
 }
 
 extension Route {
 
-    var location: Location {
+    var writtenLocation: Location {
         var writer = RouteWriter()
         write(to: &writer)
         return writer.location

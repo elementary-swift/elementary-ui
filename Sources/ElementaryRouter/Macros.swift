@@ -22,7 +22,7 @@
 /// - Every associated value must be bound by the pattern. Query items belong in a ``QueryParams()`` type.
 ///
 /// Cases are matched in declaration order.
-@attached(extension, conformances: Route, names: named(parse), named(write))
+@attached(extension, conformances: Route, names: named(parse), named(write), named(==))
 public macro Route() = #externalMacro(module: "ElementaryRouterMacros", type: "RouteMacro")
 
 /// The path pattern of a case in a ``Route()`` enum.
@@ -42,7 +42,7 @@ public macro Path(_ pattern: String) = #externalMacro(module: "ElementaryRouterM
 ///
 /// Property names are the query keys. Values that write the same as their default are left out.
 /// The macro generates ``QueryParams/init(query:)`` and ``QueryParams/write(to:)``.
-@attached(extension, conformances: QueryParams, names: named(init(query:)), named(write))
+@attached(extension, conformances: QueryParams, names: named(init(query:)), named(write), named(==))
 public macro QueryParams() = #externalMacro(module: "ElementaryRouterMacros", type: "QueryParamsMacro")
 
 #endif

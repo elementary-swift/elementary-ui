@@ -39,6 +39,16 @@ public struct PathRoute: CatchAllRoute {
         if bytes.count > 1 { writer.bytes.append(copying: bytes) }
     }
 
+    public static func == (lhs: PathRoute, rhs: PathRoute) -> Bool {
+        guard lhs.path.utf8Equals(rhs.path), lhs.captures.count == rhs.captures.count else { return false }
+        for i in lhs.captures.indices {
+            let l = lhs.captures[i]
+            let r = rhs.captures[i]
+            guard l.name.utf8Equals(r.name), l.value.utf8Equals(r.value) else { return false }
+        }
+        return true
+    }
+
     /// Whether the path matches `pattern`.
     public func matches(_ pattern: String) -> Bool {
         match(pattern) != nil

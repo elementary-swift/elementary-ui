@@ -44,7 +44,7 @@ public struct NavigationAttempt {
     /// if case .admin? = AppRoute(path: attempt.destination.path) { attempt.redirect(to: AppRoute.home) }
     /// ```
     public mutating func redirect(to target: some NavigationTarget) {
-        redirectTarget = target.navigationDestination.resolve(in: router)
+        redirectTarget = target.resolve(in: router)
     }
 }
 

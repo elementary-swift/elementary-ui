@@ -5,7 +5,7 @@ import ElementaryUI
 import Testing
 
 @Route
-enum DocsRoute: Equatable {
+enum DocsRoute {
     @Path("/") case index
     @Path("/:page") case page(page: String)
 }
@@ -26,7 +26,7 @@ struct TestApp {
             case .settings(let sub):
                 section {
                     RouterAnchor(to: .relative(SettingsRoute.profile), activeMatch: .exact) { "Profile" }
-                    RouterAnchor(to: .relative("teams/core"), activeMatch: .exact) { "Core" }
+                    RouterAnchor(to: .relative(SettingsRoute.team(team: "core")), activeMatch: .exact) { "Core" }
                     switch sub {
                     case .index: p { "settings index" }
                     case .profile: p { "profile" }
@@ -232,7 +232,7 @@ struct RouterRenderingTests {
                     p { "user \(id)" }
                 } else if let m = path.match("/files/*path") {
                     p { "file \(m["path"] ?? "")" }
-                    RouterAnchor(to: .relative("raw")) { "Raw" }
+                    RouterAnchor(to: .path("/raw")) { "Raw" }
                 } else {
                     p { "not found \(path.path)" }
                 }
@@ -331,12 +331,6 @@ struct RouterNavigationTests {
         #expect(router.href(.path("/a#top").query(SearchQuery(q: "x"))) == "/a?q=x#top")
         router.replace(.query(SearchQuery()))
         #expect(router.location.url == "/search")
-    }
-
-    @Test
-    func resolvesRelativeStringWithoutMountFromRoot() {
-        let router = Router.memory(url: "/")
-        #expect(router.href(.relative("a/b?x=1")) == "/a/b?x=1")
     }
 }
 

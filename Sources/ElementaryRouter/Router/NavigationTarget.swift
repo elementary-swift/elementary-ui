@@ -2,7 +2,7 @@
 
 import _UTF8Internals
 
-/// Where navigation goes: a ``Route`` value (absolute), or a ``Destination`` such as `.path("/about")`,
+/// Where navigation goes: a ``Route`` value (absolute), or a target such as `.path("/about")`,
 /// `.relative(SettingsRoute.profile)`, or `.query(SearchQuery(q: "swift"))`.
 ///
 /// ```swift
@@ -10,118 +10,108 @@ import _UTF8Internals
 /// router.push(AppRoute.search.query(SearchQuery(q: "swift")))
 /// RouterAnchor(to: .relative(SettingsRoute.profile)) { "Profile" }
 /// ```
-public protocol NavigationTarget {
-    /// The destination this target navigates to.
-    var navigationDestination: Destination { get }
-}
-
-/// A place to navigate to, resolved against the router that uses it.
 ///
-/// Relative destinations resolve against the matches of that router: a route type against the nearest match of
-/// that type (using one where the type is not matched is a programmer error), a string against the nearest match
-/// of any type, or `/`.
-public struct Destination: NavigationTarget, Equatable {
-    enum Kind: Equatable {
-        case absolute(Location)
-        case relativeRoute(type: ObjectIdentifier, segments: String)
-        case relativeURL(String)
-        case query(QueryUpdate)
+/// Targets keep what they were created from and resolve to a ``Location`` only when used. A relative route resolves
+/// against the nearest match of its type in the router that uses it; using one where the type is not matched is a
+/// programmer error.
+///
+/// Conform your own types to link to places the built-in targets do not cover:
+///
+/// ```swift
+/// struct UserTarget: NavigationTarget {
+///     let user: User
+///
+///     func resolve(in router: Router) -> Location {
+///         Location("/users/\(user.id)")
+///     }
+/// }
+/// ```
+public protocol NavigationTarget: Equatable {
+    /// The location this target navigates to, from the place in the view tree that `router` belongs to.
+    func resolve(in router: Router) -> Location
 
-        static func == (lhs: Kind, rhs: Kind) -> Bool {
-            switch (lhs, rhs) {
-            case let (.absolute(l), .absolute(r)): l == r
-            case let (.relativeRoute(lType, lPath), .relativeRoute(rType, rPath)): lType == rType && lPath.utf8Equals(rPath)
-            case let (.relativeURL(l), .relativeURL(r)): l.utf8Equals(r)
-            case let (.query(l), .query(r)): l == r
-            default: false
-            }
-        }
+    /// Whether the current location of `router` is this target. Reads of `router` are reactive.
+    ///
+    /// The default compares the path of ``resolve(in:)``; see ``Location/isActive(in:match:)``.
+    func isActive(in router: Router, match: ActiveMatch) -> Bool
+}
+
+public extension NavigationTarget {
+    func isActive(in router: Router, match: ActiveMatch) -> Bool {
+        resolve(in: router).isActive(in: router, match: match)
     }
 
-    let kind: Kind
-    /// Replaces the query of an absolute or relative destination.
-    let query: QueryItems?
-
-    init(_ kind: Kind, query: QueryItems? = nil) {
-        self.kind = kind
-        self.query = query
-    }
-
-    public var navigationDestination: Destination { self }
-
-    func resolve(in router: Router) -> Location {
-        let location: Location
-        switch kind {
-        case let .absolute(absolute):
-            location = absolute
-        case let .relativeRoute(type, segments):
-            location = Location(segments, below: router.routeMatch(for: type))
-        case let .relativeURL(url):
-            location = Location(url, below: router.routeMatch)
-        case let .query(update):
-            _ = router.state.store.query  // the result depends on the query, too
-            return update.apply(router.state.store.pathLocation)
-        }
-        return query.map(location.replacingQuery) ?? location
+    /// This target with its query replaced by `query`; on a `.query(_:)` target, that replaces the merged query, too.
+    func query<Query: QueryParams>(_ query: Query) -> TargetWithQuery<Self, Query> {
+        TargetWithQuery(base: self, query: query)
     }
 }
 
-public extension NavigationTarget where Self == Destination {
-    /// An app-relative URL like `/users/1?tab=a`. It must start with `/`.
-    static func path(_ url: String) -> Destination {
-        Destination(.absolute(Location(url)))
+extension Location: NavigationTarget {
+    public func resolve(in router: Router) -> Location {
+        self
     }
 
-    /// `route`, relative to the nearest match of `R`.
-    static func relative<R: Route>(_ route: R) -> Destination {
+    /// Whether the current path of `router` is this path (`.exact`), or this path or below it (`.prefix`).
+    public func isActive(in router: Router, match: ActiveMatch) -> Bool {
+        router.state.store.pathLocation.pathMatches(self, exact: match == .exact)
+    }
+}
+
+/// A route relative to the nearest match of its type; see ``NavigationTarget/relative(_:)``.
+public struct RelativeRouteTarget<R: Route>: NavigationTarget {
+    let route: R
+
+    public func resolve(in router: Router) -> Location {
         var writer = RouteWriter()
         route.write(to: &writer)
-        return Destination(.relativeRoute(type: ObjectIdentifier(R.self), segments: writer.segments))
+        return Location(writer.segments, below: router.routeMatch(for: ObjectIdentifier(R.self)))
+    }
+}
+
+/// The current path with typed query parameters merged in; see ``NavigationTarget/query(_:)``.
+public struct QueryTarget<Query: QueryParams>: NavigationTarget {
+    let query: Query
+
+    public func resolve(in router: Router) -> Location {
+        _ = router.state.store.query  // the result depends on the query, too
+        return query.merged(into: router.state.store.pathLocation)
     }
 
-    /// A URL like `"profile?tab=a"`, appended to the path of the nearest match. `.` and `..` segments are not
-    /// supported.
-    static func relative(_ url: String) -> Destination {
-        Destination(.relativeURL(url))
+    /// Active when the current query reads as `query`.
+    public func isActive(in router: Router, match: ActiveMatch) -> Bool {
+        Query(query: router.state.store.query) == query
+    }
+}
+
+/// A target with its query replaced; see ``NavigationTarget/query(_:)-(Query)``.
+public struct TargetWithQuery<Base: NavigationTarget, Query: QueryParams>: NavigationTarget {
+    let base: Base
+    let query: Query
+
+    public func resolve(in router: Router) -> Location {
+        base.resolve(in: router).replacingQuery(query.queryItems)
+    }
+}
+
+public extension NavigationTarget where Self == Location {
+    /// An app-relative URL like `/users/1?tab=a`. It must start with `/`.
+    static func path(_ url: String) -> Location {
+        Location(url)
+    }
+}
+
+public extension NavigationTarget {
+    /// `route`, relative to the nearest match of `R`.
+    static func relative<R: Route>(_ route: R) -> Self where Self == RelativeRouteTarget<R> {
+        RelativeRouteTarget(route: route)
     }
 
     /// The current path with `query`, keeping the query items that `Query` does not write.
     ///
     /// A link to it is active when the current query reads as `query`.
-    static func query<Query: QueryParams>(_ query: Query) -> Destination {
-        Destination(.query(QueryUpdate(query)))
-    }
-}
-
-public extension NavigationTarget {
-    /// This target with `query` as its query.
-    func query<Query: QueryParams>(_ query: Query) -> Destination {
-        let destination = navigationDestination
-        if case .query = destination.kind { return .query(query) }
-        return Destination(destination.kind, query: query.queryItems)
-    }
-}
-
-/// Typed query parameters to merge into the current query.
-struct QueryUpdate: Equatable {
-    let type: ObjectIdentifier
-    /// The parameters, as written.
-    let written: QueryItems
-    /// The path of a location with these parameters merged into its query.
-    let apply: (Location) -> Location
-    /// Whether a query reads as these parameters.
-    let isCurrent: (QueryItems) -> Bool
-
-    init<Query: QueryParams>(_ query: Query) {
-        let written = query.queryItems
-        type = ObjectIdentifier(Query.self)
-        self.written = written
-        apply = { query.merged(into: $0) }
-        isCurrent = { Query(query: $0).queryItems == written }
-    }
-
-    static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.type == rhs.type && lhs.written == rhs.written
+    static func query<Query: QueryParams>(_ query: Query) -> Self where Self == QueryTarget<Query> {
+        QueryTarget(query: query)
     }
 }
 

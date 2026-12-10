@@ -16,10 +16,10 @@ import ElementaryUI
 /// It renders a real `<a href>`; add attributes as on any `a` (the router sets `href`). Clicks are handled by the
 /// router's link interception, so the link also works for middle clicks, "open in new tab", and server-rendered HTML.
 @View
-public struct RouterAnchor<Content: View> {
+public struct RouterAnchor<Target: NavigationTarget, Content: View> {
     @Environment(#Key(\.router)) var router
 
-    let destination: Destination
+    let target: Target
     let activeMatch: ActiveMatch?
     let content: Content
 
@@ -29,19 +29,18 @@ public struct RouterAnchor<Content: View> {
     /// `"page"` for `.exact`, `"true"` for `.prefix`. Style it with CSS: `a[aria-current] { ... }`. Without it, the
     /// link does not track the current location.
     public init(
-        to target: some NavigationTarget,
+        to target: Target,
         activeMatch: ActiveMatch? = nil,
         @ContentBuilder content: () -> Content
     ) {
-        destination = target.navigationDestination
+        self.target = target
         self.activeMatch = activeMatch
         self.content = content()
     }
 
     public var body: some View<HTMLTag.a> {
-        let resolved = destination.resolve(in: router)
-        let isActive = activeMatch.map { router.isActive(destination, resolved: resolved, match: $0) } ?? false
-        a(.href(router.state.base.url(for: resolved))) { content }
+        let isActive = activeMatch.map { target.isActive(in: router, match: $0) } ?? false
+        a(.href(router.href(target))) { content }
             .attributes(.custom(name: "aria-current", value: activeMatch == .prefix ? "true" : "page"), when: isActive)
     }
 }

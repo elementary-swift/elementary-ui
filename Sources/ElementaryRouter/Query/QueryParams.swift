@@ -26,7 +26,7 @@ import _UTF8Internals
 ///
 /// Missing or malformed values keep their defaults. When a router merges parameters into a query, it keeps the
 /// items whose keys the parameters do not write.
-public protocol QueryParams {
+public protocol QueryParams: Equatable {
     /// Reads the parameters from `query`.
     init(query: QueryItems)
     /// Writes every parameter.
@@ -69,6 +69,15 @@ public protocol QueryValue {
     init?(query: QueryItems, key: String)
     /// Appends the value for `key`.
     func write(to query: inout QueryWriter, key: String)
+    /// Whether two values are equal. Strings compare their UTF-8 bytes, which keeps Unicode normalization out of
+    /// Embedded builds; the generated `==` of routes and query parameters uses this.
+    static func _routeValuesEqual(_ lhs: Self, _ rhs: Self) -> Bool
+}
+
+/// Used by the `==` that `@Route` and `@QueryParams` generate.
+@inlinable
+public func __routeValuesEqual<Value: QueryValue>(_ lhs: Value, _ rhs: Value) -> Bool {
+    Value._routeValuesEqual(lhs, rhs)
 }
 
 public extension RouteParameter {
@@ -85,6 +94,11 @@ public extension RouteParameter {
 
     func write(to query: inout QueryWriter, key: String) {
         query.append(key, routeParameter)
+    }
+
+    @inlinable
+    static func _routeValuesEqual(_ lhs: Self, _ rhs: Self) -> Bool {
+        lhs == rhs
     }
 }
 
@@ -112,6 +126,15 @@ extension Optional: QueryValue where Wrapped: RouteParameter {
     public func write(to query: inout QueryWriter, key: String) {
         self?.write(to: &query, key: key)
     }
+
+    @inlinable
+    public static func _routeValuesEqual(_ lhs: Self, _ rhs: Self) -> Bool {
+        switch (lhs, rhs) {
+        case (nil, nil): true
+        case let (lhs?, rhs?): Wrapped._routeValuesEqual(lhs, rhs)
+        default: false
+        }
+    }
 }
 
 extension Array: QueryValue where Element: RouteParameter {
@@ -131,6 +154,15 @@ extension Array: QueryValue where Element: RouteParameter {
         for element in self {
             element.write(to: &query, key: key)
         }
+    }
+
+    @inlinable
+    public static func _routeValuesEqual(_ lhs: Self, _ rhs: Self) -> Bool {
+        guard lhs.count == rhs.count else { return false }
+        for i in lhs.indices where !Element._routeValuesEqual(lhs[i], rhs[i]) {
+            return false
+        }
+        return true
     }
 }
 
