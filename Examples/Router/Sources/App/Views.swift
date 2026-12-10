@@ -14,6 +14,8 @@ struct AppView {
                 RouterAnchor(to: AppRoute.settings(.index), activeMatch: .prefix) { "Settings" }
                 RouterAnchor(to: AppRoute.docs, activeMatch: .prefix) { "Docs" }
                 a(.href(router.href(AppRoute.user(id: 2)))) { "Plain <a> to user 2" }
+                RouterAnchor(to: AppRoute.oldProfile) { "Old profile URL" }
+                RouterAnchor(to: .path("/nope")) { "Broken link" }
             }
         }
         main {
@@ -24,9 +26,10 @@ struct AppView {
                 case .search: SearchPage()
                 case .settings: SettingsSection()
                 case .docs: DocsSection()
+                case .oldProfile: Redirect(to: AppRoute.settings(.profile))
                 }
             } notFound: {
-                h1 { "Not found" }
+                NotFoundPage()
             }
         }
     }
@@ -40,6 +43,17 @@ struct HomePage {
         div(.class("tall")) {}
         a(.href("#bottom")) { "jump" }
         p(.id("bottom")) { "bottom" }
+    }
+}
+
+@View
+struct NotFoundPage {
+    @Environment(#Key(\.router)) var router
+
+    var body: some View {
+        h1 { "Not found" }
+        p { "Nothing lives at \(router.location.path)." }
+        RouterAnchor(to: AppRoute.home) { "Go home" }
     }
 }
 

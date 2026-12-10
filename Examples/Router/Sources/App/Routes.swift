@@ -7,6 +7,7 @@ enum AppRoute {
     @Path("/search") case search
     @Path("/settings") case settings(SettingsRoute)
     @Path("/docs/*") case docs
+    @Path("/profile") case oldProfile
 }
 
 @Route
