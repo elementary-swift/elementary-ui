@@ -6,7 +6,7 @@ final class _TransitionState {
     }
 }
 
-struct _TransitionNode<V: View>: ~Copyable {
+struct _TransitionNode<V: MarkupContent & _Mountable>: ~Copyable {
     private let transition: _TransitionState
     private var wrappedNode: V._MountedNode
 
