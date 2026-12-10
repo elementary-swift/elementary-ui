@@ -250,11 +250,11 @@ struct RouteParsingTests {
     }
 
     @Test
-    func mountsEndAtSegmentBoundaries() {
-        let mount = Mount(parent: nil, type: nil, url: "/settings/a", end: 9)
-        #expect(mount.start(in: Location("/settings/b")) == 9)
-        #expect(mount.start(in: Location("/settings")) == 9)
-        #expect(mount.start(in: Location("/settingsx")) == nil)
+    func matchesEndAtSegmentBoundaries() {
+        let match = RouteMatch(parent: nil, type: nil, url: "/settings/a", prefixEnd: 9)
+        #expect(match.start(in: Location("/settings/b")) == 9)
+        #expect(match.start(in: Location("/settings")) == 9)
+        #expect(match.start(in: Location("/settingsx")) == nil)
     }
 }
 

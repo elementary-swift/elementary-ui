@@ -83,7 +83,8 @@ extension RouterState {
         let location = Location(base.strip(url) ?? url)
         let state = RouterState(location: location, backend: .browser(driver), base: base)
         state.index = index
-        if !base.url(for: location).utf8Equals(url) { driver.replace(base.url(for: location), index) }
+        let normalURL = base.url(for: location)
+        if !normalURL.utf8Equals(url) { driver.replace(normalURL, index) }
         bridge.onNavigate = { url in
             guard let url = base.strip(url) else { return false }
             state.navigate(to: Location(url), kind: .push)

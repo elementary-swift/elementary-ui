@@ -6,7 +6,7 @@ import ElementaryUI
 ///
 /// ```swift
 /// RouterAnchor(to: AppRoute.user(id: 42)) { "Alice" }                          // absolute
-/// RouterAnchor(to: .relative(SettingsRoute.profile)) { "Profile" }             // relative to SettingsRoute's mount
+/// RouterAnchor(to: .relative(SettingsRoute.profile)) { "Profile" }             // relative to where SettingsRoute matched
 /// RouterAnchor(to: AppRoute.search.query(SearchQuery(q: "swift"))) { "Search" }
 /// RouterAnchor(to: .query(TabQuery(tab: .images))) { "Images" }                // current path, new query
 /// RouterAnchor(to: AppRoute.settings(.index), activeMatch: .prefix) { "Settings" }

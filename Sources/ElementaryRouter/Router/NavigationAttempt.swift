@@ -38,7 +38,7 @@ public struct NavigationAttempt {
         isCancelled = true
     }
 
-    /// Navigates to `target` instead. Relative targets resolve against the mounts of the view that registered the guard.
+    /// Navigates to `target` instead. Relative targets resolve against the matches of the view that registered the guard.
     ///
     /// ```swift
     /// if case .admin? = AppRoute(path: attempt.destination.path) { attempt.redirect(to: AppRoute.home) }

@@ -76,18 +76,18 @@ extension Route {
         return writer.location
     }
 
-    /// Parses the path of `location` from the byte offset `start`, returning the route and the innermost mount it leaves for
+    /// Parses the path of `location` from the byte offset `start`, returning the route and the innermost match it leaves for
     /// content below it.
-    static func match(_ location: Location, from start: Int, below parent: Mount?) -> (route: Self, mount: Mount)? {
+    static func match(_ location: Location, from start: Int, below parent: RouteMatch?) -> (route: Self, match: RouteMatch)? {
         let url = location.url
         let bytes = url.utf8Span.span
         var parser = RouteParser(bytes.extracting(location.pathRange), from: start)
         guard let route = parse(from: &parser), parser.isAtEnd else { return nil }
-        var mount = Mount(parent: parent, type: ObjectIdentifier(Self.self), url: url, end: start)
-        for i in parser.mounts.indices {
-            mount = Mount(parent: mount, type: parser.mounts[i].type, url: url, end: parser.mounts[i].end)
+        var match = RouteMatch(parent: parent, type: ObjectIdentifier(Self.self), url: url, prefixEnd: start)
+        for i in parser.matches.indices {
+            match = RouteMatch(parent: match, type: parser.matches[i].type, url: url, prefixEnd: parser.matches[i].prefixEnd)
         }
-        return (route, mount)
+        return (route, match)
     }
 }
 

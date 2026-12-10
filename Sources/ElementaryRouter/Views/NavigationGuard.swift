@@ -47,7 +47,7 @@ struct _NavigationGuardView<Wrapped: View> {
             .receive(NavigationGuardSource(state: router.state, navigationGuard: navigationGuard)) { _ in }
     }
 
-    /// The guard outlives this render, so it must see the latest handler and mounts.
+    /// The guard outlives this render, so it must see the latest handler and matches.
     private func update() {
         navigationGuard.router = router
         navigationGuard.handler = handler

@@ -1,5 +1,6 @@
 #if ExperimentalRouter
 
+import BasicContainers
 import _UTF8Internals
 
 /// The path as a route, matched with string patterns. Meant for quick samples; prefer a ``Route()`` enum for real
@@ -26,7 +27,10 @@ public struct PathRoute: CatchAllRoute {
 
     public static func parse(catchingAll path: inout RouteParser) -> PathRoute {
         let range = path.scanner.rest()
-        return PathRoute(path: "/" + String(utf8: path.scanner.bytes.extracting(range)), captures: [])
+        guard !range.isEmpty else { return PathRoute(path: "/", captures: []) }
+        // a non-empty rest follows a "/"
+        let bytes = path.scanner.bytes.extracting((range.lowerBound - 1)..<range.upperBound)
+        return PathRoute(path: String(utf8: bytes), captures: [])
     }
 
     public func write(to writer: inout RouteWriter) {

@@ -12,7 +12,7 @@ import Reactivity
 ///     var body: some View {
 ///         button { "Done" }.onClick {
 ///             router.push(AppRoute.home)                          // absolute
-///             router.replace(.relative(SettingsRoute.index))      // relative to SettingsRoute's mount
+///             router.replace(.relative(SettingsRoute.index))      // relative to where SettingsRoute matched
 ///         }
 ///     }
 /// }
@@ -24,16 +24,16 @@ import Reactivity
 /// when the location changes. Path and query are tracked separately.
 public struct Router: Equatable {
     let state: RouterState
-    /// The innermost mount of the view reading this router.
-    let mount: Mount?
+    /// The innermost match of the view reading this router.
+    let routeMatch: RouteMatch?
 
-    init(state: RouterState, mount: Mount? = nil) {
+    init(state: RouterState, routeMatch: RouteMatch? = nil) {
         self.state = state
-        self.mount = mount
+        self.routeMatch = routeMatch
     }
 
     public static func == (lhs: Router, rhs: Router) -> Bool {
-        lhs.state === rhs.state && Mount.chainsEqual(lhs.mount, rhs.mount)
+        lhs.state === rhs.state && RouteMatch.chainsEqual(lhs.routeMatch, rhs.routeMatch)
     }
 
     // MARK: creating routers
@@ -73,14 +73,14 @@ public struct Router: Equatable {
         Query(query: state.store.query)
     }
 
-    /// The current route of type `R`, parsed after `R`'s mount (or from `/` if `R` is not mounted).
+    /// The current route of type `R`, parsed after where `R` matched (or from `/` if it did not).
     ///
     /// ```swift
     /// if case .settings(.profile)? = router.route(AppRoute.self) { ... }
     /// ```
     public func route<R: Route>(_: R.Type) -> R? {
         let location = state.store.pathLocation
-        guard let start = start(of: R.self, in: location, orNearestMount: false) else { return nil }
+        guard let start = start(of: R.self, in: location, orNearestMatch: false) else { return nil }
         return R.match(location, from: start, below: nil)?.route
     }
 
@@ -134,13 +134,13 @@ public struct Router: Equatable {
         replace(.query(query(Query.self).updating(update)))
     }
 
-    // MARK: mounts
+    // MARK: matches
 
-    /// Where content of `R` starts in the path of `location`: after `R`'s nearest mount, optionally falling back to the nearest
-    /// mount of any type, else at `/`. `nil` if the path is no longer below that mount.
-    func start<R: Route>(of _: R.Type, in location: Location, orNearestMount: Bool) -> Int? {
-        guard let mount = mount?.nearest(ObjectIdentifier(R.self)) ?? (orNearestMount ? mount : nil) else { return 0 }
-        return mount.start(in: location)
+    /// Where content of `R` starts in the path of `location`: after `R`'s nearest match, optionally falling back to the nearest
+    /// match of any type, else at `/`. `nil` if the path is no longer below that match.
+    func start<R: Route>(of _: R.Type, in location: Location, orNearestMatch: Bool) -> Int? {
+        guard let match = routeMatch?.nearest(ObjectIdentifier(R.self)) ?? (orNearestMatch ? routeMatch : nil) else { return 0 }
+        return match.start(in: location)
     }
 }
 

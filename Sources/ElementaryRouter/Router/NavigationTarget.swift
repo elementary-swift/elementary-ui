@@ -17,8 +17,8 @@ public protocol NavigationTarget {
 
 /// A place to navigate to, resolved against the router that uses it.
 ///
-/// Relative destinations resolve against the mounts of that router: a route type against the nearest mount of
-/// that type (using one where the type is not mounted is a programmer error), a string against the nearest mount
+/// Relative destinations resolve against the matches of that router: a route type against the nearest match of
+/// that type (using one where the type is not matched is a programmer error), a string against the nearest match
 /// of any type, or `/`.
 public struct Destination: NavigationTarget, Equatable {
     enum Kind: Equatable {
@@ -40,7 +40,7 @@ public struct Destination: NavigationTarget, Equatable {
 
     let kind: Kind
     /// Replaces the query of an absolute or relative destination.
-    var query: QueryItems?
+    let query: QueryItems?
 
     init(_ kind: Kind, query: QueryItems? = nil) {
         self.kind = kind
@@ -50,28 +50,19 @@ public struct Destination: NavigationTarget, Equatable {
     public var navigationDestination: Destination { self }
 
     func resolve(in router: Router) -> Location {
+        let location: Location
         switch kind {
-        case let .absolute(location):
-            guard let query else { return location }
-            return location.replacingQuery(query)
+        case let .absolute(absolute):
+            location = absolute
         case let .relativeRoute(type, segments):
-            let prefix = router.mountPrefix(for: type)
-            let query = query ?? .empty
-            let queryText = query.storage
-            var builder = LocationBuilder()
-            builder.appendPath(prefix.utf8Span.span)
-            builder.appendPath(segments.utf8Span.span)
-            builder.endPath()
-            builder.appendQuery(queryText.utf8Span.span.extracting(query.range))
-            return builder.finish()
+            location = Location(segments, below: router.routeMatch(for: type))
         case let .relativeURL(url):
-            let location = Location(parsing: url, below: router.mount?.prefix ?? "")
-            guard let query else { return location }
-            return location.replacingQuery(query)
+            location = Location(url, below: router.routeMatch)
         case let .query(update):
             _ = router.state.store.query  // the result depends on the query, too
             return update.apply(router.state.store.pathLocation)
         }
+        return query.map(location.replacingQuery) ?? location
     }
 }
 
@@ -81,14 +72,14 @@ public extension NavigationTarget where Self == Destination {
         Destination(.absolute(Location(url)))
     }
 
-    /// `route`, relative to the nearest mount of `R`.
+    /// `route`, relative to the nearest match of `R`.
     static func relative<R: Route>(_ route: R) -> Destination {
         var writer = RouteWriter()
         route.write(to: &writer)
         return Destination(.relativeRoute(type: ObjectIdentifier(R.self), segments: writer.segments))
     }
 
-    /// A URL like `"profile?tab=a"`, appended to the path of the nearest mount. `.` and `..` segments are not
+    /// A URL like `"profile?tab=a"`, appended to the path of the nearest match. `.` and `..` segments are not
     /// supported.
     static func relative(_ url: String) -> Destination {
         Destination(.relativeURL(url))
@@ -135,13 +126,11 @@ struct QueryUpdate: Equatable {
 }
 
 extension Router {
-    /// The path of the nearest mount of `type`, for relative navigation.
-    func mountPrefix(for type: ObjectIdentifier) -> String {
-        guard let mount = mount?.nearest(type) else {
-            assertionFailure("Relative navigation to a route type that is not mounted here; use an absolute route.")
-            return ""
-        }
-        return mount.prefix
+    /// The nearest match of `type`, for relative navigation.
+    func routeMatch(for type: ObjectIdentifier) -> RouteMatch? {
+        let match = routeMatch?.nearest(type)
+        assert(match != nil, "Relative navigation to a route type that is not matched here; use an absolute route.")
+        return match
     }
 }
 

@@ -170,12 +170,10 @@ public struct QueryWriter: ~Copyable {
         markWritten(key)
         let start = bytes.count
         value.write(to: &self, key: key)
-        let separator = start > queryStart && bytes.count > start ? 1 : 0
-        var writtenDefault = QueryWriter(keeping: .empty)
-        defaultValue.write(to: &writtenDefault, key: key)
-        if bytesEqual(bytes.span.extracting((start + separator)...), writtenDefault.bytes.span) {
-            bytes.removeLast(bytes.count - start)
-        }
+        let middle = bytes.count
+        defaultValue.write(to: &self, key: key)
+        let isDefault = bytesEqual(written(start..<middle), written(middle..<bytes.count))
+        bytes.removeLast(bytes.count - (isDefault ? start : middle))
     }
 
     /// Appends one `key=value` item. An empty value writes a bare key (`?debug`), never `?debug=`.
@@ -198,9 +196,8 @@ public struct QueryWriter: ~Copyable {
     /// The location of a writer created with ``init(below:)``.
     consuming func finishLocation() -> Location {
         appendKept()
-        let pathEnd = queryStart - 1
         if bytes.count == queryStart { bytes.removeLast() }
-        return Location(url: String(utf8: bytes.span), pathEnd: pathEnd, queryEnd: bytes.count)
+        return Location(normalized: String(utf8: bytes.span))
     }
 
     private mutating func appendKept() {
@@ -229,6 +226,13 @@ public struct QueryWriter: ~Copyable {
     private mutating func markWritten(_ key: String) {
         if !writtenKeys.isEmpty, writtenKeys[writtenKeys.count - 1].utf8Equals(key) { return }
         writtenKeys.append(key)
+    }
+
+    /// The bytes written in `range`, without their leading separator.
+    @_lifetime(borrow self)
+    private func written(_ range: Range<Int>) -> Span<UInt8> {
+        let separator = range.lowerBound > queryStart && !range.isEmpty ? 1 : 0
+        return bytes.span.extracting((range.lowerBound + separator)..<range.upperBound)
     }
 
     private mutating func appendSeparator() {

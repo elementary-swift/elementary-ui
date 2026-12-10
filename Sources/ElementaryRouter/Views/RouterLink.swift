@@ -6,7 +6,7 @@ import ElementaryUI
 ///
 /// ```swift
 /// RouterLink(to: AppRoute.user(id: 42)) { "Alice" }                       // absolute
-/// RouterLink(to: .relative(SettingsRoute.profile)) { "Profile" }          // relative to SettingsRoute's mount
+/// RouterLink(to: .relative(SettingsRoute.profile)) { "Profile" }          // relative to where SettingsRoute matched
 /// RouterLink(to: AppRoute.search.query(SearchQuery(q: "swift"))) { "Search" }
 /// RouterLink(to: .query(TabQuery(tab: .images))) { "Images" }             // current path, new query
 /// RouterLink(to: .path("/about")) { "About" }

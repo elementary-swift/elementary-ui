@@ -15,9 +15,7 @@ public struct RouteWriter: ~Copyable {
 
     /// The written path as a location.
     var location: Location {
-        let url = bytes.isEmpty ? "/" : String(utf8: bytes.span)
-        let count = url.utf8Span.count
-        return Location(url: url, pathEnd: count, queryEnd: count)
+        Location(normalized: bytes.isEmpty ? "/" : String(utf8: bytes.span))
     }
 
     /// Appends one segment. An empty value writes nothing, as paths have no empty segments.

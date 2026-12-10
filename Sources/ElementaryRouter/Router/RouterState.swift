@@ -79,7 +79,7 @@ final class RouterState {
     }
 
     let store: LocationStore
-    var backend: Backend
+    let backend: Backend
     let base: BasePath
 
     /// The in-memory history entries (only used by the memory backend).
@@ -119,7 +119,7 @@ final class RouterState {
     /// traversal.
     @discardableResult
     func navigate(to destination: Location, kind: NavigationKind, delta: Int = 0, redirects: Int = 0) -> Bool {
-        if case .static = backend { return false }
+        if isStatic { return false }
 
         guard !isNavigating else {
             assertionFailure("Navigating from within a navigation guard is not supported; use attempt.redirect(to:)")

@@ -152,7 +152,7 @@ struct RouterRenderingTests {
     }
 
     @Test
-    func resolvesRelativeLinksAgainstNestedMount() {
+    func resolvesRelativeLinksAgainstNestedMatch() {
         #expect(
             render("/settings")
                 == settingsNav
@@ -248,7 +248,7 @@ struct RouterRenderingTests {
     }
 
     @Test
-    func stringPatternsResolveBelowTheirMount() {
+    func stringPatternsResolveBelowTheirMatch() {
         let html = RouteReader(AppRoute.self) { route in
             if case .docs = route {
                 RouteReader(PathRoute.self) { path in

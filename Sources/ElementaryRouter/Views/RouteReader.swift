@@ -22,9 +22,9 @@ import ElementaryUI
 /// }
 /// ```
 ///
-/// A `RouteReader` parses the path that remains after its enclosing mount: after an outer route
+/// A `RouteReader` parses the path that remains after its enclosing match: after an outer route
 /// that embeds `R`, or after an opaque `*` tail of an outer route, or the whole path at the root.
-/// Content below it sees a ``Router`` that knows these mounts, so `.relative(_:)` targets resolve correctly.
+/// Content below it sees a ``Router`` that knows these matches, so `.relative(_:)` targets resolve correctly.
 @View
 public struct RouteReader<R: Route, Content: View, NotFound: View> {
     @Environment(#Key(\.router)) var router
@@ -50,11 +50,13 @@ public struct RouteReader<R: Route, Content: View, NotFound: View> {
 
     public var body: some View {
         let location = router.state.store.pathLocation
-        let start = router.start(of: R.self, in: location, orNearestMount: true)
-        let matched = start.flatMap { R.match(location, from: $0, below: router.mount) }
+        let start = router.start(of: R.self, in: location, orNearestMatch: true)
+        let matched = start.flatMap { R.match(location, from: $0, below: router.routeMatch) }
         let childRouter = Router(
             state: router.state,
-            mount: matched?.mount ?? Mount(parent: router.mount, type: ObjectIdentifier(R.self), url: location.url, end: start ?? 0)
+            // without a route, not-found content still resolves relative targets from where `R` starts
+            routeMatch: matched?.match
+                ?? RouteMatch(parent: router.routeMatch, type: ObjectIdentifier(R.self), url: location.url, prefixEnd: start ?? 0)
         )
         let route = matched?.route
 

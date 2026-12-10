@@ -9,7 +9,7 @@ import BasicContainers
 public struct RouteParser: ~Copyable, ~Escapable {
     var scanner: PathScanner
     /// Where nested route types and opaque tails start, recorded while parsing.
-    var mounts = UniqueArray<Mount.Record>()
+    var matches = UniqueArray<RouteMatch.Record>()
 
     @_lifetime(copy path)
     init(_ path: Span<UInt8>, from start: Int) {
@@ -65,9 +65,9 @@ public struct RouteParser: ~Copyable, ~Escapable {
 
     /// Consumes the rest of the path as a nested route. Relative links to `Nested` resolve against this point.
     public mutating func route<Nested: Route>(_: Nested.Type) -> Nested? {
-        mounts.append(Mount.Record(type: ObjectIdentifier(Nested.self), end: scanner.position))
+        matches.append(RouteMatch.Record(type: ObjectIdentifier(Nested.self), prefixEnd: scanner.position))
         guard let route = attempt({ Nested.parse(from: &$0) }) else {
-            _ = mounts.removeLast()
+            _ = matches.removeLast()
             return nil
         }
         return route
@@ -75,17 +75,17 @@ public struct RouteParser: ~Copyable, ~Escapable {
 
     /// Leaves the rest of the path to a nested ``RouteReader``.
     public mutating func tail() {
-        mounts.append(Mount.Record(type: nil, end: scanner.position))
+        matches.append(RouteMatch.Record(type: nil, prefixEnd: scanner.position))
         scanner.position = scanner.bytes.count
     }
 
     /// Runs `body`, and undoes everything it consumed if it returns `nil`.
     public mutating func attempt<Result>(_ body: (inout RouteParser) -> Result?) -> Result? {
         let position = scanner.position
-        let mountCount = mounts.count
+        let matchCount = matches.count
         guard let result = body(&self) else {
             scanner.position = position
-            mounts.removeLast(mounts.count - mountCount)
+            matches.removeLast(matches.count - matchCount)
             return nil
         }
         return result
