@@ -108,6 +108,21 @@ final class RouteMacroDiagnosticsTests: XCTestCase {
                             path.segment("docs")
                         }
                     }
+
+                    public static func == (lhs: Self, rhs: Self) -> Bool {
+                        switch (lhs, rhs) {
+                        case (.home, .home):
+                            true
+                        case (.user(let l0), .user(let r0)):
+                            ElementaryRouter.__routeValuesEqual(l0, r0)
+                        case (.settings(let l0), .settings(let r0)):
+                            l0 == r0
+                        case (.docs, .docs):
+                            true
+                        default:
+                            false
+                        }
+                    }
                 }
                 """,
             macros: macros
@@ -142,6 +157,13 @@ final class RouteMacroDiagnosticsTests: XCTestCase {
                         switch self {
                         case .any:
                             break
+                        }
+                    }
+
+                    static func == (lhs: Self, rhs: Self) -> Bool {
+                        switch (lhs, rhs) {
+                        case (.any, .any):
+                            true
                         }
                     }
                 }

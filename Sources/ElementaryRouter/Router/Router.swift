@@ -18,7 +18,7 @@ import Reactivity
 /// }
 /// ```
 ///
-/// Every navigation API takes a ``NavigationTarget``: a route value (absolute) or a ``Destination``.
+/// Every navigation API takes a ``NavigationTarget``: a route value (absolute), or `.path(_:)`, `.relative(_:)`, `.query(_:)`.
 ///
 /// Reads (``location``, ``query``, ``route(_:)``, ``isActive(_:match:)``) are reactive: views that read them update
 /// when the location changes. Path and query are tracked separately.
@@ -86,32 +86,24 @@ public struct Router: Equatable {
 
     /// Whether `target` is the current path. For `.query(_:)` targets, whether the current query reads the same.
     public func isActive(_ target: some NavigationTarget, match: ActiveMatch = .exact) -> Bool {
-        let destination = target.navigationDestination
-        return isActive(destination, resolved: destination.resolve(in: self), match: match)
-    }
-
-    func isActive(_ destination: Destination, resolved: Location, match: ActiveMatch) -> Bool {
-        if case let .query(update) = destination.kind {
-            return update.isCurrent(state.store.query)
-        }
-        return state.store.pathLocation.pathMatches(resolved, exact: match == .exact)
+        target.isActive(in: self, match: match)
     }
 
     /// The URL of `target`, including the base path.
     public func href(_ target: some NavigationTarget) -> String {
-        state.base.url(for: target.navigationDestination.resolve(in: self))
+        state.base.url(for: target.resolve(in: self))
     }
 
     // MARK: navigating
 
     /// Navigates to `target`, adding a history entry.
     public func push(_ target: some NavigationTarget) {
-        state.navigate(to: target.navigationDestination.resolve(in: self), kind: .push)
+        state.navigate(to: target.resolve(in: self), kind: .push)
     }
 
     /// Navigates to `target`, replacing the current history entry.
     public func replace(_ target: some NavigationTarget) {
-        state.navigate(to: target.navigationDestination.resolve(in: self), kind: .replace)
+        state.navigate(to: target.resolve(in: self), kind: .replace)
     }
 
     /// Goes back one entry in the history.
@@ -131,7 +123,7 @@ public struct Router: Equatable {
     /// router.updateQuery(SearchQuery.self) { $0.page += 1 }
     /// ```
     public func updateQuery<Query: QueryParams>(_: Query.Type, _ update: (inout Query) -> Void) {
-        replace(.query(query(Query.self).updating(update)))
+        replace(QueryTarget(query: query(Query.self).updating(update)))
     }
 
     // MARK: matches

@@ -4,7 +4,7 @@
 import Testing
 
 @Route
-enum AppRoute: Equatable {
+enum AppRoute {
     @Path("/") case home
     @Path("/users/:id") case user(id: Int)
     @Path("/users/:id/posts/:kind") case userPosts(id: Int, kind: PostKind)
@@ -16,13 +16,13 @@ enum AppRoute: Equatable {
 }
 
 @Route
-enum SettingsRoute: Equatable {
+enum SettingsRoute {
     @Path("/") case index
     @Path("/profile") case profile
     @Path("/teams/:team") case team(team: String)
 }
 
-enum PostKind: String, RouteParameter {
+enum PostKind: String, CaseIterable, RouteParameter {
     case drafts, published
 }
 
@@ -111,6 +111,14 @@ struct TabQuery {
 
 @Suite
 struct RouteParsingTests {
+    @Test
+    func pathRoutesCompareCaptures() {
+        let path = PathRoute(path: "/42")!
+        #expect(path.match("/:id") == path.match("/:id"))
+        #expect(path.match("/:id") != path.match("/:slug"))
+        #expect(path != path.match("/:id"))
+    }
+
     @Test(
         arguments: [
             ("/", AppRoute.home),
@@ -163,7 +171,7 @@ struct RouteParsingTests {
         ] as [(AppRoute, String)]
     )
     func prints(route: AppRoute, path: String) {
-        #expect(route.location.url == path)
+        #expect(route.writtenLocation.url == path)
     }
 
     @Test
@@ -223,7 +231,7 @@ struct RouteParsingTests {
         #expect(HandWrittenRoute(path: "/users/7/") == .user(id: 7))
         #expect(HandWrittenRoute(path: "/users/7/x") == nil)
         #expect(HandWrittenRoute(path: "/settings/teams/a%20b") == .settings(.team(team: "a b")))
-        #expect(HandWrittenRoute.settings(.team(team: "a/b")).location.url == "/settings/teams/a%2Fb")
+        #expect(HandWrittenRoute.settings(.team(team: "a/b")).writtenLocation.url == "/settings/teams/a%2Fb")
         #expect(HandWrittenQuery(query: QueryItems("page=2&x=1")) == HandWrittenQuery(page: 2))
         #expect(HandWrittenQuery(q: "a").queryItems.description == "q=a")
     }

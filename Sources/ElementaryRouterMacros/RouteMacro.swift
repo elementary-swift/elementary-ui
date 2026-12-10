@@ -175,6 +175,11 @@ extension RouteMacro: ExtensionMacro {
         let parseCode = cases.map(generateParse).joined(separator: "\n")
         let writeCode = cases.map(generateWrite).joined(separator: "\n")
         let switchBody = cases.isEmpty ? "break" : "switch self {\n\(writeCode)\n}"
+        let equalCases = cases.map(generateEqual).joined(separator: "\n")
+        let equalBody =
+            cases.isEmpty
+            ? "true"
+            : "switch (lhs, rhs) {\n\(equalCases)\n\(cases.count > 1 ? "default: false\n" : "")}"
 
         let ext: DeclSyntax = """
             extension \(type.trimmed): ElementaryRouter.Route {
@@ -185,6 +190,10 @@ extension RouteMacro: ExtensionMacro {
 
                 \(raw: access)func write(to path: inout ElementaryRouter.RouteWriter) {
                     \(raw: switchBody)
+                }
+
+                \(raw: access)static func == (lhs: Self, rhs: Self) -> Bool {
+                    \(raw: equalBody)
                 }
             }
             """
@@ -313,6 +322,18 @@ extension RouteMacro: ExtensionMacro {
         if endsWithTail { lines.append("$0.tail()") }
         lines.append("return \(construction)")
         return "if let route: Self = path.attempt({\n\(lines.joined(separator: "\n"))\n}) { return route }"
+    }
+
+    /// Strings compare by UTF-8 bytes, so a generated `==` never pulls in Unicode normalization.
+    private static func generateEqual(_ routeCase: RouteCase) -> String {
+        guard !routeCase.values.isEmpty else { return "case (.\(routeCase.name), .\(routeCase.name)): true" }
+        let indices = routeCase.values.indices
+        let lhs = indices.map { "let l\($0)" }.joined(separator: ", ")
+        let rhs = indices.map { "let r\($0)" }.joined(separator: ", ")
+        let comparisons = indices.map { index in
+            index == routeCase.nestedIndex ? "l\(index) == r\(index)" : "ElementaryRouter.__routeValuesEqual(l\(index), r\(index))"
+        }
+        return "case (.\(routeCase.name)(\(lhs)), .\(routeCase.name)(\(rhs))): \(comparisons.joined(separator: " && "))"
     }
 
     private static func generateWrite(_ routeCase: RouteCase) -> String {
