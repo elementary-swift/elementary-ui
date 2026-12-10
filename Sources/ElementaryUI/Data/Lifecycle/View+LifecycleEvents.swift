@@ -57,7 +57,8 @@ enum LifecycleHook {
     case onAppearReturningCancelFunction(() -> () -> Void)
 }
 
-struct _LifecycleEventView<Wrapped: View>: View, _Mountable {
+struct _LifecycleEventView<Wrapped: MarkupContent & _Mountable> {
+    typealias Body = Never
     typealias Tag = Wrapped.Tag
     typealias _MountedNode = _StatefulNode<LifecycleState, Wrapped._MountedNode>
 
@@ -117,6 +118,11 @@ struct _LifecycleEventView<Wrapped: View>: View, _Mountable {
         Wrapped._patchNode(view.wrapped, node: &node.child, tx: &tx)
     }
 }
+
+extension _LifecycleEventView: _Mountable {}
+extension _LifecycleEventView: MarkupContent {}
+extension _LifecycleEventView: HTML, View where Wrapped: View {}
+extension _LifecycleEventView: SVGContent, SVGView where Wrapped: SVGView {}
 
 // server rendering never runs lifecycle hooks
 extension _LifecycleEventView: _ServerTransparentContent {

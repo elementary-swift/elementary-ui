@@ -1,6 +1,6 @@
-struct _ValueTransactionTransformView<Wrapped: View, Value: Equatable>: View {
+struct _ValueTransactionTransformView<Wrapped: MarkupContent & _Mountable, Value: Equatable> {
     public typealias Tag = Wrapped.Tag
-    public typealias Content = Never
+    public typealias Body = Never
     public typealias _MountedNode = _StatefulNode<State, Wrapped._MountedNode>
 
     struct State {
@@ -107,11 +107,7 @@ extension View {
         _ animation: Animation?,
         value: Value,
     ) -> some View<Self.Tag> {
-        _ValueTransactionTransformView(wrapped: self, value: value) { transaction in
-            if !transaction.disablesAnimation {
-                transaction.animation = animation
-            }
-        }
+        _ValueTransactionTransformView(wrapped: self, value: value, animation: animation)
     }
 
     /// Applies a transaction transform to every update of this view.
@@ -128,8 +124,9 @@ extension View {
     }
 }
 
-struct _TransactionTransformView<Wrapped: View>: View {
+struct _TransactionTransformView<Wrapped: MarkupContent & _Mountable> {
     typealias Tag = Wrapped.Tag
+    typealias Body = Never
     typealias _MountedNode = Wrapped._MountedNode
 
     let wrapped: Wrapped
@@ -155,6 +152,26 @@ struct _TransactionTransformView<Wrapped: View>: View {
         }
     }
 }
+
+extension _ValueTransactionTransformView {
+    init(wrapped: Wrapped, value: Value, animation: Animation?) {
+        self.init(wrapped: wrapped, value: value) { transaction in
+            if !transaction.disablesAnimation {
+                transaction.animation = animation
+            }
+        }
+    }
+}
+
+extension _ValueTransactionTransformView: _Mountable {}
+extension _ValueTransactionTransformView: MarkupContent {}
+extension _ValueTransactionTransformView: HTML, View where Wrapped: View {}
+extension _ValueTransactionTransformView: SVGContent, SVGView where Wrapped: SVGView {}
+
+extension _TransactionTransformView: _Mountable {}
+extension _TransactionTransformView: MarkupContent {}
+extension _TransactionTransformView: HTML, View where Wrapped: View {}
+extension _TransactionTransformView: SVGContent, SVGView where Wrapped: SVGView {}
 
 // server rendering never animates
 extension _ValueTransactionTransformView: _ServerTransparentContent {
