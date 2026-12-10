@@ -3,13 +3,16 @@ final class TransformModifier: DOMElementModifier {
 
     let upstream: TransformModifier?
     let layerNumber: Int
+    private let needsFillBox: Bool
 
     var value: CSSTransform.AnyFunction.ValueSource
 
     init(value: consuming Value, upstream: borrowing DOMElementModifiers, ctx: inout _MountContext) {
+        let hasPivot = value.hasPivot
         self.value = value.makeSource()
         self.upstream = upstream[TransformModifier.key]
         self.layerNumber = (self.upstream?.layerNumber ?? 0) + 1
+        self.needsFillBox = self.upstream?.needsFillBox == true || (hasPivot && upstream[SVGTransformBoxModifier.key] != nil)
     }
 
     func updateValue(_ value: consuming Value, _ context: inout _TransactionContext) {
@@ -26,6 +29,10 @@ final class TransformModifier: DOMElementModifier {
     }
 
     func mount(_ node: DOM.Node, _ context: inout _MountContext) {
+        if needsFillBox {
+            context.dom.setStyleProperty(node, name: "transform-box", value: "fill-box")
+            context.dom.setStyleProperty(node, name: "transform-origin", value: "50% 50%")
+        }
         let modifier = MountedStyleModifier(node, makeLayers(&context), &context)
         context.registerUnmount(modifier)
     }
@@ -41,6 +48,13 @@ final class TransformModifier: DOMElementModifier {
 }
 
 extension CSSTransform.AnyFunction {
+    var hasPivot: Bool {
+        switch self {
+        case .rotation, .scale: true
+        case .translation: false
+        }
+    }
+
     enum ValueSource {
         case rotation(CSSValueSource<CSSTransform.Rotation>)
         case translation(CSSValueSource<CSSTransform.Translation>)

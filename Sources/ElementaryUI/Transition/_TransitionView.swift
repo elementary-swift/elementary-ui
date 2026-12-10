@@ -19,8 +19,9 @@ extension View {
     }
 }
 
-struct _TransitionView<V: View>: View {
-    typealias Content = Never
+struct _TransitionView<V: MarkupContent & _Mountable> {
+    typealias Body = Never
+    typealias Tag = V.Tag
     var transition: AnyTransition
     var wrapped: V
 
@@ -42,6 +43,11 @@ struct _TransitionView<V: View>: View {
         node.patch(view, tx: &tx)
     }
 }
+
+extension _TransitionView: _Mountable {}
+extension _TransitionView: MarkupContent {}
+extension _TransitionView: HTML, View where V: View {}
+extension _TransitionView: SVGContent, SVGView where V: SVGView {}
 
 // transitions render in their identity phase, which is the content itself
 extension _TransitionView: _ServerTransparentContent {

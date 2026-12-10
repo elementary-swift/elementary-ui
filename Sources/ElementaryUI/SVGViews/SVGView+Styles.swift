@@ -63,8 +63,8 @@ extension SVGView {
 
     private func transformed(
         _ function: CSSTransform.AnyFunction
-    ) -> DOMEffectView<TransformModifier, DOMEffectView<SVGTransformBoxModifier, Self>> {
-        DOMEffectView(value: function, wrapped: DOMEffectView(value: (), wrapped: self))
+    ) -> DOMEffectView<SVGTransformBoxModifier, DOMEffectView<TransformModifier, Self>> {
+        DOMEffectView(value: (), wrapped: DOMEffectView(value: function, wrapped: self))
     }
 
     /// Applies a Gaussian blur effect to the content.
