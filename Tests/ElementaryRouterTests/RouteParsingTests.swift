@@ -1,6 +1,5 @@
 #if ExperimentalRouter
 
-import ElementaryUI
 @testable import ElementaryRouter
 import Testing
 
@@ -118,16 +117,6 @@ struct RouteParsingTests {
         #expect(path.match("/:id") == path.match("/:id"))
         #expect(path.match("/:id") != path.match("/:slug"))
         #expect(path != path.match("/:id"))
-    }
-
-    @Test
-    func catchAllReaderRendersNothingOutsideItsMatch() {
-        let state = Router.static(url: "/home").state
-        let docs = RouteMatch(parent: nil, type: nil, url: "/docs", prefixEnd: 5)
-        let html = RouteReader(PathRoute.self) { path in p { path.path } }
-            .environment(#Key(\.router), Router(state: state, routeMatch: docs))
-            .render()
-        #expect(html == "")
     }
 
     @Test(

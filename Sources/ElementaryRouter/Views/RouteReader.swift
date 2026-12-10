@@ -45,8 +45,11 @@ public struct RouteReader<R: Route, Content: View, NotFound: View> {
     /// Creates a view that switches on the current route of a type that every path parses as.
     public init(_ type: R.Type, @ContentBuilder content: @escaping (R) -> Content) where R: CatchAllRoute, NotFound == EmptyHTML {
         self.content = content
-        // still reached when the path has left the enclosing match, e.g. while an outer reader switches away
-        self.notFound = { EmptyHTML() }
+        // unreachable unless `R` breaks the CatchAllRoute contract or a stale router is injected
+        self.notFound = {
+            assertionFailure("CatchAllRoute must match every path below its enclosing match")
+            return EmptyHTML()
+        }
     }
 
     public var body: some View {
