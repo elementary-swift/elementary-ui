@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796939782318,
+  "lastUpdate": 1797029602247,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -16801,6 +16801,53 @@ window.BENCHMARK_DATA = {
           {
             "name": "KeyedRows",
             "value": 139.02,
+            "unit": "kB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Simon Leeb",
+            "username": "sliemeobn",
+            "email": "52261246+sliemeobn@users.noreply.github.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "15c50cb7d7924bb0f83fdb7df4c68d199a93529d",
+          "message": "thin out ElementaryRouter code size (#184)\n\n* thin out ElementaryRouter code size\n\n* assert catch-all readers always match",
+          "timestamp": "2026-12-10T12:56:12Z",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/15c50cb7d7924bb0f83fdb7df4c68d199a93529d"
+        },
+        "date": 1797029600947,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Animations",
+            "value": 174.9,
+            "unit": "kB"
+          },
+          {
+            "name": "Counter",
+            "value": 100.38,
+            "unit": "kB"
+          },
+          {
+            "name": "HelloWorld",
+            "value": 85.2,
+            "unit": "kB"
+          },
+          {
+            "name": "Inputs",
+            "value": 130.6,
+            "unit": "kB"
+          },
+          {
+            "name": "KeyedRows",
+            "value": 139.03,
             "unit": "kB"
           }
         ]
