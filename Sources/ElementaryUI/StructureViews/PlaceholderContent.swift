@@ -23,22 +23,46 @@ class PlaceholderContent: Unmountable {
         fatalError("abstract")
     }
 
-    #if !hasFeature(Embedded)
     // server rendering only renders the content value, it never mounts instances
-    func _renderValue<Renderer: _HTMLRendering>(
+    final func _renderValue<Renderer: _HTMLRendering>(
         into renderer: inout Renderer,
+        with context: consuming _RenderingContext
+    ) {
+        withoutActuallyEscaping(
+            { (token: _HTMLRenderToken) in renderer.appendToken(token) },
+            do: { emit in
+                var erased = AnyHTMLRenderer(emit: emit)
+                _renderErasedValue(into: &erased, with: copy context)
+            }
+        )
+    }
+
+    fileprivate func _renderErasedValue(
+        into renderer: inout AnyHTMLRenderer,
         with context: consuming _RenderingContext
     ) {
         fatalError("abstract")
     }
 
-    func _renderValue<Renderer: _AsyncHTMLRendering>(
+    final func _renderValue<Renderer: _AsyncHTMLRendering>(
         into renderer: inout Renderer,
+        with context: consuming _RenderingContext
+    ) async throws {
+        try await withoutActuallyEscaping(
+            { (token: _HTMLRenderToken) async throws in try await renderer.appendToken(token) },
+            do: { emit in
+                var erased = AnyAsyncHTMLRenderer(emit: emit)
+                try await _renderErasedValue(into: &erased, with: copy context)
+            }
+        )
+    }
+
+    fileprivate func _renderErasedValue(
+        into renderer: inout AnyAsyncHTMLRenderer,
         with context: consuming _RenderingContext
     ) async throws {
         fatalError("abstract")
     }
-    #endif
 
     final func mountInstance(context: borrowing _ViewContext, ctx: inout _MountContext) {
         let instance = makeInstance(context: context, ctx: &ctx)
@@ -138,28 +162,42 @@ private class TypedPlaceholderContent<Value: _Mountable>: PlaceholderContent {
     }
 }
 
-#if !hasFeature(Embedded)
 extension PlaceholderContent {
-    static func make<Value: _Mountable & _Renderable>(
+    static func makeRenderable<Value: _Mountable & _Renderable>(
         _ value: consuming Value
     ) -> PlaceholderContent {
         RenderablePlaceholderContent(value)
     }
 }
 
+private struct AnyHTMLRenderer: _HTMLRendering {
+    let emit: (_HTMLRenderToken) -> Void
+
+    mutating func appendToken(_ token: consuming _HTMLRenderToken) {
+        emit(token)
+    }
+}
+
+private struct AnyAsyncHTMLRenderer: _AsyncHTMLRendering {
+    let emit: (_HTMLRenderToken) async throws -> Void
+
+    mutating func appendToken(_ token: consuming _HTMLRenderToken) async throws {
+        try await emit(token)
+    }
+}
+
 private final class RenderablePlaceholderContent<Value: _Mountable & _Renderable>: TypedPlaceholderContent<Value> {
-    override func _renderValue<Renderer: _HTMLRendering>(
-        into renderer: inout Renderer,
+    override func _renderErasedValue(
+        into renderer: inout AnyHTMLRenderer,
         with context: consuming _RenderingContext
     ) {
         Value._render(value, into: &renderer, with: context)
     }
 
-    override func _renderValue<Renderer: _AsyncHTMLRendering>(
-        into renderer: inout Renderer,
+    override func _renderErasedValue(
+        into renderer: inout AnyAsyncHTMLRenderer,
         with context: consuming _RenderingContext
     ) async throws {
         try await Value._render(value, into: &renderer, with: context)
     }
 }
-#endif
