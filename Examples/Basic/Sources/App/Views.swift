@@ -118,6 +118,8 @@ struct AppView {
             hr()
             SVGTransformsView()
             hr()
+            TransitionsView()
+            hr()
             TextField(value: #Binding(data.name))
 
             div {

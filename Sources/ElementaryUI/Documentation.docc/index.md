@@ -54,7 +54,6 @@ Visit the guide at [**elementary.codes**](https://elementary.codes).
 - ``View/transition(_:)-(T)``
 - ``Transition``
 - ``TransitionPhase``
-- ``AnyTransition``
 - ``AsymmetricTransition``
 - ``IdentityTransition``
 - ``OpacityTransition``
@@ -65,3 +64,4 @@ Visit the guide at [**elementary.codes**](https://elementary.codes).
 - ``PushTransition``
 - ``BlurReplaceTransition``
 - ``Edge``
+- ``AnyTransition``

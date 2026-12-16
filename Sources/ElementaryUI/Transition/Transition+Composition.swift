@@ -18,11 +18,7 @@ extension Transition {
     /// .transition(.opacity.animation(.easeInOut))
     /// ```
     public func animation(_ animation: Animation?) -> some Transition {
-        FilteredTransition(base: self) { transaction in
-            if !transaction.disablesAnimation {
-                transaction.animation = animation
-            }
-        }
+        FilteredTransition(base: self, animation: animation)
     }
 
     /// A transition that uses `insertion` when the view appears and `removal`
@@ -78,6 +74,15 @@ struct CombiningTransition<First: Transition, Second: Transition>: Transition {
 struct FilteredTransition<Base: Transition>: Transition {
     let base: Base
     let transform: (inout Transaction) -> Void
+
+    init(base: Base, animation: Animation?) {
+        self.base = base
+        self.transform = { transaction in
+            if !transaction.disablesAnimation {
+                transaction.animation = animation
+            }
+        }
+    }
 
     func body(content: Content, phase: TransitionPhase) -> some View {
         base.body(content: .init(content: content.content), phase: phase)

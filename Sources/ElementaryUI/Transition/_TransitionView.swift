@@ -8,14 +8,7 @@ extension View {
     /// }
     /// ```
     public func transition<T: Transition>(_ transition: T) -> some View {
-        self.transition(AnyTransition(transition))
-    }
-
-    /// Associates a type-erased transition with the view, used when it is
-    /// inserted or removed.
-    @_disfavoredOverload
-    public func transition(_ transition: AnyTransition) -> some View {
-        _TransitionView(transition: transition, wrapped: self)
+        _TransitionView(transition: AnyTransition(transition), wrapped: self)
     }
 
     @available(

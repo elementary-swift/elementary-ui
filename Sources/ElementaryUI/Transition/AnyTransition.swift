@@ -1,55 +1,45 @@
 /// A type-erased transition.
 ///
-/// Use `AnyTransition` when a transition needs to be stored or passed without
-/// preserving its concrete type:
+/// Use `AnyTransition` to choose between transitions of different types:
 ///
 /// ```swift
-/// let transition: AnyTransition = isForward ? .push(from: .trailing) : .push(from: .leading)
+/// .transition(isForward ? AnyTransition(.push(from: .trailing)) : AnyTransition(.opacity))
 /// ```
-public struct AnyTransition {
+///
+/// A mounted view keeps a transition of another type until it is removed;
+/// views inserted later use the new one.
+public struct AnyTransition: Transition {
     // Small transitions fit inline in the existential and don't allocate.
     fileprivate let value: Any
     fileprivate let witness: _AnyTransitionWitness.Type
 
     /// Erases the concrete type of a transition.
     public init<T: Transition>(_ transition: T) {
-        self.value = transition
-        self.witness = _AnyTransitionWitnessFor<T>.self
+        if let erased = transition as? AnyTransition {
+            self = erased
+        } else {
+            self.value = transition
+            self.witness = _AnyTransitionWitnessFor<T>.self
+        }
     }
 
-    @available(
-        *,
-        deprecated,
-        message: "Use AnyTransition(transition).animation(animation)"
-    )
+    @available(*, deprecated, message: "Use AnyTransition(transition).animation(animation)")
     public init<T: Transition>(_ transition: T, animation: Animation?) {
-        self = animation.map { AnyTransition(transition.animation($0)) } ?? AnyTransition(transition)
-    }
-
-    /// Returns a transition that applies this transition and then `other`.
-    public func combined(with other: AnyTransition) -> AnyTransition {
-        AnyTransition(_ErasedTransition(self).combined(with: _ErasedTransition(other)))
+        self = animation.map { AnyTransition(transition).animation($0) } ?? AnyTransition(transition)
     }
 
     /// Returns this transition animated with `animation`, regardless of the
     /// animation of the transaction that inserts or removes the view.
     public func animation(_ animation: Animation?) -> AnyTransition {
-        AnyTransition(_ErasedTransition(self).animation(animation))
+        AnyTransition(FilteredTransition(base: self, animation: animation))
     }
 
-    /// A transition that uses `insertion` when the view appears and `removal`
-    /// when it disappears.
-    public static func asymmetric(
-        insertion: AnyTransition,
-        removal: AnyTransition
-    ) -> AnyTransition {
-        AnyTransition(
-            AsymmetricTransition(
-                insertion: _ErasedTransition(insertion),
-                removal: _ErasedTransition(removal)
-            )
-        )
+    public func body(content: Content, phase: TransitionPhase) -> some View {
+        _AnyTransitionBody(transition: self, phase: phase, content: content.content)
     }
+
+    @available(*, deprecated, renamed: "opacity")
+    public static var fade: AnyTransition { AnyTransition(OpacityTransition()) }
 }
 
 // Used through metatypes only: the metatype is the erased transition type.
@@ -136,20 +126,7 @@ struct _AnyTransitionNode: ~Copyable {
     }
 }
 
-/// Lets type-erased transitions take part in composition.
-struct _ErasedTransition: Transition {
-    let transition: AnyTransition
-
-    init(_ transition: AnyTransition) {
-        self.transition = transition
-    }
-
-    func body(content: Content, phase: TransitionPhase) -> _ErasedTransitionBody {
-        _ErasedTransitionBody(transition: transition, phase: phase, content: content.content)
-    }
-}
-
-struct _ErasedTransitionBody: View {
+struct _AnyTransitionBody: View {
     typealias _MountedNode = _AnyTransitionNode
 
     let transition: AnyTransition
@@ -173,6 +150,6 @@ struct _ErasedTransitionBody: View {
     }
 }
 
-extension _ErasedTransitionBody: _ServerTransparentContent {
+extension _AnyTransitionBody: _ServerTransparentContent {
     var _serverContent: PlaceholderContentView<Never> { .init(content: content) }
 }

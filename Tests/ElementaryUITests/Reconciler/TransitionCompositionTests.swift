@@ -70,7 +70,7 @@ struct TransitionCompositionTests {
     func attachedAnimationRunsWithoutTransactionAnimation() {
         let state = TransitionTestState()
         let dom = TestDOM()
-        dom.mount { RemovableParagraph(state: state, transition: AnyTransition(.opacity.animation(.linear(duration: 1)))) }
+        dom.mount { RemovableParagraph(state: state, transition: .opacity.animation(.linear(duration: 1))) }
         dom.runNextFrame()
 
         state.visible = false
@@ -86,7 +86,7 @@ struct TransitionCompositionTests {
     func attachedAnimationTakesPrecedenceOverTransactionAnimation() {
         let state = TransitionTestState()
         let dom = TestDOM()
-        dom.mount { RemovableParagraph(state: state, transition: AnyTransition(.opacity.animation(.linear(duration: 0.1)))) }
+        dom.mount { RemovableParagraph(state: state, transition: .opacity.animation(.linear(duration: 0.1))) }
         dom.runNextFrame()
 
         withAnimation(.linear(duration: 10)) { state.visible = false }
@@ -100,7 +100,7 @@ struct TransitionCompositionTests {
     func attachedAnimationRespectsDisabledAnimation() {
         let state = TransitionTestState()
         let dom = TestDOM()
-        dom.mount { RemovableParagraph(state: state, transition: AnyTransition(.opacity.animation(.linear(duration: 1)))) }
+        dom.mount { RemovableParagraph(state: state, transition: .opacity.animation(.linear(duration: 1))) }
         dom.runNextFrame()
 
         var transaction = Transaction()
@@ -183,7 +183,7 @@ struct TransitionCompositionTests {
         let dom = TestDOM()
         dom.mount {
             Group {
-                RemovableParagraph(state: state, transition: AnyTransition(.opacity.animation(.linear(duration: 0.1))))
+                RemovableParagraph(state: state, transition: .opacity.animation(.linear(duration: 0.1)))
                 span {}.opacity(state.dimmed ? 0.5 : 1)
             }
         }
@@ -252,7 +252,7 @@ struct TransitionCompositionTests {
         dom.mount {
             RemovableParagraph(
                 state: state,
-                transition: AnyTransition.opacity.combined(with: state.dimmed ? .scale : .opacity)
+                transition: AnyTransition(.opacity.combined(with: state.dimmed ? AnyTransition(.scale) : AnyTransition(.opacity)))
             )
         }
         dom.runNextFrame()
@@ -311,9 +311,9 @@ private struct LoggingTransition: Transition {
 }
 
 @View
-private struct RemovableParagraph {
+private struct RemovableParagraph<T: Transition> {
     var state: TransitionTestState
-    var transition: AnyTransition
+    var transition: T
 
     var body: some View {
         if state.visible {

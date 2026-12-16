@@ -185,54 +185,6 @@ extension Transition where Self == BlurReplaceTransition {
     }
 }
 
-extension AnyTransition {
-    /// A transition that leaves the view unchanged.
-    public static var identity: AnyTransition { AnyTransition(IdentityTransition()) }
-
-    /// A transition that fades the view in and out.
-    public static var opacity: AnyTransition { AnyTransition(OpacityTransition()) }
-
-    @available(*, deprecated, renamed: "opacity")
-    public static var fade: AnyTransition { .opacity }
-
-    /// A transition that scales the view from and to zero.
-    public static var scale: AnyTransition { AnyTransition(ScaleTransition(0)) }
-
-    /// A transition that scales the view from and to `scale`.
-    public static func scale(scale: Double, anchor: UnitPoint = .center) -> AnyTransition {
-        AnyTransition(ScaleTransition(scale, anchor: anchor))
-    }
-
-    /// A transition that offsets the view by `x` and `y` pixels while it is not shown.
-    public static func offset(x: Double = 0, y: Double = 0) -> AnyTransition {
-        AnyTransition(OffsetTransition(x: x, y: y))
-    }
-
-    /// A transition that moves the view in from and out to `edge`, by its own size.
-    public static func move(edge: Edge) -> AnyTransition {
-        AnyTransition(MoveTransition(edge: edge))
-    }
-
-    /// A transition that moves the view in from the leading edge and out to
-    /// the trailing edge, by its own size.
-    public static var slide: AnyTransition { AnyTransition(SlideTransition()) }
-
-    /// A transition that moves and fades the view in from `edge` and out to
-    /// the opposite edge, by its own size.
-    public static func push(from edge: Edge) -> AnyTransition {
-        AnyTransition(PushTransition(edge: edge))
-    }
-
-    /// A transition that blurs, scales and fades the view in and out.
-    public static var blurReplace: AnyTransition { AnyTransition(BlurReplaceTransition(configuration: .downUp)) }
-
-    /// A transition that blurs, scales and fades the view in and out, scaling
-    /// as `configuration` describes.
-    public static func blurReplace(_ configuration: BlurReplaceTransition.Configuration = .downUp) -> AnyTransition {
-        AnyTransition(BlurReplaceTransition(configuration: configuration))
-    }
-}
-
 private extension View {
     /// Translates toward `edge` by `fraction` of the view's own size.
     func translated(toward edge: Edge, by fraction: Double) -> some View<Tag> {
