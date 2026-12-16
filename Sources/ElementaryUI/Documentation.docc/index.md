@@ -42,7 +42,26 @@ Visit the guide at [**elementary.codes**](https://elementary.codes).
 ## Animations
 - ``withAnimation(_:_:)``
 - ``View/animation(_:value:)``
+- ``View/transaction(_:)``
+- ``View/transaction(value:_:)``
+- ``Transaction``
 - ``Animatable``
 - ``PhaseAnimator``
 - ``View/phaseAnimator(_:content:animation:)``
 - ``View/phaseAnimator(_:trigger:content:animation:)``
+
+## Transitions
+- ``View/transition(_:)-(T)``
+- ``Transition``
+- ``TransitionPhase``
+- ``AnyTransition``
+- ``AsymmetricTransition``
+- ``IdentityTransition``
+- ``OpacityTransition``
+- ``ScaleTransition``
+- ``OffsetTransition``
+- ``MoveTransition``
+- ``SlideTransition``
+- ``PushTransition``
+- ``BlurReplaceTransition``
+- ``Edge``

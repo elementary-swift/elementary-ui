@@ -111,7 +111,11 @@ final class _TransitionRemoval: _PendingRemoval {
         // Completion callbacks run outside reconciliation. Re-enter through the
         // scheduler so the owning container can promote this leaving slot.
         scheduler.scheduleUpdate { [handle] tx in
-            handle?.reportLayoutChange(&tx)
+            tx.withModifiedTransaction({
+                $0.animation = nil; $0.disablesAnimation = true
+            }) { tx in
+                handle?.reportLayoutChange(&tx)
+            }
         }
     }
 }

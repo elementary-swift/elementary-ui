@@ -31,7 +31,7 @@ import _ThreadLocal
 public struct Transaction {
     // NOTE: do not let this get too big, it is passed around a lot
 
-    private(set) var _animationTracker = AnimationTracker()
+    var _animationTracker = AnimationTracker()
 
     /// The animation to apply to state changes made within this transaction.
     ///
@@ -306,12 +306,6 @@ final class AnimationTracker {
 }
 
 extension Transaction {
-    func tracked(by tracker: AnimationTracker) -> Transaction {
-        var copy = self
-        copy._animationTracker = tracker
-        return copy
-    }
-
     nonisolated(unsafe) static var slot = ThreadLocalSlot()
 
     static var _current: Transaction? {

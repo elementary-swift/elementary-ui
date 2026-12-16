@@ -77,13 +77,11 @@ struct CombiningTransition<First: Transition, Second: Transition>: Transition {
 
 struct FilteredTransition<Base: Transition>: Transition {
     let base: Base
-    let filter: (inout Transaction) -> Void
+    let transform: (inout Transaction) -> Void
 
     func body(content: Content, phase: TransitionPhase) -> some View {
-        _TransactionFilterView(
-            filter: filter,
-            wrapped: base.body(content: .init(content: content.content), phase: phase)
-        )
+        base.body(content: .init(content: content.content), phase: phase)
+            .transaction(transform)
     }
 }
 
@@ -133,36 +131,4 @@ struct _NestedTransitionBody<Outer: Transition, Inner: Transition>: View {
 
 extension _NestedTransitionBody: _ServerTransparentContent {
     var _serverContent: PlaceholderContentView<Never> { .init(content: content) }
-}
-
-struct _TransactionFilterView<Wrapped: View>: View {
-    typealias Tag = Wrapped.Tag
-    typealias _MountedNode = Wrapped._MountedNode
-
-    let filter: (inout Transaction) -> Void
-    let wrapped: Wrapped
-
-    // nothing animates on mount, so the filter only matters for patches
-    static func _makeNode(
-        _ view: consuming Self,
-        context: borrowing _ViewContext,
-        ctx: inout _MountContext
-    ) -> _MountedNode {
-        Wrapped._makeNode(view.wrapped, context: context, ctx: &ctx)
-    }
-
-    static func _patchNode(
-        _ view: consuming Self,
-        node: inout _MountedNode,
-        tx: inout _TransactionContext
-    ) {
-        let wrapped = view.wrapped
-        tx.withModifiedTransaction(view.filter) { tx in
-            Wrapped._patchNode(wrapped, node: &node, tx: &tx)
-        }
-    }
-}
-
-extension _TransactionFilterView: _ServerTransparentContent {
-    var _serverContent: Wrapped { wrapped }
 }

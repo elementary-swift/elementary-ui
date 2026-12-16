@@ -140,6 +140,51 @@ extension Transition where Self == PushTransition {
     }
 }
 
+/// A transition that blurs, scales and fades the view in and out.
+public struct BlurReplaceTransition: Transition {
+    /// The direction of the scale when the view is inserted and removed.
+    public struct Configuration: Equatable, Sendable {
+        fileprivate let removalScale: Double
+
+        /// Scales up on insertion and down on removal.
+        public static var downUp: Self { .init(removalScale: 0.8) }
+
+        /// Scales up on both insertion and removal.
+        public static var upUp: Self { .init(removalScale: 1.2) }
+    }
+
+    public var configuration: Configuration
+
+    public init(configuration: Configuration) {
+        self.configuration = configuration
+    }
+
+    public func body(content: Content, phase: TransitionPhase) -> some View {
+        let scale: Double =
+            switch phase {
+            case .willAppear: 0.8
+            case .identity: 1
+            case .didDisappear: configuration.removalScale
+            }
+        return
+            content
+            .blur(radius: phase.isIdentity ? 0 : 10)
+            .scaleEffect(scale)
+            .opacity(phase.isIdentity ? 1 : 0)
+    }
+}
+
+extension Transition where Self == BlurReplaceTransition {
+    /// A transition that blurs, scales and fades the view in and out.
+    public static var blurReplace: Self { .init(configuration: .downUp) }
+
+    /// A transition that blurs, scales and fades the view in and out, scaling
+    /// as `configuration` describes.
+    public static func blurReplace(_ configuration: BlurReplaceTransition.Configuration = .downUp) -> Self {
+        .init(configuration: configuration)
+    }
+}
+
 extension AnyTransition {
     /// A transition that leaves the view unchanged.
     public static var identity: AnyTransition { AnyTransition(IdentityTransition()) }
@@ -176,6 +221,15 @@ extension AnyTransition {
     /// the opposite edge, by its own size.
     public static func push(from edge: Edge) -> AnyTransition {
         AnyTransition(PushTransition(edge: edge))
+    }
+
+    /// A transition that blurs, scales and fades the view in and out.
+    public static var blurReplace: AnyTransition { AnyTransition(BlurReplaceTransition(configuration: .downUp)) }
+
+    /// A transition that blurs, scales and fades the view in and out, scaling
+    /// as `configuration` describes.
+    public static func blurReplace(_ configuration: BlurReplaceTransition.Configuration = .downUp) -> AnyTransition {
+        AnyTransition(BlurReplaceTransition(configuration: configuration))
     }
 }
 

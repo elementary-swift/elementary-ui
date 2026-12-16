@@ -20,7 +20,7 @@ public struct AnyTransition {
     @available(
         *,
         deprecated,
-        message: "Use AnyTransition(transition).animation(animation), whose animation takes precedence over the transaction's"
+        message: "Use AnyTransition(transition).animation(animation)"
     )
     public init<T: Transition>(_ transition: T, animation: Animation?) {
         self = animation.map { AnyTransition(transition.animation($0)) } ?? AnyTransition(transition)

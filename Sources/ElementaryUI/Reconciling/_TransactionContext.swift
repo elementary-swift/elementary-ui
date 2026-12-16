@@ -35,7 +35,7 @@ public struct _TransactionContext: ~Copyable {
         _ operation: (inout _TransactionContext) -> Void
     ) -> AnimationTracker? {
         let tracker = AnimationTracker(parent: transaction._animationTracker)
-        withModifiedTransaction({ $0 = $0.tracked(by: tracker) }, run: operation)
+        withModifiedTransaction({ $0._animationTracker = tracker }, run: operation)
         return tracker.hasOpenAnimations ? tracker : nil
     }
 

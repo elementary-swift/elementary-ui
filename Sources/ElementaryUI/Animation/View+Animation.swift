@@ -1,4 +1,4 @@
-struct _TransactionModifierView<Wrapped: View, Value: Equatable>: View {
+struct _ValueTransactionTransformView<Wrapped: View, Value: Equatable>: View {
     public typealias Tag = Wrapped.Tag
     public typealias Content = Never
     public typealias _MountedNode = _StatefulNode<State, Wrapped._MountedNode>
@@ -7,16 +7,16 @@ struct _TransactionModifierView<Wrapped: View, Value: Equatable>: View {
         var value: Value
     }
 
-    var view: Wrapped
+    var wrapped: Wrapped
     var value: Value
-    var transactionModifier: (inout Transaction) -> Void
+    var transform: (inout Transaction) -> Void
 
     public static func _makeNode(
         _ view: consuming Self,
         context: borrowing _ViewContext,
         ctx: inout _MountContext
     ) -> _MountedNode {
-        let node = Wrapped._makeNode(view.view, context: context, ctx: &ctx)
+        let node = Wrapped._makeNode(view.wrapped, context: context, ctx: &ctx)
         return .init(state: .init(value: view.value), child: node)
     }
 
@@ -27,11 +27,11 @@ struct _TransactionModifierView<Wrapped: View, Value: Equatable>: View {
     ) {
         if node.state.value != view.value {
             node.state.value = view.value
-            tx.withModifiedTransaction(view.transactionModifier) { tx in
-                Wrapped._patchNode(view.view, node: &node.child, tx: &tx)
+            tx.withModifiedTransaction(view.transform) { tx in
+                Wrapped._patchNode(view.wrapped, node: &node.child, tx: &tx)
             }
         } else {
-            Wrapped._patchNode(view.view, node: &node.child, tx: &tx)
+            Wrapped._patchNode(view.wrapped, node: &node.child, tx: &tx)
         }
     }
 }
@@ -69,7 +69,7 @@ extension View {
         value: Value,
         _ transform: @escaping (inout Transaction) -> Void
     ) -> some View<Self.Tag> {
-        _TransactionModifierView(view: self, value: value, transactionModifier: transform)
+        _ValueTransactionTransformView(wrapped: self, value: value, transform: transform)
     }
 
     /// Applies an animation when a value changes.
@@ -107,11 +107,60 @@ extension View {
         _ animation: Animation?,
         value: Value,
     ) -> some View<Self.Tag> {
-        _TransactionModifierView(view: self, value: value) { $0.animation = animation }
+        _ValueTransactionTransformView(wrapped: self, value: value) { transaction in
+            if !transaction.disablesAnimation {
+                transaction.animation = animation
+            }
+        }
+    }
+
+    /// Applies a transaction transform to every update of this view.
+    ///
+    /// ```swift
+    /// div { "Count: \(count)" }
+    ///     .transaction { $0.animation = nil }
+    /// ```
+    ///
+    /// - Parameter transform: A closure that modifies the transaction.
+    /// - Returns: A view that uses the transformed transaction for its updates.
+    public func transaction(_ transform: @escaping (inout Transaction) -> Void) -> some View<Self.Tag> {
+        _TransactionTransformView(wrapped: self, transform: transform)
+    }
+}
+
+struct _TransactionTransformView<Wrapped: View>: View {
+    typealias Tag = Wrapped.Tag
+    typealias _MountedNode = Wrapped._MountedNode
+
+    let wrapped: Wrapped
+    let transform: (inout Transaction) -> Void
+
+    // nothing animates on mount, so the transform only matters for patches
+    static func _makeNode(
+        _ view: consuming Self,
+        context: borrowing _ViewContext,
+        ctx: inout _MountContext
+    ) -> _MountedNode {
+        Wrapped._makeNode(view.wrapped, context: context, ctx: &ctx)
+    }
+
+    static func _patchNode(
+        _ view: consuming Self,
+        node: inout _MountedNode,
+        tx: inout _TransactionContext
+    ) {
+        let wrapped = view.wrapped
+        tx.withModifiedTransaction(view.transform) { tx in
+            Wrapped._patchNode(wrapped, node: &node, tx: &tx)
+        }
     }
 }
 
 // server rendering never animates
-extension _TransactionModifierView: _ServerTransparentContent {
-    var _serverContent: Wrapped { view }
+extension _ValueTransactionTransformView: _ServerTransparentContent {
+    var _serverContent: Wrapped { wrapped }
+}
+
+extension _TransactionTransformView: _ServerTransparentContent {
+    var _serverContent: Wrapped { wrapped }
 }

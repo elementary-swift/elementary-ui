@@ -111,6 +111,73 @@ struct TransitionCompositionTests {
     }
 
     @Test
+    func animationModifierRespectsDisabledAnimation() {
+        let state = TransitionTestState()
+        let dom = TestDOM()
+        dom.mount {
+            Group {
+                if state.visible {
+                    p {}
+                        .onDisappear { state.removed = true }
+                        .transition(.opacity)
+                }
+            }
+            .animation(.linear(duration: 1), value: state.visible)
+        }
+        dom.runNextFrame()
+
+        var transaction = Transaction()
+        transaction.disablesAnimation = true
+        withTransaction(transaction) { state.visible = false }
+        dom.runNextFrame()
+        #expect(state.removed)
+    }
+
+    @Test
+    func transactionModifierAppliesToEveryUpdate() {
+        let state = TransitionTestState()
+        let dom = TestDOM()
+        dom.mount {
+            Group {
+                if state.visible {
+                    p {}
+                        .onDisappear { state.removed = true }
+                        .transition(.opacity)
+                }
+            }
+            .transaction { $0.animation = .linear(duration: 1) }
+        }
+        dom.runNextFrame()
+
+        state.visible = false
+        dom.runNextFrame()
+        #expect(!state.removed)
+
+        dom.finishAnimations(after: 1.1)
+        dom.runNextFrame()
+        #expect(state.removed)
+    }
+
+    @Test
+    func blurReplaceBlursWhileNotShown() {
+        let state = TransitionTestState(visible: false)
+        let dom = TestDOM()
+        dom.mount {
+            Group {
+                if state.visible {
+                    p {}.transition(.blurReplace)
+                }
+            }
+        }
+        dom.runNextFrame()
+
+        dom.clearOps()
+        withAnimation(.linear(duration: 1)) { state.visible = true }
+        dom.runNextFrame()
+        #expect(dom.ops.contains(.setStyle(node: "<p>", name: "filter", value: "blur(10.0px)")))
+    }
+
+    @Test
     func removalDoesNotWaitForUnrelatedAnimations() {
         let state = TransitionTestState()
         let dom = TestDOM()
