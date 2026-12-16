@@ -24,7 +24,7 @@ public struct AnyTransition: Transition {
     }
 
     @available(*, deprecated, message: "Use AnyTransition(transition).animation(animation)")
-    public init<T: Transition>(_ transition: T, animation: Animation?) {
+    public init<T: Transition>(_ transition: T, animation: Animation? = nil) {
         self = animation.map { AnyTransition(transition).animation($0) } ?? AnyTransition(transition)
     }
 
@@ -40,6 +40,9 @@ public struct AnyTransition: Transition {
 
     @available(*, deprecated, renamed: "opacity")
     public static var fade: AnyTransition { AnyTransition(OpacityTransition()) }
+
+    @available(*, deprecated, message: "Always nil: a transition's animation is now part of the transition")
+    public var animation: Animation? { nil }
 }
 
 // Used through metatypes only: the metatype is the erased transition type.

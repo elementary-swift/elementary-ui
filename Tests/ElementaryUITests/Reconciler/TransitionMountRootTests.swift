@@ -450,10 +450,7 @@ struct TransitionMountRootTests {
         dom.mount {
             div {
                 span {}
-                    .transition(
-                        RecordingFadeTransition(recorder: recorder),
-                        animation: .linear(duration: 0.35)
-                    )
+                    .transition(RecordingFadeTransition(recorder: recorder).animation(.linear(duration: 0.35)))
             }
         }
         dom.runNextFrame()
@@ -474,10 +471,7 @@ struct TransitionMountRootTests {
                         p {}
                     }
                 }
-                .transition(
-                    RecordingFadeTransition(recorder: recorder),
-                    animation: .linear(duration: 0.35)
-                )
+                .transition(RecordingFadeTransition(recorder: recorder).animation(.linear(duration: 0.35)))
             }
         }
         dom.runNextFrame()
@@ -498,10 +492,7 @@ struct TransitionMountRootTests {
             Group {
                 if state.value {
                     p {}
-                        .transition(
-                            EmptyRecordingTransition(recorder: recorder),
-                            animation: .linear(duration: 0.35)
-                        )
+                        .transition(EmptyRecordingTransition(recorder: recorder).animation(.linear(duration: 0.35)))
                 }
             }
         }
@@ -526,10 +517,7 @@ struct TransitionMountRootTests {
             Group {
                 if state.value {
                     p {}
-                        .transition(
-                            DuplicateContentTransition(),
-                            animation: .linear(duration: 0.35)
-                        )
+                        .transition(DuplicateContentTransition().animation(.linear(duration: 0.35)))
                 }
             }
         }
@@ -566,10 +554,7 @@ struct TransitionMountRootTests {
                 if outer.value {
                     if inner.value {
                         p {}
-                            .transition(
-                                RecordingFadeTransition(recorder: recorder),
-                                animation: .linear(duration: 0.35)
-                            )
+                            .transition(RecordingFadeTransition(recorder: recorder).animation(.linear(duration: 0.35)))
                     }
                 }
             }
@@ -607,20 +592,10 @@ struct TransitionMountRootTests {
                 if outer.value {
                     if inner.value {
                         p {}
-                            .transition(
-                                RecordingFadeTransition(
-                                    recorder: nestedRecorder
-                                ),
-                                animation: .linear(duration: 0.35)
-                            )
+                            .transition(RecordingFadeTransition(recorder: nestedRecorder).animation(.linear(duration: 0.35)))
                     }
                     span {}
-                        .transition(
-                            RecordingFadeTransition(
-                                recorder: directRecorder
-                            ),
-                            animation: .linear(duration: 0.35)
-                        )
+                        .transition(RecordingFadeTransition(recorder: directRecorder).animation(.linear(duration: 0.35)))
                 }
             }
         }

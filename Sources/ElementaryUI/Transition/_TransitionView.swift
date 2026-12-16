@@ -16,7 +16,7 @@ extension View {
         deprecated,
         message: "Use .transition(transition.animation(animation))"
     )
-    public func transition<T: Transition>(_ transition: T, animation: Animation?) -> some View {
+    public func transition<T: Transition>(_ transition: T, animation: Animation? = nil) -> some View {
         self.transition(AnyTransition(transition, animation: animation))
     }
 }
