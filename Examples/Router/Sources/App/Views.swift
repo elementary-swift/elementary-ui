@@ -103,7 +103,7 @@ struct SettingsSection {
                 } notFound: {
                     p { "Settings page not found" }
                 }
-                .transition(.fade, animation: .snappy)
+                .transition(.opacity.animation(.snappy))
             }
         }
     }

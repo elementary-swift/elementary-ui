@@ -1,21 +1,30 @@
 extension View {
-    /// Applies a type-erased transition to this view.
-    public func transition(
-        _ transition: AnyTransition
-    ) -> some View {
+    /// Associates a transition with the view, used when it is inserted or removed.
+    ///
+    /// ```swift
+    /// if isVisible {
+    ///     p { "Hello" }
+    ///         .transition(.opacity.combined(with: .scale))
+    /// }
+    /// ```
+    public func transition<T: Transition>(_ transition: T) -> some View {
+        self.transition(AnyTransition(transition))
+    }
+
+    /// Associates a type-erased transition with the view, used when it is
+    /// inserted or removed.
+    @_disfavoredOverload
+    public func transition(_ transition: AnyTransition) -> some View {
         _TransitionView(transition: transition, wrapped: self)
     }
 
-    /// Applies a transition to this view.
-    ///
-    /// The optional animation becomes the transition's default animation.
-    public func transition<T: Transition>(
-        _ transition: T,
-        animation: Animation? = nil
-    ) -> some View {
-        self.transition(
-            AnyTransition(transition, animation: animation)
-        )
+    @available(
+        *,
+        deprecated,
+        message: "Use .transition(transition.animation(animation))"
+    )
+    public func transition<T: Transition>(_ transition: T, animation: Animation?) -> some View {
+        self.transition(AnyTransition(transition, animation: animation))
     }
 }
 

@@ -19,8 +19,7 @@ struct _TransitionNode<V: View>: ~Copyable {
         _PendingRemoval.install(_TransitionRemoval.self)
         _TransitionElement.install(_MountedTransitionElement.self)
 
-        // Descendants retain this reference. Replacing its value updates future
-        // elements without changing transition bodies that are already mounted.
+        // Descendants retain this reference and read its latest value on each phase change.
         let transition = _TransitionState(view.transition)
         var context = copy context
         context.transition = transition

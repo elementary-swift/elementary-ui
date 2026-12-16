@@ -107,7 +107,7 @@ struct UnmountOrderTests {
                     div {
                         p {}.onDisappear { log.entries.append("p") }
                     }
-                    .transition(.fade, animation: .linear(duration: 0.35))
+                    .transition(.opacity.animation(.linear(duration: 0.35)))
                 }
             }
         }
@@ -133,7 +133,7 @@ struct UnmountOrderTests {
                     div {
                         p {}.onDisappear { log.entries.append("p") }
                     }
-                    .transition(.fade, animation: .linear(duration: 0.35))
+                    .transition(.opacity.animation(.linear(duration: 0.35)))
                 }
             }
         }

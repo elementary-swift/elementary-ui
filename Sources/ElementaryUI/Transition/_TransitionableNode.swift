@@ -36,7 +36,7 @@ public struct _TransitionableNode<Node: ~Copyable>:
 
         self.node = nil
         self.transitionedElement = _TransitionElement.make(
-            transition: transition.value,
+            transition: transition,
             context: nodeContext,
             ctx: &ctx,
             content: PlaceholderContent.make(value)
@@ -64,8 +64,6 @@ class _TransitionElement {
 
     init(content: PlaceholderContent) { self.content = content }
 
-    var defaultAnimation: Animation? { fatalError("abstract") }
-
     private static var type: _TransitionElement.Type? = nil
 
     static func install(_ type: _TransitionElement.Type) {
@@ -73,7 +71,7 @@ class _TransitionElement {
     }
 
     class func make(
-        transition: AnyTransition,
+        transition: _TransitionState,
         context: borrowing _ViewContext,
         ctx: inout _MountContext,
         content: PlaceholderContent
@@ -93,11 +91,12 @@ class _TransitionElement {
 /// Owns a mounted transition body and every placeholder where that body mounts
 /// its underlying element. Custom transition bodies may omit or duplicate it.
 final class _MountedTransitionElement: _TransitionElement {
-    private let transition: AnyTransition
-    private var bodyNode: UniqueAny
+    private let transition: _TransitionState
+    private var body: _AnyTransitionNode
+    private var phase: TransitionPhase
 
     override class func make(
-        transition: AnyTransition,
+        transition: _TransitionState,
         context: borrowing _ViewContext,
         ctx: inout _MountContext,
         content: PlaceholderContent
@@ -107,49 +106,34 @@ final class _MountedTransitionElement: _TransitionElement {
 
     @inline(never)
     init(
-        transition: AnyTransition,
+        transition: _TransitionState,
         context: borrowing _ViewContext,
         ctx: inout _MountContext,
         content: PlaceholderContent
     ) {
+        let phase: TransitionPhase = ctx.transaction.disablesAnimation ? .identity : .willAppear
         self.transition = transition
-
-        let initialPhase = transitionInitialPhase(
-            defaultAnimation: transition.animation,
-            transaction: ctx.transaction
-        )
-        self.bodyNode = transition.makeNode(
-            phase: initialPhase,
-            context: context,
-            ctx: &ctx,
-            content: content
-        )
+        self.phase = phase
+        self.body = _AnyTransitionNode(transition.value, phase: phase, content: content, context: context, ctx: &ctx)
         super.init(content: content)
         ctx.registerTransition(self)
 
-        if initialPhase == .willAppear {
-            // enter once the mount has committed
-            let transaction = ctx.transaction
-            ctx.scheduler.scheduleUpdate { [self] tx in
-                guard !isUnmounted else { return }
-                patchPhase(.identity, tx: &tx, transaction: transaction)
+        guard phase == .willAppear else { return }
+        // enter once the mount has committed, unless a removal got there first
+        let transaction = ctx.transaction
+        ctx.scheduler.scheduleUpdate { [self] tx in
+            guard !isUnmounted, self.phase == .willAppear else { return }
+            tx.withModifiedTransaction({ $0 = transaction }) { tx in
+                patchPhase(.identity, tx: &tx)
             }
         }
-    }
-
-    override var defaultAnimation: Animation? {
-        transition.animation
     }
 
     override func patchPhase(
         _ phase: TransitionPhase,
         tx: inout _TransactionContext
     ) {
-        transition.patchNode(
-            to: phase,
-            node: &bodyNode,
-            tx: &tx,
-            content: content
-        )
+        self.phase = phase
+        body.patch(transition.value, phase: phase, content: content, tx: &tx)
     }
 }

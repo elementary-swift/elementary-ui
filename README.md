@@ -91,7 +91,7 @@ Swift 6.4 or later with matching *Swift SDKs for WebAssembly* from [swift.org](h
 - implement auto-flip animation for custom CSS values (on value triggers)
 - maybe add "animateContainerLayout" modifier with value trigger (eg: to animate changes without child-changes)
 - multi-select bindings (options, radio-buttons, tagged check boxes, ...)
-- support for combined and reversible transitions
+- ~~support for combined and reversible transitions~~
 - more unit testing (FLIP handling, animations, reactivity, ...)
 - more built-in animatable CSS modifiers (colors, borders) (maybe in extra module with more SwiftUI shims?)
 - ~~implement @ViewEquatableIgnored~~

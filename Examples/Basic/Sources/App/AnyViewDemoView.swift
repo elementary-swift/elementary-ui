@@ -7,9 +7,9 @@ struct AnyViewDemoView {
 
     var content: AnyView {
         if showsCounter {
-            AnyView(Counter(count: 10).transition(.fade))
+            AnyView(Counter(count: 10).transition(.opacity))
         } else {
-            AnyView(AnyViewLabel(text: "Label \(renders)").transition(.fade))
+            AnyView(AnyViewLabel(text: "Label \(renders)").transition(.opacity))
         }
     }
 
@@ -28,6 +28,7 @@ struct AnyViewDemoView {
             }
             div(.style(["display": "flex", "flex-direction": "column", "border": "1px solid green", "min-height": "40px"])) {
                 content
+                    .transition(.opacity)
             }
         }
     }

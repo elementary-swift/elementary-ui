@@ -1,138 +1,178 @@
 /// A type-erased transition.
 ///
 /// Use `AnyTransition` when a transition needs to be stored or passed without
-/// preserving its concrete type. You can also attach a default animation to
-/// the transition:
+/// preserving its concrete type:
 ///
 /// ```swift
-/// let fade = AnyTransition(FadeTransition())
-///     .animation(.easeInOut)
+/// let transition: AnyTransition = isForward ? .push(from: .trailing) : .push(from: .leading)
 /// ```
 public struct AnyTransition {
-    private class Box {
-        let animation: Animation?
-
-        init(animation: Animation?) {
-            self.animation = animation
-        }
-
-        func makeNode(
-            phase: TransitionPhase,
-            context: borrowing _ViewContext,
-            ctx: inout _MountContext,
-            content: PlaceholderContent
-        ) -> UniqueAny {
-            fatalError("abstract")
-        }
-
-        func patchNode(
-            to phase: TransitionPhase,
-            node: inout UniqueAny,
-            tx: inout _TransactionContext,
-            content: PlaceholderContent
-        ) {
-            fatalError("abstract")
-        }
-
-        func withAnimation(_ animation: Animation?) -> Box {
-            fatalError("abstract")
-        }
-    }
-
-    private final class ConcreteBox<T: Transition>: Box {
-        let transition: T
-
-        init(_ transition: T, animation: Animation?) {
-            self.transition = transition
-            super.init(animation: animation)
-        }
-
-        override func makeNode(
-            phase: TransitionPhase,
-            context: borrowing _ViewContext,
-            ctx: inout _MountContext,
-            content: PlaceholderContent
-        ) -> UniqueAny {
-            let placeholder = PlaceholderContentView<T>(content: content)
-            return UniqueAny(
-                T.Body._makeNode(
-                    transition.body(content: placeholder, phase: phase),
-                    context: context,
-                    ctx: &ctx
-                )
-            )
-        }
-
-        override func patchNode(
-            to phase: TransitionPhase,
-            node: inout UniqueAny,
-            tx: inout _TransactionContext,
-            content: PlaceholderContent
-        ) {
-            let placeholder = PlaceholderContentView<T>(content: content)
-            T.Body._patchNode(
-                transition.body(content: placeholder, phase: phase),
-                node: &node[as: T.Body._MountedNode.self],
-                tx: &tx
-            )
-        }
-
-        override func withAnimation(_ animation: Animation?) -> Box {
-            ConcreteBox(transition, animation: animation)
-        }
-    }
-
-    private let box: Box
-
-    /// The animation used when the surrounding transaction has no animation.
-    public var animation: Animation? {
-        box.animation
-    }
+    // Small transitions fit inline in the existential and don't allocate.
+    fileprivate let value: Any
+    fileprivate let witness: _AnyTransitionWitness.Type
 
     /// Erases the concrete type of a transition.
-    public init<T: Transition>(
-        _ transition: T,
-        animation: Animation? = nil
-    ) {
-        self.box = ConcreteBox(transition, animation: animation)
+    public init<T: Transition>(_ transition: T) {
+        self.value = transition
+        self.witness = _AnyTransitionWitnessFor<T>.self
     }
 
-    private init(box: Box) {
-        self.box = box
+    @available(
+        *,
+        deprecated,
+        message: "Use AnyTransition(transition).animation(animation), whose animation takes precedence over the transaction's"
+    )
+    public init<T: Transition>(_ transition: T, animation: Animation?) {
+        self = animation.map { AnyTransition(transition.animation($0)) } ?? AnyTransition(transition)
     }
 
-    /// Returns this transition with the given default animation.
+    /// Returns a transition that applies this transition and then `other`.
+    public func combined(with other: AnyTransition) -> AnyTransition {
+        AnyTransition(_ErasedTransition(self).combined(with: _ErasedTransition(other)))
+    }
+
+    /// Returns this transition animated with `animation`, regardless of the
+    /// animation of the transaction that inserts or removes the view.
     public func animation(_ animation: Animation?) -> AnyTransition {
+        AnyTransition(_ErasedTransition(self).animation(animation))
+    }
+
+    /// A transition that uses `insertion` when the view appears and `removal`
+    /// when it disappears.
+    public static func asymmetric(
+        insertion: AnyTransition,
+        removal: AnyTransition
+    ) -> AnyTransition {
         AnyTransition(
-            box: box.withAnimation(animation)
+            AsymmetricTransition(
+                insertion: _ErasedTransition(insertion),
+                removal: _ErasedTransition(removal)
+            )
         )
     }
+}
 
-    func makeNode(
+// Used through metatypes only: the metatype is the erased transition type.
+private class _AnyTransitionWitness {
+    class func makeBody(
+        _ transition: Any,
         phase: TransitionPhase,
+        content: PlaceholderContent,
         context: borrowing _ViewContext,
-        ctx: inout _MountContext,
-        content: PlaceholderContent
+        ctx: inout _MountContext
     ) -> UniqueAny {
-        box.makeNode(
-            phase: phase,
-            context: context,
-            ctx: &ctx,
-            content: content
+        fatalError("abstract")
+    }
+
+    class func patchBody(
+        _ transition: Any,
+        phase: TransitionPhase,
+        content: PlaceholderContent,
+        node: inout UniqueAny,
+        tx: inout _TransactionContext
+    ) {
+        fatalError("abstract")
+    }
+}
+
+private final class _AnyTransitionWitnessFor<T: Transition>: _AnyTransitionWitness {
+    override class func makeBody(
+        _ transition: Any,
+        phase: TransitionPhase,
+        content: PlaceholderContent,
+        context: borrowing _ViewContext,
+        ctx: inout _MountContext
+    ) -> UniqueAny {
+        UniqueAny(
+            T.Body._makeNode(
+                (transition as! T).body(content: .init(content: content), phase: phase),
+                context: context,
+                ctx: &ctx
+            )
         )
     }
 
-    func patchNode(
-        to phase: TransitionPhase,
+    override class func patchBody(
+        _ transition: Any,
+        phase: TransitionPhase,
+        content: PlaceholderContent,
         node: inout UniqueAny,
-        tx: inout _TransactionContext,
-        content: PlaceholderContent
+        tx: inout _TransactionContext
     ) {
-        box.patchNode(
-            to: phase,
-            node: &node,
-            tx: &tx,
-            content: content
+        T.Body._patchNode(
+            (transition as! T).body(content: .init(content: content), phase: phase),
+            node: &node[as: T.Body._MountedNode.self],
+            tx: &tx
         )
     }
+}
+
+/// Only a replacement of the same type takes over: the mounted body cannot change type.
+struct _AnyTransitionNode: ~Copyable {
+    private var transition: AnyTransition
+    private var body: UniqueAny
+
+    init(
+        _ transition: AnyTransition,
+        phase: TransitionPhase,
+        content: PlaceholderContent,
+        context: borrowing _ViewContext,
+        ctx: inout _MountContext
+    ) {
+        self.transition = transition
+        self.body = transition.witness.makeBody(transition.value, phase: phase, content: content, context: context, ctx: &ctx)
+    }
+
+    mutating func patch(
+        _ transition: AnyTransition,
+        phase: TransitionPhase,
+        content: PlaceholderContent,
+        tx: inout _TransactionContext
+    ) {
+        if transition.witness == self.transition.witness {
+            self.transition = transition
+        }
+        self.transition.witness.patchBody(self.transition.value, phase: phase, content: content, node: &body, tx: &tx)
+    }
+}
+
+/// Lets type-erased transitions take part in composition.
+struct _ErasedTransition: Transition {
+    let transition: AnyTransition
+
+    init(_ transition: AnyTransition) {
+        self.transition = transition
+    }
+
+    func body(content: Content, phase: TransitionPhase) -> _ErasedTransitionBody {
+        _ErasedTransitionBody(transition: transition, phase: phase, content: content.content)
+    }
+}
+
+struct _ErasedTransitionBody: View {
+    typealias _MountedNode = _AnyTransitionNode
+
+    let transition: AnyTransition
+    let phase: TransitionPhase
+    let content: PlaceholderContent
+
+    static func _makeNode(
+        _ view: consuming Self,
+        context: borrowing _ViewContext,
+        ctx: inout _MountContext
+    ) -> _MountedNode {
+        _AnyTransitionNode(view.transition, phase: view.phase, content: view.content, context: context, ctx: &ctx)
+    }
+
+    static func _patchNode(
+        _ view: consuming Self,
+        node: inout _MountedNode,
+        tx: inout _TransactionContext
+    ) {
+        node.patch(view.transition, phase: view.phase, content: view.content, tx: &tx)
+    }
+}
+
+extension _ErasedTransitionBody: _ServerTransparentContent {
+    var _serverContent: PlaceholderContentView<Never> { .init(content: content) }
 }
