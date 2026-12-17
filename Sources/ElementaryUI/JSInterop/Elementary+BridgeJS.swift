@@ -262,7 +262,7 @@ extension BridgeJSDOMInteractor {
 
     @inline(never)
     func getAbsolutePositionRect(_ node: DOM.Node) -> DOM.Rect? {
-        guard let rect = try? domAbsolutePositionRect(node.jsElement) else {
+        guard let rect = try? flipAbsolutePositionRect(node.jsElement) else {
             return nil
         }
         return DOM.Rect(rect)
@@ -270,12 +270,12 @@ extension BridgeJSDOMInteractor {
 
     @inline(never)
     func pinAbsolutePosition(_ node: DOM.Node, to rect: DOM.Rect) {
-        _ = try? domPinAbsolutePosition(node.jsElement, rect.x, rect.y, rect.width, rect.height)
+        _ = try? flipPinAbsolutePosition(node.jsElement, rect.x, rect.y, rect.width, rect.height)
     }
 
     @inline(never)
     func unpinAbsolutePosition(_ node: DOM.Node) {
-        _ = try? domUnpinAbsolutePosition(node.jsElement)
+        _ = try? flipUnpinAbsolutePosition(node.jsElement)
     }
 
     @inline(never)

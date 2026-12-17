@@ -33,21 +33,6 @@ public func domRect(_ element: JSElement) throws(JSException) -> JSRect
 public func domScrollOffset() throws(JSException) -> JSPoint
 
 @JSFunction(from: .snippet("/JavaScript/dom.js"))
-public func domAbsolutePositionRect(_ element: JSElement) throws(JSException) -> JSRect?
-
-@JSFunction(from: .snippet("/JavaScript/dom.js"))
-public func domPinAbsolutePosition(
-    _ element: JSElement,
-    _ x: Double,
-    _ y: Double,
-    _ width: Double,
-    _ height: Double
-) throws(JSException)
-
-@JSFunction(from: .snippet("/JavaScript/dom.js"))
-public func domUnpinAbsolutePosition(_ element: JSElement) throws(JSException)
-
-@JSFunction(from: .snippet("/JavaScript/dom.js"))
 public func domAnimate(
     _ element: JSElement,
     _ property: String,

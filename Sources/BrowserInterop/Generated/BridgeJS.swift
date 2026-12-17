@@ -1638,71 +1638,6 @@ func _$domScrollOffset() throws(JSException) -> JSPoint {
 }
 
 #if arch(wasm32)
-@_extern(wasm, module: "BrowserInterop", name: "bjs_domAbsolutePositionRect")
-fileprivate func bjs_domAbsolutePositionRect_extern(_ element: Int32) -> Void
-#else
-fileprivate func bjs_domAbsolutePositionRect_extern(_ element: Int32) -> Void {
-    fatalError("Only available on WebAssembly")
-}
-#endif
-@inline(never) fileprivate func bjs_domAbsolutePositionRect(_ element: Int32) -> Void {
-    return bjs_domAbsolutePositionRect_extern(element)
-}
-
-func _$domAbsolutePositionRect(_ element: JSElement) throws(JSException) -> Optional<JSRect> {
-    let elementValue = element.bridgeJSLowerParameter()
-    bjs_domAbsolutePositionRect(elementValue)
-    if let error = _swift_js_take_exception() {
-        throw error
-    }
-    return Optional<JSRect>.bridgeJSLiftReturn()
-}
-
-#if arch(wasm32)
-@_extern(wasm, module: "BrowserInterop", name: "bjs_domPinAbsolutePosition")
-fileprivate func bjs_domPinAbsolutePosition_extern(_ element: Int32, _ x: Float64, _ y: Float64, _ width: Float64, _ height: Float64) -> Void
-#else
-fileprivate func bjs_domPinAbsolutePosition_extern(_ element: Int32, _ x: Float64, _ y: Float64, _ width: Float64, _ height: Float64) -> Void {
-    fatalError("Only available on WebAssembly")
-}
-#endif
-@inline(never) fileprivate func bjs_domPinAbsolutePosition(_ element: Int32, _ x: Float64, _ y: Float64, _ width: Float64, _ height: Float64) -> Void {
-    return bjs_domPinAbsolutePosition_extern(element, x, y, width, height)
-}
-
-func _$domPinAbsolutePosition(_ element: JSElement, _ x: Double, _ y: Double, _ width: Double, _ height: Double) throws(JSException) -> Void {
-    let heightValue = height.bridgeJSLowerParameter()
-    let widthValue = width.bridgeJSLowerParameter()
-    let yValue = y.bridgeJSLowerParameter()
-    let xValue = x.bridgeJSLowerParameter()
-    let elementValue = element.bridgeJSLowerParameter()
-    bjs_domPinAbsolutePosition(elementValue, xValue, yValue, widthValue, heightValue)
-    if let error = _swift_js_take_exception() {
-        throw error
-    }
-}
-
-#if arch(wasm32)
-@_extern(wasm, module: "BrowserInterop", name: "bjs_domUnpinAbsolutePosition")
-fileprivate func bjs_domUnpinAbsolutePosition_extern(_ element: Int32) -> Void
-#else
-fileprivate func bjs_domUnpinAbsolutePosition_extern(_ element: Int32) -> Void {
-    fatalError("Only available on WebAssembly")
-}
-#endif
-@inline(never) fileprivate func bjs_domUnpinAbsolutePosition(_ element: Int32) -> Void {
-    return bjs_domUnpinAbsolutePosition_extern(element)
-}
-
-func _$domUnpinAbsolutePosition(_ element: JSElement) throws(JSException) -> Void {
-    let elementValue = element.bridgeJSLowerParameter()
-    bjs_domUnpinAbsolutePosition(elementValue)
-    if let error = _swift_js_take_exception() {
-        throw error
-    }
-}
-
-#if arch(wasm32)
 @_extern(wasm, module: "BrowserInterop", name: "bjs_domAnimate")
 fileprivate func bjs_domAnimate_extern(_ element: Int32, _ propertyWord0: Int32, _ propertyWord1: Int32, _ propertyWord2: Int32, _ duration: Int32, _ compositeWord0: Int32, _ compositeWord1: Int32, _ compositeWord2: Int32, _ onFinish: Int32) -> Int32
 #else
@@ -1755,6 +1690,71 @@ func _$domRetargetAnimation(_ animation: JSAnimation, _ property: String, _ valu
         let animationValue = animation.bridgeJSLowerParameter()
         bjs_domRetargetAnimation(animationValue, propertyWord0, propertyWord1, propertyWord2, durationValue)
     }
+    if let error = _swift_js_take_exception() {
+        throw error
+    }
+}
+
+#if arch(wasm32)
+@_extern(wasm, module: "BrowserInterop", name: "bjs_flipAbsolutePositionRect")
+fileprivate func bjs_flipAbsolutePositionRect_extern(_ element: Int32) -> Void
+#else
+fileprivate func bjs_flipAbsolutePositionRect_extern(_ element: Int32) -> Void {
+    fatalError("Only available on WebAssembly")
+}
+#endif
+@inline(never) fileprivate func bjs_flipAbsolutePositionRect(_ element: Int32) -> Void {
+    return bjs_flipAbsolutePositionRect_extern(element)
+}
+
+func _$flipAbsolutePositionRect(_ element: JSElement) throws(JSException) -> Optional<JSRect> {
+    let elementValue = element.bridgeJSLowerParameter()
+    bjs_flipAbsolutePositionRect(elementValue)
+    if let error = _swift_js_take_exception() {
+        throw error
+    }
+    return Optional<JSRect>.bridgeJSLiftReturn()
+}
+
+#if arch(wasm32)
+@_extern(wasm, module: "BrowserInterop", name: "bjs_flipPinAbsolutePosition")
+fileprivate func bjs_flipPinAbsolutePosition_extern(_ element: Int32, _ x: Float64, _ y: Float64, _ width: Float64, _ height: Float64) -> Void
+#else
+fileprivate func bjs_flipPinAbsolutePosition_extern(_ element: Int32, _ x: Float64, _ y: Float64, _ width: Float64, _ height: Float64) -> Void {
+    fatalError("Only available on WebAssembly")
+}
+#endif
+@inline(never) fileprivate func bjs_flipPinAbsolutePosition(_ element: Int32, _ x: Float64, _ y: Float64, _ width: Float64, _ height: Float64) -> Void {
+    return bjs_flipPinAbsolutePosition_extern(element, x, y, width, height)
+}
+
+func _$flipPinAbsolutePosition(_ element: JSElement, _ x: Double, _ y: Double, _ width: Double, _ height: Double) throws(JSException) -> Void {
+    let heightValue = height.bridgeJSLowerParameter()
+    let widthValue = width.bridgeJSLowerParameter()
+    let yValue = y.bridgeJSLowerParameter()
+    let xValue = x.bridgeJSLowerParameter()
+    let elementValue = element.bridgeJSLowerParameter()
+    bjs_flipPinAbsolutePosition(elementValue, xValue, yValue, widthValue, heightValue)
+    if let error = _swift_js_take_exception() {
+        throw error
+    }
+}
+
+#if arch(wasm32)
+@_extern(wasm, module: "BrowserInterop", name: "bjs_flipUnpinAbsolutePosition")
+fileprivate func bjs_flipUnpinAbsolutePosition_extern(_ element: Int32) -> Void
+#else
+fileprivate func bjs_flipUnpinAbsolutePosition_extern(_ element: Int32) -> Void {
+    fatalError("Only available on WebAssembly")
+}
+#endif
+@inline(never) fileprivate func bjs_flipUnpinAbsolutePosition(_ element: Int32) -> Void {
+    return bjs_flipUnpinAbsolutePosition_extern(element)
+}
+
+func _$flipUnpinAbsolutePosition(_ element: JSElement) throws(JSException) -> Void {
+    let elementValue = element.bridgeJSLowerParameter()
+    bjs_flipUnpinAbsolutePosition(elementValue)
     if let error = _swift_js_take_exception() {
         throw error
     }

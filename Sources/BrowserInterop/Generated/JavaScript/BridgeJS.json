@@ -1617,127 +1617,6 @@
               "kind" : "snippet",
               "path" : "\/JavaScript\/dom.js"
             },
-            "name" : "domAbsolutePositionRect",
-            "parameters" : [
-              {
-                "name" : "element",
-                "type" : {
-                  "jsObject" : {
-                    "_0" : "JSElement"
-                  }
-                }
-              }
-            ],
-            "returnType" : {
-              "nullable" : {
-                "_0" : {
-                  "swiftStruct" : {
-                    "_0" : "JSRect"
-                  }
-                },
-                "_1" : "null"
-              }
-            }
-          },
-          {
-            "accessLevel" : "public",
-            "effects" : {
-              "isAsync" : false,
-              "isStatic" : false,
-              "isThrows" : true
-            },
-            "from" : {
-              "kind" : "snippet",
-              "path" : "\/JavaScript\/dom.js"
-            },
-            "name" : "domPinAbsolutePosition",
-            "parameters" : [
-              {
-                "name" : "element",
-                "type" : {
-                  "jsObject" : {
-                    "_0" : "JSElement"
-                  }
-                }
-              },
-              {
-                "name" : "x",
-                "type" : {
-                  "double" : {
-
-                  }
-                }
-              },
-              {
-                "name" : "y",
-                "type" : {
-                  "double" : {
-
-                  }
-                }
-              },
-              {
-                "name" : "width",
-                "type" : {
-                  "double" : {
-
-                  }
-                }
-              },
-              {
-                "name" : "height",
-                "type" : {
-                  "double" : {
-
-                  }
-                }
-              }
-            ],
-            "returnType" : {
-              "void" : {
-
-              }
-            }
-          },
-          {
-            "accessLevel" : "public",
-            "effects" : {
-              "isAsync" : false,
-              "isStatic" : false,
-              "isThrows" : true
-            },
-            "from" : {
-              "kind" : "snippet",
-              "path" : "\/JavaScript\/dom.js"
-            },
-            "name" : "domUnpinAbsolutePosition",
-            "parameters" : [
-              {
-                "name" : "element",
-                "type" : {
-                  "jsObject" : {
-                    "_0" : "JSElement"
-                  }
-                }
-              }
-            ],
-            "returnType" : {
-              "void" : {
-
-              }
-            }
-          },
-          {
-            "accessLevel" : "public",
-            "effects" : {
-              "isAsync" : false,
-              "isStatic" : false,
-              "isThrows" : true
-            },
-            "from" : {
-              "kind" : "snippet",
-              "path" : "\/JavaScript\/dom.js"
-            },
             "name" : "domAnimate",
             "parameters" : [
               {
@@ -1867,6 +1746,134 @@
                       "isSigned" : true,
                       "width" : "word"
                     }
+                  }
+                }
+              }
+            ],
+            "returnType" : {
+              "void" : {
+
+              }
+            }
+          }
+        ],
+        "types" : [
+
+        ]
+      },
+      {
+        "functions" : [
+          {
+            "accessLevel" : "public",
+            "effects" : {
+              "isAsync" : false,
+              "isStatic" : false,
+              "isThrows" : true
+            },
+            "from" : {
+              "kind" : "snippet",
+              "path" : "\/JavaScript\/flip.js"
+            },
+            "name" : "flipAbsolutePositionRect",
+            "parameters" : [
+              {
+                "name" : "element",
+                "type" : {
+                  "jsObject" : {
+                    "_0" : "JSElement"
+                  }
+                }
+              }
+            ],
+            "returnType" : {
+              "nullable" : {
+                "_0" : {
+                  "swiftStruct" : {
+                    "_0" : "JSRect"
+                  }
+                },
+                "_1" : "null"
+              }
+            }
+          },
+          {
+            "accessLevel" : "public",
+            "effects" : {
+              "isAsync" : false,
+              "isStatic" : false,
+              "isThrows" : true
+            },
+            "from" : {
+              "kind" : "snippet",
+              "path" : "\/JavaScript\/flip.js"
+            },
+            "name" : "flipPinAbsolutePosition",
+            "parameters" : [
+              {
+                "name" : "element",
+                "type" : {
+                  "jsObject" : {
+                    "_0" : "JSElement"
+                  }
+                }
+              },
+              {
+                "name" : "x",
+                "type" : {
+                  "double" : {
+
+                  }
+                }
+              },
+              {
+                "name" : "y",
+                "type" : {
+                  "double" : {
+
+                  }
+                }
+              },
+              {
+                "name" : "width",
+                "type" : {
+                  "double" : {
+
+                  }
+                }
+              },
+              {
+                "name" : "height",
+                "type" : {
+                  "double" : {
+
+                  }
+                }
+              }
+            ],
+            "returnType" : {
+              "void" : {
+
+              }
+            }
+          },
+          {
+            "accessLevel" : "public",
+            "effects" : {
+              "isAsync" : false,
+              "isStatic" : false,
+              "isThrows" : true
+            },
+            "from" : {
+              "kind" : "snippet",
+              "path" : "\/JavaScript\/flip.js"
+            },
+            "name" : "flipUnpinAbsolutePosition",
+            "parameters" : [
+              {
+                "name" : "element",
+                "type" : {
+                  "jsObject" : {
+                    "_0" : "JSElement"
                   }
                 }
               }
