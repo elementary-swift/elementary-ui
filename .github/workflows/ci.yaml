@@ -105,15 +105,15 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: IntegrationTests/WebComponents/pnpm-lock.yaml
+          cache-dependency-path: IntegrationTests/pnpm-lock.yaml
       - name: Install Swift WASM SDK
         run: swift sdk install ${{ env.WASM_SDK_URL }} --checksum ${{ env.WASM_SDK_CHECKSUM }}
       - name: Install dependencies
-        working-directory: IntegrationTests/WebComponents
+        working-directory: IntegrationTests
         run: pnpm install --frozen-lockfile
       - name: Install Chromium
-        working-directory: IntegrationTests/WebComponents
+        working-directory: IntegrationTests
         run: pnpm exec playwright install --with-deps chromium
       - name: Run browser integration tests
-        working-directory: IntegrationTests/WebComponents
+        working-directory: IntegrationTests
         run: pnpm test

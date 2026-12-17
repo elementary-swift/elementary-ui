@@ -31,7 +31,7 @@ jobs:
             wasm_sdk_id: swift-DEVELOPMENT-SNAPSHOT-2026-11-01-a_wasm-embedded
         examples:
           - Examples/Swiftle
-          - Examples/Basic
+          - IntegrationTests
 
     steps:
       - name: Checkout
@@ -57,7 +57,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: ${{ matrix.examples }}
-        run: swift package resolve && pnpm install
+        run: if [ -f Package.swift ]; then swift package resolve; fi && pnpm install
 
       - name: Build
         working-directory: ${{ matrix.examples }}
