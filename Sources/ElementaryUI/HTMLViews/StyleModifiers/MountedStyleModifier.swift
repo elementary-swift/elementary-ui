@@ -30,7 +30,7 @@ final class MountedStyleModifier<Instance: CSSAnimatedValueInstance>: MountedSty
         if let combined = reduceCombinedSingleValue() {
             accessor.set(combined.cssString)
         } else {
-            startOrUpdateAnimations(dom: context.dom, scheduler: context.scheduler)
+            startOrUpdateAnimations(dom: context.dom, scheduler: context.scheduler, frameTime: context.currentFrameTime)
         }
     }
 
@@ -46,7 +46,7 @@ final class MountedStyleModifier<Instance: CSSAnimatedValueInstance>: MountedSty
             clearAllAnimations()
             accessor.set(combined.cssString)
         } else {
-            startOrUpdateAnimations(dom: context.dom, scheduler: context.scheduler)
+            startOrUpdateAnimations(dom: context.dom, scheduler: context.scheduler, frameTime: context.currentFrameTime)
         }
 
         isDirty = false
@@ -70,7 +70,26 @@ final class MountedStyleModifier<Instance: CSSAnimatedValueInstance>: MountedSty
         animations.removeAll(keepingCapacity: true)
     }
 
-    private func startOrUpdateAnimations(dom: DOMInteractor, scheduler: Scheduler) {
+    private func startOrUpdateAnimations(dom: DOMInteractor, scheduler: Scheduler, frameTime: Double) {
+        if !Instance.CSSValue.stacksByAdding {
+            let layers = values
+            let effect = Instance.CSSValue.combinedEffect(layers.span, at: frameTime)
+            if let animation = animations.first {
+                animation.update(effect)
+            } else {
+                animations.append(
+                    dom.animateElement(node, effect) { [scheduler, values] in
+                        scheduler.scheduleUpdate { context in
+                            for value in values {
+                                value.progressAnimation(&context)
+                            }
+                        }
+                    }
+                )
+            }
+            return
+        }
+
         if animations.isEmpty {
             logTrace("starting animations")
             animations.reserveCapacity(values.count)

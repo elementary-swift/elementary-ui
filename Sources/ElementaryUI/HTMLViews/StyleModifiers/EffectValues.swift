@@ -1,3 +1,5 @@
+import BasicContainers
+
 public struct Angle: Equatable, Sendable {
     var degrees: Double
     var radians: Double {
@@ -262,6 +264,65 @@ extension CSSOpacity: CSSPropertyValue {
     mutating func combineWith(_ other: CSSOpacity) {
         value *= other.value
     }
+
+    // `add` would sum opacities, so stacked layers are multiplied into one animation instead.
+    static var stacksByAdding: Bool { false }
+
+    static func combinedEffect<Layer: CSSAnimatedValueInstance<CSSOpacity>>(
+        _ layers: borrowing Span<Layer>,
+        at frameTime: Double
+    ) -> DOM.Animation.KeyframeEffect {
+        var factor = 1.0
+        var end = Double.infinity
+        for index in layers.indices {
+            switch layers[index].value {
+            case .single(let opacity): factor *= clampedOpacity(opacity.value)
+            case .animated(let track): end = min(end, track.startTime + track.duration)
+            }
+        }
+
+        // ends with the shortest track, whose finish re-samples all layers
+        let interval = cssAnimationSampleInterval
+        let frameCount = Int((max(end - frameTime, interval) / interval).rounded()) + 1
+        var opacities = UniqueArray(repeating: factor, count: frameCount)
+        for index in layers.indices {
+            guard case .animated(let track) = layers[index].value else { continue }
+            var frames = opacities.mutableSpan
+            for frame in frames.indices {
+                frames[frame] *= track.opacity(at: frameTime + Double(frame) * interval)
+            }
+        }
+
+        let frames = opacities.span
+        var values: [String] = []
+        values.reserveCapacity(frameCount)
+        for frame in frames.indices {
+            values.append("\(frames[frame])")
+        }
+        return DOM.Animation.KeyframeEffect(
+            property: styleKey,
+            values: values,
+            duration: Int(interval * Double(frameCount - 1) * 1000),
+            composite: .replace
+        )
+    }
+}
+
+extension SampledAnimationTrack<CSSOpacity> {
+    /// Linear between samples, as the browser plays them.
+    func opacity(at time: Double) -> Double {
+        let samples = sampledFrames.span
+        let last = samples.count - 1
+        let position = min(max((time - startTime) / cssAnimationSampleInterval, 0), Double(last))
+        let lower = Int(position)
+        let from = samples[lower].value
+        let to = samples[min(lower + 1, last)].value
+        return clampedOpacity(from + (to - from) * (position - Double(lower)))
+    }
+}
+
+private func clampedOpacity(_ value: Double) -> Double {
+    min(max(value, 0), 1)
 }
 
 struct CSSTranslate {

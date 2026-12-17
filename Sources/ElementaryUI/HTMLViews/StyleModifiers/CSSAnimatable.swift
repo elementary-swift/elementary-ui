@@ -7,7 +7,28 @@ protocol CSSPropertyValue {
     static var styleKey: String { get }
     var cssString: String { get }
     mutating func combineWith(_ other: Self)
+
+    /// `false` for values `composite: "add"` gets wrong; their layers are combined by `combinedEffect` instead.
+    static var stacksByAdding: Bool { get }
+
+    static func combinedEffect<Layer: CSSAnimatedValueInstance<Self>>(
+        _ layers: borrowing Span<Layer>,
+        at frameTime: Double
+    ) -> DOM.Animation.KeyframeEffect
 }
+
+extension CSSPropertyValue {
+    static var stacksByAdding: Bool { true }
+
+    static func combinedEffect<Layer: CSSAnimatedValueInstance<Self>>(
+        _ layers: borrowing Span<Layer>,
+        at frameTime: Double
+    ) -> DOM.Animation.KeyframeEffect {
+        preconditionFailure()
+    }
+}
+
+let cssAnimationSampleInterval = 1.0 / 40.0
 
 struct SampledAnimationTrack<Value> {
     var startTime: Double
@@ -162,7 +183,7 @@ struct AnyCSSAnimatedValueInstance<CSSProperty: CSSPropertyValue>: CSSAnimatedVa
 extension AnimatedValue where Value: CSSAnimatable {
     func nextCSSAnimationValue(
         frameTime: Double,
-        sampleInterval: Double = 1.0 / 40.0,
+        sampleInterval: Double = cssAnimationSampleInterval,
         maxDuration: Double = 1.5
     ) -> CSSAnimatedValue<Value.CSSValue> {
         if self.isAnimating {

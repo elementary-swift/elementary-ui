@@ -59,6 +59,12 @@ struct TransitionsPage {
                         transition: .asymmetric(insertion: .move(edge: .leading), removal: .opacity)
                     )
                     TransitionCase(
+                        "asymmetric-push",
+                        label: "asymmetric(push(.top), push(.bottom))",
+                        isShown: isShown,
+                        transition: .asymmetric(insertion: .push(from: .top), removal: .push(from: .bottom))
+                    )
+                    TransitionCase(
                         "opacity-linear-2s",
                         label: "opacity.animation(.linear(2s))",
                         isShown: isShown,

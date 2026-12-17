@@ -1,10 +1,10 @@
 import type { Page } from "@playwright/test";
-import { control, expect, open, settle, test, tile } from "./kitchen-sink";
+import { control, expect, open, sampleFrames, settle, test, tile } from "./kitchen-sink";
 
 const cases = [
   "identity", "opacity", "scale", "scale-top-leading", "offset-y", "move-top", "move-trailing",
   "slide", "push-bottom", "blur-replace", "blur-replace-up-up", "opacity-scale", "asymmetric",
-  "opacity-linear-2s", "custom", "transition-animation",
+  "asymmetric-push", "opacity-linear-2s", "custom", "transition-animation",
 ];
 
 async function expectAtRest(page: Page) {
@@ -29,6 +29,14 @@ test("every transition removes and reinserts its view", async ({ page }) => {
   await control(page, "toggle-smooth").click();
   await settle(main);
   await expectAtRest(page);
+});
+
+test("stacked opacity layers multiply", async ({ page }) => {
+  await open(page, "/transitions", "asymmetric-push");
+  const opacities = await sampleFrames(page.locator("body"), '[data-control="toggle-linear"]', 600, (element) =>
+    Number(getComputedStyle(element.querySelector(".box")!).opacity)
+  );
+  expect(opacities.some((opacity) => opacity > 0 && opacity < 1), `${opacities}`).toBe(true);
 });
 
 test("removal waits for the transition's own animation", async ({ page }) => {
