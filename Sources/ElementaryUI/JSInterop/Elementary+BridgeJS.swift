@@ -228,17 +228,18 @@ extension BridgeJSDOMInteractor {
         _ effect: DOM.Animation.KeyframeEffect,
         onFinish: @escaping () -> Void
     ) -> DOM.Animation {
-        guard let animation = try? element.jsElement.animate(effect.jsKeyframes, effect.jsEffectOptions) else {
+        guard
+            let animation = try? domAnimate(
+                element.jsElement,
+                effect.property,
+                effect.values,
+                effect.duration,
+                effect.composite.jsValue,
+                onFinish
+            )
+        else {
             return .init(_cancel: {}, _update: { _ in })
         }
-
-        _ = try? animation.persist()
-
-        if effect.duration == 0 {
-            _ = try? animation.pause()
-        }
-
-        _ = try? animation.setOnfinish(onFinish)
 
         return .init(
             _cancel: {
@@ -246,72 +247,49 @@ extension BridgeJSDOMInteractor {
             },
             _update: { effect in
                 logTrace("updating animation with effect \(effect)")
-                _ = try? animation.effect.setKeyframes(effect.jsKeyframes)
-                _ = try? animation.effect.updateTiming(effect.jsTiming)
-                _ = try? animation.setCurrentTime(0)
-                if effect.duration > 0 {
-                    _ = try? animation.play()
-                }
+                _ = try? domRetargetAnimation(animation, effect.property, effect.values, effect.duration)
             }
         )
     }
 
     @inline(never)
     func getBoundingClientRect(_ node: DOM.Node) -> DOM.Rect {
-        guard let rect = try? node.jsElement.getBoundingClientRect() else {
+        guard let rect = try? domRect(node.jsElement) else {
             return DOM.Rect(x: 0, y: 0, width: 0, height: 0)
         }
-        return DOM.Rect(
-            x: (try? rect.x) ?? 0,
-            y: (try? rect.y) ?? 0,
-            width: (try? rect.width) ?? 0,
-            height: (try? rect.height) ?? 0
-        )
+        return DOM.Rect(rect)
     }
 
     @inline(never)
-    func getOffsetParent(_ node: DOM.Node) -> DOM.Node? {
-        guard let parent = try? node.jsElement.offsetParent else {
+    func getAbsolutePositionRect(_ node: DOM.Node) -> DOM.Rect? {
+        guard let rect = try? domAbsolutePositionRect(node.jsElement) else {
             return nil
         }
-        if parent.jsObject.jsValue.isNull || parent.jsObject.jsValue.isUndefined {
-            return nil
-        }
-        return DOM.Node(ref: parent.jsObject)
+        return DOM.Rect(rect)
     }
 
     @inline(never)
-    func getClientOffset(_ node: DOM.Node) -> (x: Double, y: Double) {
-        (
-            x: (try? node.jsElement.clientLeft) ?? 0,
-            y: (try? node.jsElement.clientTop) ?? 0
-        )
+    func pinAbsolutePosition(_ node: DOM.Node, to rect: DOM.Rect) {
+        _ = try? domPinAbsolutePosition(node.jsElement, rect.x, rect.y, rect.width, rect.height)
+    }
+
+    @inline(never)
+    func unpinAbsolutePosition(_ node: DOM.Node) {
+        _ = try? domUnpinAbsolutePosition(node.jsElement)
     }
 
     @inline(never)
     func getScrollOffset() -> (x: Double, y: Double) {
-        (
-            x: (try? _window.scrollX) ?? 0,
-            y: (try? _window.scrollY) ?? 0
-        )
+        guard let offset = try? domScrollOffset() else {
+            return (x: 0, y: 0)
+        }
+        return (x: offset.x, y: offset.y)
     }
 }
 
-extension DOM.Animation.KeyframeEffect {
-    var jsEffectOptions: JSKeyframeEffectOptions {
-        .init(duration: duration, fill: .forwards, composite: self.composite.jsValue)
-    }
-
-    var jsTiming: JSAnimationTiming {
-        .init(duration: duration)
-    }
-
-    var jsKeyframes: JSObject {
-        // NOTE: this could be a [String: [String]] but that doesn't work well for embedded because it requires unicode tables
-        // caching the property name would be nice....
-        [
-            property: values.jsValue
-        ]
+extension DOM.Rect {
+    init(_ rect: JSRect) {
+        self.init(x: rect.x, y: rect.y, width: rect.width, height: rect.height)
     }
 }
 

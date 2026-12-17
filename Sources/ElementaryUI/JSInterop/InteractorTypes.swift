@@ -97,8 +97,11 @@ extension DOM {
         ) -> Animation
 
         func getBoundingClientRect(_ node: Node) -> Rect
-        func getOffsetParent(_ node: Node) -> Node?
-        func getClientOffset(_ node: Node) -> (x: Double, y: Double)
+        /// The node's border box relative to where `left`/`top` start, or nil if it is already out of flow.
+        func getAbsolutePositionRect(_ node: Node) -> Rect?
+        /// Takes the node out of flow at `rect`, keeping its overridden inline styles for `unpinAbsolutePosition`.
+        func pinAbsolutePosition(_ node: Node, to rect: Rect)
+        func unpinAbsolutePosition(_ node: Node)
         func getScrollOffset() -> (x: Double, y: Double)
     }
 

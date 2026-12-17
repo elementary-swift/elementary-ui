@@ -104,8 +104,9 @@ final class NoOpInteractor: DOM.Interactor {
     }
 
     func getBoundingClientRect(_ node: DOM.Node) -> DOM.Rect { .init(x: 0, y: 0, width: 0, height: 0) }
-    func getOffsetParent(_ node: DOM.Node) -> DOM.Node? { nil }
-    func getClientOffset(_ node: DOM.Node) -> (x: Double, y: Double) { (0, 0) }
+    func getAbsolutePositionRect(_ node: DOM.Node) -> DOM.Rect? { nil }
+    func pinAbsolutePosition(_ node: DOM.Node, to rect: DOM.Rect) {}
+    func unpinAbsolutePosition(_ node: DOM.Node) {}
     func getScrollOffset() -> (x: Double, y: Double) { (0, 0) }
 
     func addEventListener(_ node: DOM.Node, event: String, sink: borrowing DOM.EventSink) {}

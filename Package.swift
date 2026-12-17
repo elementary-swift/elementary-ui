@@ -75,6 +75,7 @@ let package = Package(
             exclude: [
                 "bridge-js.config.json",
                 "Generated/JavaScript/BridgeJS.json",
+                "JavaScript",
             ],
             swiftSettings: [
                 .swiftLanguageMode(.v5),

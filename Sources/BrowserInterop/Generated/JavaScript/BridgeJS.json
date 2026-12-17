@@ -40,52 +40,6 @@
         ],
         "swiftCallName" : "JSCompositeOperation",
         "tsFullPath" : "JSCompositeOperation"
-      },
-      {
-        "cases" : [
-          {
-            "associatedValues" : [
-
-            ],
-            "name" : "none"
-          },
-          {
-            "associatedValues" : [
-
-            ],
-            "name" : "forwards"
-          },
-          {
-            "associatedValues" : [
-
-            ],
-            "name" : "backwards"
-          },
-          {
-            "associatedValues" : [
-
-            ],
-            "name" : "both"
-          },
-          {
-            "associatedValues" : [
-
-            ],
-            "name" : "auto"
-          }
-        ],
-        "emitStyle" : "const",
-        "explicitAccessControl" : "public",
-        "name" : "JSFillMode",
-        "rawType" : "String",
-        "staticMethods" : [
-
-        ],
-        "staticProperties" : [
-
-        ],
-        "swiftCallName" : "JSFillMode",
-        "tsFullPath" : "JSFillMode"
       }
     ],
     "exposeToGlobal" : false,
@@ -101,68 +55,80 @@
         "methods" : [
 
         ],
-        "name" : "JSKeyframeEffectOptions",
+        "name" : "JSRect",
         "properties" : [
           {
             "isReadonly" : true,
             "isStatic" : false,
-            "name" : "duration",
+            "name" : "x",
             "type" : {
-              "integer" : {
-                "_0" : {
-                  "isSigned" : true,
-                  "width" : "word"
-                }
+              "double" : {
+
               }
             }
           },
           {
             "isReadonly" : true,
             "isStatic" : false,
-            "name" : "fill",
+            "name" : "y",
             "type" : {
-              "rawValueEnum" : {
-                "_0" : "JSFillMode",
-                "_1" : "String"
+              "double" : {
+
               }
             }
           },
           {
             "isReadonly" : true,
             "isStatic" : false,
-            "name" : "composite",
+            "name" : "width",
             "type" : {
-              "rawValueEnum" : {
-                "_0" : "JSCompositeOperation",
-                "_1" : "String"
+              "double" : {
+
+              }
+            }
+          },
+          {
+            "isReadonly" : true,
+            "isStatic" : false,
+            "name" : "height",
+            "type" : {
+              "double" : {
+
               }
             }
           }
         ],
-        "swiftCallName" : "JSKeyframeEffectOptions"
+        "swiftCallName" : "JSRect"
       },
       {
         "explicitAccessControl" : "public",
         "methods" : [
 
         ],
-        "name" : "JSAnimationTiming",
+        "name" : "JSPoint",
         "properties" : [
           {
             "isReadonly" : true,
             "isStatic" : false,
-            "name" : "duration",
+            "name" : "x",
             "type" : {
-              "integer" : {
-                "_0" : {
-                  "isSigned" : true,
-                  "width" : "word"
-                }
+              "double" : {
+
+              }
+            }
+          },
+          {
+            "isReadonly" : true,
+            "isStatic" : false,
+            "name" : "y",
+            "type" : {
+              "double" : {
+
               }
             }
           }
         ],
-        "swiftCallName" : "JSAnimationTiming"
+        "swiftCallName" : "JSPoint"
       }
     ]
   },
@@ -406,24 +372,7 @@
           {
             "accessLevel" : "public",
             "getters" : [
-              {
-                "accessLevel" : "public",
-                "name" : "scrollX",
-                "type" : {
-                  "double" : {
 
-                  }
-                }
-              },
-              {
-                "accessLevel" : "public",
-                "name" : "scrollY",
-                "type" : {
-                  "double" : {
-
-                  }
-                }
-              }
             ],
             "jsName" : "Window",
             "methods" : [
@@ -528,33 +477,6 @@
                 "type" : {
                   "jsObject" : {
                     "_0" : "JSCSSStyleDeclaration"
-                  }
-                }
-              },
-              {
-                "accessLevel" : "public",
-                "name" : "offsetParent",
-                "type" : {
-                  "jsObject" : {
-                    "_0" : "JSElement"
-                  }
-                }
-              },
-              {
-                "accessLevel" : "public",
-                "name" : "clientLeft",
-                "type" : {
-                  "double" : {
-
-                  }
-                }
-              },
-              {
-                "accessLevel" : "public",
-                "name" : "clientTop",
-                "type" : {
-                  "double" : {
-
                   }
                 }
               }
@@ -745,23 +667,6 @@
                   "isStatic" : false,
                   "isThrows" : true
                 },
-                "name" : "getBoundingClientRect",
-                "parameters" : [
-
-                ],
-                "returnType" : {
-                  "jsObject" : {
-                    "_0" : "JSDOMRect"
-                  }
-                }
-              },
-              {
-                "accessLevel" : "public",
-                "effects" : {
-                  "isAsync" : false,
-                  "isStatic" : false,
-                  "isThrows" : true
-                },
                 "name" : "addEventListener",
                 "parameters" : [
                   {
@@ -890,38 +795,6 @@
 
                   }
                 }
-              },
-              {
-                "accessLevel" : "public",
-                "effects" : {
-                  "isAsync" : false,
-                  "isStatic" : false,
-                  "isThrows" : true
-                },
-                "name" : "animate",
-                "parameters" : [
-                  {
-                    "name" : "keyframes",
-                    "type" : {
-                      "jsObject" : {
-
-                      }
-                    }
-                  },
-                  {
-                    "name" : "options",
-                    "type" : {
-                      "swiftStruct" : {
-                        "_0" : "JSKeyframeEffectOptions"
-                      }
-                    }
-                  }
-                ],
-                "returnType" : {
-                  "jsObject" : {
-                    "_0" : "JSAnimation"
-                  }
-                }
               }
             ],
             "name" : "JSElement",
@@ -1031,121 +904,10 @@
           {
             "accessLevel" : "public",
             "getters" : [
-              {
-                "accessLevel" : "public",
-                "name" : "x",
-                "type" : {
-                  "double" : {
 
-                  }
-                }
-              },
-              {
-                "accessLevel" : "public",
-                "name" : "y",
-                "type" : {
-                  "double" : {
-
-                  }
-                }
-              },
-              {
-                "accessLevel" : "public",
-                "name" : "width",
-                "type" : {
-                  "double" : {
-
-                  }
-                }
-              },
-              {
-                "accessLevel" : "public",
-                "name" : "height",
-                "type" : {
-                  "double" : {
-
-                  }
-                }
-              }
-            ],
-            "jsName" : "DOMRect",
-            "methods" : [
-
-            ],
-            "name" : "JSDOMRect",
-            "setters" : [
-
-            ],
-            "staticMethods" : [
-
-            ]
-          },
-          {
-            "accessLevel" : "public",
-            "getters" : [
-              {
-                "accessLevel" : "public",
-                "name" : "effect",
-                "type" : {
-                  "jsObject" : {
-                    "_0" : "JSAnimationEffect"
-                  }
-                }
-              }
             ],
             "jsName" : "Animation",
             "methods" : [
-              {
-                "accessLevel" : "public",
-                "effects" : {
-                  "isAsync" : false,
-                  "isStatic" : false,
-                  "isThrows" : true
-                },
-                "name" : "persist",
-                "parameters" : [
-
-                ],
-                "returnType" : {
-                  "void" : {
-
-                  }
-                }
-              },
-              {
-                "accessLevel" : "public",
-                "effects" : {
-                  "isAsync" : false,
-                  "isStatic" : false,
-                  "isThrows" : true
-                },
-                "name" : "pause",
-                "parameters" : [
-
-                ],
-                "returnType" : {
-                  "void" : {
-
-                  }
-                }
-              },
-              {
-                "accessLevel" : "public",
-                "effects" : {
-                  "isAsync" : false,
-                  "isStatic" : false,
-                  "isThrows" : true
-                },
-                "name" : "play",
-                "parameters" : [
-
-                ],
-                "returnType" : {
-                  "void" : {
-
-                  }
-                }
-              },
               {
                 "accessLevel" : "public",
                 "effects" : {
@@ -1165,104 +927,6 @@
               }
             ],
             "name" : "JSAnimation",
-            "setters" : [
-              {
-                "accessLevel" : "public",
-                "functionName" : "currentTime_set",
-                "name" : "currentTime",
-                "type" : {
-                  "double" : {
-
-                  }
-                }
-              },
-              {
-                "accessLevel" : "public",
-                "functionName" : "onfinish_set",
-                "name" : "onfinish",
-                "type" : {
-                  "closure" : {
-                    "_0" : {
-                      "isAsync" : false,
-                      "isThrows" : false,
-                      "mangleName" : "14BrowserInteropy_y",
-                      "moduleName" : "BrowserInterop",
-                      "parameters" : [
-
-                      ],
-                      "returnType" : {
-                        "void" : {
-
-                        }
-                      },
-                      "sendingParameters" : false
-                    },
-                    "useJSTypedClosure" : false
-                  }
-                }
-              }
-            ],
-            "staticMethods" : [
-
-            ]
-          },
-          {
-            "accessLevel" : "public",
-            "getters" : [
-
-            ],
-            "jsName" : "AnimationEffect",
-            "methods" : [
-              {
-                "accessLevel" : "public",
-                "effects" : {
-                  "isAsync" : false,
-                  "isStatic" : false,
-                  "isThrows" : true
-                },
-                "name" : "setKeyframes",
-                "parameters" : [
-                  {
-                    "name" : "keyframes",
-                    "type" : {
-                      "jsObject" : {
-
-                      }
-                    }
-                  }
-                ],
-                "returnType" : {
-                  "void" : {
-
-                  }
-                }
-              },
-              {
-                "accessLevel" : "public",
-                "effects" : {
-                  "isAsync" : false,
-                  "isStatic" : false,
-                  "isThrows" : true
-                },
-                "name" : "updateTiming",
-                "parameters" : [
-                  {
-                    "name" : "timing",
-                    "type" : {
-                      "swiftStruct" : {
-                        "_0" : "JSAnimationTiming"
-                      }
-                    }
-                  }
-                ],
-                "returnType" : {
-                  "void" : {
-
-                  }
-                }
-              }
-            ],
-            "name" : "JSAnimationEffect",
             "setters" : [
 
             ],
@@ -1889,6 +1553,333 @@
               }
             ]
           }
+        ]
+      },
+      {
+        "functions" : [
+          {
+            "accessLevel" : "public",
+            "effects" : {
+              "isAsync" : false,
+              "isStatic" : false,
+              "isThrows" : true
+            },
+            "from" : {
+              "kind" : "snippet",
+              "path" : "\/JavaScript\/dom.js"
+            },
+            "name" : "domRect",
+            "parameters" : [
+              {
+                "name" : "element",
+                "type" : {
+                  "jsObject" : {
+                    "_0" : "JSElement"
+                  }
+                }
+              }
+            ],
+            "returnType" : {
+              "swiftStruct" : {
+                "_0" : "JSRect"
+              }
+            }
+          },
+          {
+            "accessLevel" : "public",
+            "effects" : {
+              "isAsync" : false,
+              "isStatic" : false,
+              "isThrows" : true
+            },
+            "from" : {
+              "kind" : "snippet",
+              "path" : "\/JavaScript\/dom.js"
+            },
+            "name" : "domScrollOffset",
+            "parameters" : [
+
+            ],
+            "returnType" : {
+              "swiftStruct" : {
+                "_0" : "JSPoint"
+              }
+            }
+          },
+          {
+            "accessLevel" : "public",
+            "effects" : {
+              "isAsync" : false,
+              "isStatic" : false,
+              "isThrows" : true
+            },
+            "from" : {
+              "kind" : "snippet",
+              "path" : "\/JavaScript\/dom.js"
+            },
+            "name" : "domAbsolutePositionRect",
+            "parameters" : [
+              {
+                "name" : "element",
+                "type" : {
+                  "jsObject" : {
+                    "_0" : "JSElement"
+                  }
+                }
+              }
+            ],
+            "returnType" : {
+              "nullable" : {
+                "_0" : {
+                  "swiftStruct" : {
+                    "_0" : "JSRect"
+                  }
+                },
+                "_1" : "null"
+              }
+            }
+          },
+          {
+            "accessLevel" : "public",
+            "effects" : {
+              "isAsync" : false,
+              "isStatic" : false,
+              "isThrows" : true
+            },
+            "from" : {
+              "kind" : "snippet",
+              "path" : "\/JavaScript\/dom.js"
+            },
+            "name" : "domPinAbsolutePosition",
+            "parameters" : [
+              {
+                "name" : "element",
+                "type" : {
+                  "jsObject" : {
+                    "_0" : "JSElement"
+                  }
+                }
+              },
+              {
+                "name" : "x",
+                "type" : {
+                  "double" : {
+
+                  }
+                }
+              },
+              {
+                "name" : "y",
+                "type" : {
+                  "double" : {
+
+                  }
+                }
+              },
+              {
+                "name" : "width",
+                "type" : {
+                  "double" : {
+
+                  }
+                }
+              },
+              {
+                "name" : "height",
+                "type" : {
+                  "double" : {
+
+                  }
+                }
+              }
+            ],
+            "returnType" : {
+              "void" : {
+
+              }
+            }
+          },
+          {
+            "accessLevel" : "public",
+            "effects" : {
+              "isAsync" : false,
+              "isStatic" : false,
+              "isThrows" : true
+            },
+            "from" : {
+              "kind" : "snippet",
+              "path" : "\/JavaScript\/dom.js"
+            },
+            "name" : "domUnpinAbsolutePosition",
+            "parameters" : [
+              {
+                "name" : "element",
+                "type" : {
+                  "jsObject" : {
+                    "_0" : "JSElement"
+                  }
+                }
+              }
+            ],
+            "returnType" : {
+              "void" : {
+
+              }
+            }
+          },
+          {
+            "accessLevel" : "public",
+            "effects" : {
+              "isAsync" : false,
+              "isStatic" : false,
+              "isThrows" : true
+            },
+            "from" : {
+              "kind" : "snippet",
+              "path" : "\/JavaScript\/dom.js"
+            },
+            "name" : "domAnimate",
+            "parameters" : [
+              {
+                "name" : "element",
+                "type" : {
+                  "jsObject" : {
+                    "_0" : "JSElement"
+                  }
+                }
+              },
+              {
+                "name" : "property",
+                "type" : {
+                  "string" : {
+
+                  }
+                }
+              },
+              {
+                "name" : "values",
+                "type" : {
+                  "array" : {
+                    "_0" : {
+                      "string" : {
+
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "name" : "duration",
+                "type" : {
+                  "integer" : {
+                    "_0" : {
+                      "isSigned" : true,
+                      "width" : "word"
+                    }
+                  }
+                }
+              },
+              {
+                "name" : "composite",
+                "type" : {
+                  "rawValueEnum" : {
+                    "_0" : "JSCompositeOperation",
+                    "_1" : "String"
+                  }
+                }
+              },
+              {
+                "name" : "onFinish",
+                "type" : {
+                  "closure" : {
+                    "_0" : {
+                      "isAsync" : false,
+                      "isThrows" : false,
+                      "mangleName" : "14BrowserInteropy_y",
+                      "moduleName" : "BrowserInterop",
+                      "parameters" : [
+
+                      ],
+                      "returnType" : {
+                        "void" : {
+
+                        }
+                      },
+                      "sendingParameters" : false
+                    },
+                    "useJSTypedClosure" : false
+                  }
+                }
+              }
+            ],
+            "returnType" : {
+              "jsObject" : {
+                "_0" : "JSAnimation"
+              }
+            }
+          },
+          {
+            "accessLevel" : "public",
+            "effects" : {
+              "isAsync" : false,
+              "isStatic" : false,
+              "isThrows" : true
+            },
+            "from" : {
+              "kind" : "snippet",
+              "path" : "\/JavaScript\/dom.js"
+            },
+            "name" : "domRetargetAnimation",
+            "parameters" : [
+              {
+                "name" : "animation",
+                "type" : {
+                  "jsObject" : {
+                    "_0" : "JSAnimation"
+                  }
+                }
+              },
+              {
+                "name" : "property",
+                "type" : {
+                  "string" : {
+
+                  }
+                }
+              },
+              {
+                "name" : "values",
+                "type" : {
+                  "array" : {
+                    "_0" : {
+                      "string" : {
+
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "name" : "duration",
+                "type" : {
+                  "integer" : {
+                    "_0" : {
+                      "isSigned" : true,
+                      "width" : "word"
+                    }
+                  }
+                }
+              }
+            ],
+            "returnType" : {
+              "void" : {
+
+              }
+            }
+          }
+        ],
+        "types" : [
+
         ]
       }
     ]
