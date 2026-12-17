@@ -30,8 +30,8 @@ jobs:
             wasm-sdk-checksum: 66293bcf3599e2525376c6be195dbacfb4729df9ef5ab3cd6fd260d787a184e4
             wasm_sdk_id: swift-DEVELOPMENT-SNAPSHOT-2026-11-01-a_wasm-embedded
         examples:
-          - Examples/Swiftle
-          - IntegrationTests
+          - { path: Examples/Swiftle, build: build }
+          - { path: IntegrationTests, build: "build:kitchen-sink" }
 
     steps:
       - name: Checkout
@@ -50,15 +50,15 @@ jobs:
         with:
           node-version: 22
           cache: "pnpm"
-          cache-dependency-path: ${{ matrix.examples }}/pnpm-lock.yaml
+          cache-dependency-path: ${{ matrix.examples.path }}/pnpm-lock.yaml
 
       - name: Install Swift WASM SDK
         run: swift sdk install ${{ matrix.swift.wasm-sdk-url }} --checksum ${{ matrix.swift.wasm-sdk-checksum }}
 
       - name: Install dependencies
-        working-directory: ${{ matrix.examples }}
+        working-directory: ${{ matrix.examples.path }}
         run: if [ -f Package.swift ]; then swift package resolve; fi && pnpm install
 
       - name: Build
-        working-directory: ${{ matrix.examples }}
-        run: pnpm build
+        working-directory: ${{ matrix.examples.path }}
+        run: pnpm ${{ matrix.examples.build }}
