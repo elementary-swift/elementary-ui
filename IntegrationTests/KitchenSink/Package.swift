@@ -4,10 +4,14 @@ import PackageDescription
 let traceLogs = Context.environment["TRACE_LOGS"].flatMap { Bool($0) } ?? false
 
 let package = Package(
-    name: "BasicExample",
+    name: "KitchenSink",
     platforms: [.macOS(.v26)],
     dependencies: [
-        .package(name: "elementary-ui", path: "../../", traits: traceLogs ? ["TraceLogs"] : []),
+        .package(
+            name: "elementary-ui",
+            path: "../../",
+            traits: traceLogs ? ["ExperimentalRouter", "TraceLogs"] : ["ExperimentalRouter"]
+        ),
         .package(url: "https://github.com/swiftwasm/JavaScriptKit", from: "0.65.0"),
     ],
     targets: [
@@ -15,6 +19,7 @@ let package = Package(
             name: "App",
             dependencies: [
                 .product(name: "ElementaryUI", package: "elementary-ui"),
+                .product(name: "ElementaryRouter", package: "elementary-ui"),
                 .product(name: "JavaScriptEventLoop", package: "JavaScriptKit"),
             ],
             linkerSettings: [

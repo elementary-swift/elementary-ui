@@ -24,7 +24,6 @@ jobs:
             wasm-sdk-checksum: 83baca83553f8c443cda7b84800912e6e709c3acd2e7ebf277794ca5836c0da5
         examples:
           - Examples/Swiftle
-          - Examples/Basic
           - Examples/Router
     container: ${{ matrix.swift.image }}
 

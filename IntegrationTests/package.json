@@ -1,0 +1,22 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:kitchen-sink": "cd KitchenSink && vite --open",
+    "dev:web-components": "cd WebComponents && vite --host 127.0.0.1 --port 4173",
+    "build": "pnpm build:kitchen-sink && pnpm build:web-components",
+    "build:kitchen-sink": "cd KitchenSink && vite build",
+    "build:web-components": "cd WebComponents && vite build",
+    "preview:kitchen-sink": "cd KitchenSink && vite preview --host 127.0.0.1 --port 4175 --strictPort",
+    "preview:web-components": "cd WebComponents && vite preview --host 127.0.0.1 --port 4174 --strictPort",
+    "test": "pnpm build && playwright test"
+  },
+  "dependencies": {
+    "uwasi": "^1.6.0"
+  },
+  "devDependencies": {
+    "@elementary-swift/vite-plugin-swift-wasm": "~0.3.0",
+    "@playwright/test": "^1.55.0",
+    "vite": "^8.2.2"
+  }
+}

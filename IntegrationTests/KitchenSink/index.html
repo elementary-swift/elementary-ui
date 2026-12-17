@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8" />
+  <title>ElementaryUI kitchen sink</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      font-size: 14px;
+    }
+
+    #app {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 16px;
+      border-right: 1px solid #ddd;
+      background: #fafafa;
+    }
+
+    .sidebar a {
+      color: inherit;
+      text-decoration: none;
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+
+    .sidebar a.home {
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .sidebar a[aria-current] {
+      background: #e3ecfa;
+    }
+
+    main {
+      position: relative;
+      padding: 16px 24px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .controls:empty {
+      display: none;
+    }
+
+    .case-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .case {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .isolated {
+      margin: 0 0 12px;
+      font-size: 13px;
+      color: #666;
+    }
+
+    .case-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .isolate {
+      font-size: 11px;
+      color: #888;
+    }
+
+    .stage {
+      position: relative;
+      padding: 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      min-width: 80px;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .row.top {
+      align-items: flex-start;
+    }
+
+    /* margins on FLIP-animated items: leaving items must not shift when taken out of flow */
+    [data-case="keyed-list"] .item {
+      flex-shrink: 0;
+      margin: 2px 0 2px 6px;
+    }
+
+    .column {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .transition-frame {
+      position: relative;
+      width: 96px;
+      height: 72px;
+      overflow: hidden;
+      border: 1px dashed #bbb;
+    }
+
+    .transition-frame .box {
+      position: absolute;
+      inset: 0;
+      background: #2a7ae3;
+    }
+
+    h2 {
+      font-size: 16px;
+      margin: 24px 0 8px;
+    }
+
+    .effect-frame {
+      position: relative;
+      display: block;
+      width: 80px;
+      height: 80px;
+      background:
+        linear-gradient(#bbb, #bbb) 25px 25px / 30px 1px no-repeat,
+        linear-gradient(#bbb, #bbb) 25px 54px / 30px 1px no-repeat,
+        linear-gradient(#bbb, #bbb) 25px 25px / 1px 30px no-repeat,
+        linear-gradient(#bbb, #bbb) 54px 25px / 1px 30px no-repeat;
+    }
+
+    .effect-square {
+      position: absolute;
+      left: 25px;
+      top: 25px;
+      width: 30px;
+      height: 30px;
+      background: #2a7ae3;
+    }
+
+    .track {
+      position: relative;
+      width: 140px;
+      height: 20px;
+      border-bottom: 1px solid #ddd;
+    }
+
+    .dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #e3562a;
+    }
+
+    .orbit {
+      position: relative;
+      width: 80px;
+      height: 80px;
+    }
+
+    .orbit .dot {
+      position: absolute;
+      left: 30px;
+      top: 30px;
+    }
+
+    .click-target {
+      width: 120px;
+      height: 60px;
+      background: #e3ecfa;
+      user-select: none;
+    }
+
+    .drag-track {
+      position: relative;
+      width: 160px;
+      height: 24px;
+      background: #f0f0f0;
+      border-radius: 12px;
+    }
+
+    .drag-handle {
+      position: absolute;
+      top: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #2a7ae3;
+    }
+
+    /* positioned, so leaving bars (absolute during FLIP) are clipped by it */
+    .size-box {
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      width: 60px;
+      padding: 4px;
+      border: 1px solid #bbb;
+    }
+
+    .bar {
+      flex-shrink: 0;
+      height: 16px;
+      font-size: 11px;
+      line-height: 16px;
+      text-align: center;
+      color: white;
+      background: #2aa74a;
+    }
+
+    .cell {
+      display: inline-block;
+      width: 24px;
+      text-align: center;
+      background: #f0f0f0;
+    }
+
+    .output {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    pre {
+      margin: 0;
+      min-height: 1em;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app"></div>
+  <script type="module">
+    import { init } from "virtual:swift-wasm?js";
+    await init();
+    globalThis.__kitchenSinkReady = true;
+  </script>
+</body>
+
+</html>

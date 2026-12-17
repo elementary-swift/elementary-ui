@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
 async function load(page: Page) {
-  await page.goto("http://127.0.0.1:4174");
+  await page.goto("/");
   await page.waitForFunction(() => (globalThis as any).__elementaryWebComponentsReady === true);
 }
 
