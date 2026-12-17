@@ -99,7 +99,7 @@ private struct FadingParent {
             div {
                 LabelChild(model: model, probe: probe)
             }
-            .transition(.fade)
+            .transition(.opacity)
         }
     }
 }
@@ -171,7 +171,7 @@ private struct NestedExitChild {
 
     var body: some View {
         if model.showsInner {
-            p { "inner" }.transition(.fade)
+            p { "inner" }.transition(.opacity)
         }
     }
 }
@@ -205,7 +205,7 @@ private struct ProbeTransitionParent {
     var body: some View {
         if model.isVisible {
             p { "content" }
-                .transition(ProbeTransition(model: model, probe: probe), animation: .linear(duration: 1))
+                .transition(ProbeTransition(model: model, probe: probe).animation(.linear(duration: 1)))
         }
     }
 }
@@ -242,7 +242,7 @@ private struct BlurTransitionParent {
     var body: some View {
         if model.isVisible {
             p { "content" }
-                .transition(BlurTransition(probe: probe), animation: .linear(duration: 1))
+                .transition(BlurTransition(probe: probe).animation(.linear(duration: 1)))
         }
     }
 }
@@ -279,7 +279,7 @@ private struct ExitProbeParent {
     var body: some View {
         if model.isVisible {
             p { "content" }
-                .transition(ExitProbeTransition(model: model, probe: probe), animation: .linear(duration: 1))
+                .transition(ExitProbeTransition(model: model, probe: probe).animation(.linear(duration: 1)))
         }
     }
 }
@@ -295,7 +295,7 @@ private struct NestedFadingParent {
                     QuietDetail(model: model)
                 }
             }
-            .transition(.fade)
+            .transition(.opacity)
         }
     }
 }
@@ -309,7 +309,7 @@ private struct QuietFadingParent {
             div {
                 QuietLabel(model: model)
             }
-            .transition(.fade)
+            .transition(.opacity)
         }
     }
 }
@@ -340,7 +340,7 @@ private struct InertFadingParent {
     var body: some View {
         if model.isVisible {
             div(.custom(name: "inert", value: "")) {}
-                .transition(.fade)
+                .transition(.opacity)
         }
     }
 }

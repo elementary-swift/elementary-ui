@@ -390,8 +390,8 @@ final class TestDOM: DOM.Interactor {
         runAllScheduledWork()
     }
 
-    func finishAnimations() {
-        currentTime += 10
+    func finishAnimations(after seconds: Double = 10) {
+        currentTime += seconds
         let callbacks = animationFinishCallbacks
         animationFinishCallbacks.removeAll()
         for callback in callbacks {

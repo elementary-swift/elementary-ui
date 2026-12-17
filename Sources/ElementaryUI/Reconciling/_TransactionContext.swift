@@ -29,6 +29,16 @@ public struct _TransactionContext: ~Copyable {
         self.transaction = previous
     }
 
+    /// Runs `operation` under a child of the current animation tracker and
+    /// returns the child if `operation` started an animation.
+    mutating func withChildTracker(
+        _ operation: (inout _TransactionContext) -> Void
+    ) -> AnimationTracker? {
+        let tracker = AnimationTracker(parent: transaction._animationTracker)
+        withModifiedTransaction({ $0._animationTracker = tracker }, run: operation)
+        return tracker.hasOpenAnimations ? tracker : nil
+    }
+
     consuming func drain() {
         while let (node, transaction) = pendingFunctions.next() {
             if let transaction {

@@ -18,6 +18,8 @@ final class TransformModifier: DOMElementModifier {
             rotation.updateValue(newRotation, &context)
         case (.translation(let translation), .translation(let newTranslation)):
             translation.updateValue(newTranslation, &context)
+        case (.relativeTranslation(let translation), .relativeTranslation(let newTranslation)):
+            translation.updateValue(newTranslation, &context)
         case (.scale(let scale), .scale(let newScale)):
             scale.updateValue(newScale, &context)
         default:
@@ -44,6 +46,7 @@ extension CSSTransform.AnyFunction {
     enum ValueSource {
         case rotation(CSSValueSource<CSSTransform.Rotation>)
         case translation(CSSValueSource<CSSTransform.Translation>)
+        case relativeTranslation(CSSValueSource<CSSTransform.RelativeTranslation>)
         case scale(CSSValueSource<CSSTransform.Scale>)
 
         func makeInstance(_ context: inout _MountContext) -> AnyCSSAnimatedValueInstance<CSSTransform> {
@@ -51,6 +54,8 @@ extension CSSTransform.AnyFunction {
             case .rotation(let value):
                 AnyCSSAnimatedValueInstance(value.makeInstance(&context))
             case .translation(let value):
+                AnyCSSAnimatedValueInstance(value.makeInstance(&context))
+            case .relativeTranslation(let value):
                 AnyCSSAnimatedValueInstance(value.makeInstance(&context))
             case .scale(let value):
                 AnyCSSAnimatedValueInstance(value.makeInstance(&context))
@@ -64,6 +69,8 @@ extension CSSTransform.AnyFunction {
             .rotation(CSSValueSource(value: value))
         case .translation(let value):
             .translation(CSSValueSource(value: value))
+        case .relativeTranslation(let value):
+            .relativeTranslation(CSSValueSource(value: value))
         case .scale(let value):
             .scale(CSSValueSource(value: value))
         }

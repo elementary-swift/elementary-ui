@@ -52,11 +52,11 @@ struct AnyViewTests {
         dom.mount {
             div {
                 if erased {
-                    state.value ? AnyView(a {}.transition(.fade)) : AnyView(p {}.transition(.fade))
+                    state.value ? AnyView(a {}.transition(.opacity)) : AnyView(p {}.transition(.opacity))
                 } else if state.value {
-                    a {}.transition(.fade)
+                    a {}.transition(.opacity)
                 } else {
-                    p {}.transition(.fade)
+                    p {}.transition(.opacity)
                 }
             }
         }
@@ -84,11 +84,11 @@ struct AnyViewTests {
         dom.mount {
             div {
                 state.value
-                    ? AnyView(a {}.transition(.fade))
+                    ? AnyView(a {}.transition(.opacity))
                     : AnyView(
                         p { "\(label.value)" }
                             .onAppear { mountCount += 1 }
-                            .transition(.fade)
+                            .transition(.opacity)
                     )
             }
         }

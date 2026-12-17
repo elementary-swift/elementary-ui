@@ -8,19 +8,20 @@ final class _TransitionRemoval: _PendingRemoval {
     private let handle: LayoutContainer.Handle?
     private var inertDOMNodes: [DOM.Node] = []
 
-    private var pendingAnimationCompletions = 0
+    private var isExiting: Bool
     private var isCancelled = false
 
     private init(
-        transitionElements: [_TransitionElement],
+        targets: _TransitionRemovalTargets,
         nestedRemovals: [_PendingRemoval],
-        leavingDOMNodes: [DOM.Node],
-        handle: LayoutContainer.Handle?
+        handle: LayoutContainer.Handle?,
+        isExiting: Bool
     ) {
-        self.transitionElements = transitionElements
+        self.transitionElements = targets.transitionElements
         self.nestedRemovals = nestedRemovals
-        self.leavingDOMNodes = leavingDOMNodes
+        self.leavingDOMNodes = targets.leavingDOMNodes
         self.handle = handle
+        self.isExiting = isExiting
     }
 
     override class func begin(
@@ -30,102 +31,50 @@ final class _TransitionRemoval: _PendingRemoval {
     ) -> _PendingRemoval? {
         var targets = _TransitionRemovalTargets()
         targets.collect(slot: slot)
-        return begin(
-            for: targets,
-            handle: handle,
-            tx: &tx
-        )
-    }
+        let nestedRemovals = targets.nestedRemovals.filter { !$0.isComplete }
 
-    private static func begin(
-        for targets: _TransitionRemovalTargets,
-        handle: LayoutContainer.Handle?,
-        tx: inout _TransactionContext
-    ) -> _TransitionRemoval? {
-        let nestedRemovals = targets.nestedRemovals.filter {
-            !$0.isComplete
-        }
-        let hasAnimatedElement = targets.transitionElements.contains { element in
-            transitionEffectiveAnimation(
-                defaultAnimation: element.defaultAnimation,
-                transaction: tx.transaction
-            ) != nil
-        }
-
-        guard hasAnimatedElement || !nestedRemovals.isEmpty else {
-            for element in targets.transitionElements {
-                element.patchPhase(.didDisappear, tx: &tx)
+        let exit =
+            targets.transitionElements.isEmpty
+            ? nil
+            : tx.withChildTracker { tx in
+                for element in targets.transitionElements {
+                    element.patchPhase(.didDisappear, tx: &tx)
+                }
             }
-            return nil
-        }
+        guard exit != nil || !nestedRemovals.isEmpty else { return nil }
 
         let removal = _TransitionRemoval(
-            transitionElements: targets.transitionElements,
+            targets: targets,
             nestedRemovals: nestedRemovals,
-            leavingDOMNodes: targets.leavingDOMNodes,
-            handle: handle
+            handle: handle,
+            isExiting: exit != nil
         )
-        removal.startExitTransitions(tx: &tx)
-        guard !removal.isComplete else { return nil }
+        exit?.addAnimationCompletion(criteria: .removed) { [removal, scheduler = tx.scheduler] in
+            removal.exitCompleted(scheduler: scheduler)
+        }
         removal.reportLeavingDOMNodes(tx: &tx)
         removal.makeLeavingDOMNodesInert(tx: &tx)
         return removal
     }
 
     override var isComplete: Bool {
-        isCancelled
-            || (pendingAnimationCompletions == 0
-                && nestedRemovals.allSatisfy { $0.isComplete })
+        isCancelled || (!isExiting && nestedRemovals.allSatisfy { $0.isComplete })
     }
 
     override func cancel(tx: inout _TransactionContext) {
         guard !isCancelled else { return }
         isCancelled = true
-        pendingAnimationCompletions = 0
 
         for removal in nestedRemovals {
             removal.cancel(tx: &tx)
         }
-        patchTransitionElements(
-            transitionElements,
-            to: .identity,
-            tx: &tx,
-            transaction: tx.transaction
-        )
+        for element in transitionElements {
+            element.patchPhase(.identity, tx: &tx)
+        }
         for node in leavingDOMNodes {
             handle?.reportReenteringElement(node, &tx)
         }
         restoreInertness(tx: &tx)
-    }
-
-    private func startExitTransitions(tx: inout _TransactionContext) {
-        let transaction = tx.transaction
-        let scheduler = tx.scheduler
-
-        for element in transitionElements {
-            guard
-                let animation = transitionEffectiveAnimation(
-                    defaultAnimation: element.defaultAnimation,
-                    transaction: transaction
-                )
-            else {
-                element.patchPhase(.didDisappear, tx: &tx)
-                continue
-            }
-
-            pendingAnimationCompletions += 1
-            tx.withModifiedTransaction {
-                $0.animation = animation
-                $0.disablesAnimation = false
-                $0.addAnimationCompletion(criteria: .removed) {
-                    [self, scheduler] in
-                    exitAnimationCompleted(scheduler: scheduler)
-                }
-            } run: { tx in
-                element.patchPhase(.didDisappear, tx: &tx)
-            }
-            transaction._animationTracker.checkCallbacks()
-        }
     }
 
     private func reportLeavingDOMNodes(tx: inout _TransactionContext) {
@@ -155,17 +104,18 @@ final class _TransitionRemoval: _PendingRemoval {
         }
     }
 
-    private func exitAnimationCompleted(scheduler: Scheduler) {
-        guard !isCancelled, pendingAnimationCompletions > 0 else {
-            return
-        }
-        pendingAnimationCompletions -= 1
-        guard pendingAnimationCompletions == 0 else { return }
+    private func exitCompleted(scheduler: Scheduler) {
+        guard !isCancelled else { return }
+        isExiting = false
 
         // Completion callbacks run outside reconciliation. Re-enter through the
         // scheduler so the owning container can promote this leaving slot.
         scheduler.scheduleUpdate { [handle] tx in
-            handle?.reportLayoutChange(&tx)
+            tx.withModifiedTransaction({
+                $0.animation = nil; $0.disablesAnimation = true
+            }) { tx in
+                handle?.reportLayoutChange(&tx)
+            }
         }
     }
 }

@@ -17,7 +17,7 @@ struct TransactionTests {
                     div {
                         p {}.onDisappear { removed.entries.append("p") }
                     }
-                    .transition(.fade)
+                    .transition(.opacity)
                 }
             }
         }
@@ -99,11 +99,11 @@ private struct FadingPair {
     var body: some View {
         if state.visible {
             div { p {}.onDisappear { removed.entries.append("first") } }
-                .transition(.fade)
+                .transition(.opacity)
         }
         if state.otherVisible {
             div { p {}.onDisappear { removed.entries.append("second") } }
-                .transition(.fade)
+                .transition(.opacity)
         }
     }
 }

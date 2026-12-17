@@ -107,3 +107,42 @@ struct AnimationTrackerTests {
         #expect(removalCount == 1)
     }
 }
+
+@Suite
+struct ChildAnimationTrackerTests {
+    @Test
+    func childReportsItsAnimationsToParent() {
+        let parent = AnimationTracker()
+        let child = AnimationTracker(parent: parent)
+        var parentEvents: [String] = []
+        var childRemoved = false
+        parent.addAnimationCompletion(criteria: .logicallyComplete) { parentEvents.append("complete") }
+        parent.addAnimationCompletion(criteria: .removed) { parentEvents.append("removed") }
+        child.addAnimationCompletion(criteria: .removed) { childRemoved = true }
+
+        let instance = child.addAnimation()
+        #expect(parent.hasOpenAnimations)
+
+        instance.reportLogicallyComplete()
+        #expect(parentEvents == ["complete"])
+
+        instance.reportRemoved()
+        #expect(childRemoved)
+        #expect(parentEvents == ["complete", "removed"])
+    }
+
+    @Test
+    func childWaitsOnlyForItsOwnAnimations() {
+        let parent = AnimationTracker()
+        let child = AnimationTracker(parent: parent)
+        var childRemoved = false
+        child.addAnimationCompletion(criteria: .removed) { childRemoved = true }
+
+        let unrelated = parent.addAnimation()
+        child.addAnimation().reportRemoved()
+
+        #expect(childRemoved)
+        #expect(parent.hasOpenAnimations)
+        unrelated.reportRemoved()
+    }
+}

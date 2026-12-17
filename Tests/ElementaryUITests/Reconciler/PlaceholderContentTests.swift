@@ -106,7 +106,7 @@ struct PlaceholderContentTests {
             Group {
                 if inputs.visible {
                     div { PlaceholderChild(label: "child", probe: probe) }
-                        .transition(.fade)
+                        .transition(.opacity)
                 }
             }
         }

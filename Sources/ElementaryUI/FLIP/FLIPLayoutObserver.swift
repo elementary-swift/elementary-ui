@@ -82,8 +82,8 @@ final class FLIPLayoutObserver: DOMLayoutObserver, Unmountable {
 
 private extension Transaction {
     var shouldSkipFLIP: Bool {
-        // HACK: this is a bit brittle, but a transition removal is currently scheduled as an animation callback
-        // and this is a way to identify them... not sure if this will bite us one day
+        // the animation tick and the removal of a finished transition run like this;
+        // their siblings already moved when the removal began
         disablesAnimation && animation == nil
     }
 }

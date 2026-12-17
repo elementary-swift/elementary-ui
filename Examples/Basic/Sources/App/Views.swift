@@ -16,7 +16,7 @@ struct AppView {
         div {
             ForEach(0..<bindingViewCount) { _ in
                 BindingsView()
-                    .transition(.fade, animation: .bouncy)
+                    .transition(.opacity.animation(.bouncy))
             }
             button { "Add bindings view" }
                 .onClick { _ in
@@ -104,7 +104,7 @@ struct AppView {
                             }
                         hr()
                     }
-                }.transition(.fade)
+                }.transition(.opacity)
             }
             .animateContainerLayout()
         }
@@ -117,6 +117,8 @@ struct AppView {
             PhaseAnimationsView()
             hr()
             SVGTransformsView()
+            hr()
+            TransitionsView()
             hr()
             TextField(value: #Binding(data.name))
 
@@ -214,7 +216,7 @@ struct ToggleTestView {
             span { "start " }
             if isVisible {
                 span { "middle " }
-                    .transition(.fade)
+                    .transition(.opacity)
             }
 
             span { "end" }

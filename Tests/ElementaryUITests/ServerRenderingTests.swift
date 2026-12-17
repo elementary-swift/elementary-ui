@@ -123,7 +123,7 @@ struct ServerRenderingTests {
                 .animation(.default, value: 1)
                 .transaction(value: 1) { $0.animation = nil }
                 .animateContainerLayout()
-                .transition(.fade)
+                .transition(.opacity)
                 .render() == "<div>a</div>"
         )
     }

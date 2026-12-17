@@ -31,7 +31,7 @@ import _ThreadLocal
 public struct Transaction {
     // NOTE: do not let this get too big, it is passed around a lot
 
-    let _animationTracker: AnimationTracker = .init()
+    var _animationTracker = AnimationTracker()
 
     /// The animation to apply to state changes made within this transaction.
     ///
@@ -219,34 +219,54 @@ final class AnimationTracker {
         }
     }
 
+    /// Also receives every animation this tracker opens, under the same ID.
+    private let parent: AnimationTracker?
     private var _nextInstanceID: Int = 0
     private var openRemovals: Set<Int> = []
     private var openCompletions: Set<Int> = []
     private var completionCallbacks: [() -> Void] = []
     private var removalCallbacks: [() -> Void] = []
 
+    init(parent: AnimationTracker? = nil) {
+        self.parent = parent
+    }
+
     var areAllCallbacksRun: Bool {
         completionCallbacks.isEmpty && removalCallbacks.isEmpty
     }
 
+    var hasOpenAnimations: Bool {
+        !openRemovals.isEmpty
+    }
+
     func addAnimation() -> Instance {
-        _nextInstanceID &+= 1
-        let instanceID = _nextInstanceID
+        Instance(instanceID: openAnimation(), tracker: self)
+    }
+
+    private func openAnimation() -> Int {
+        let instanceID: Int
+        if let parent {
+            instanceID = parent.openAnimation()
+        } else {
+            _nextInstanceID &+= 1
+            instanceID = _nextInstanceID
+        }
         openRemovals.insert(instanceID)
         openCompletions.insert(instanceID)
-
-        return Instance(instanceID: _nextInstanceID, tracker: self)
+        return instanceID
     }
 
     private func reportLogicallyComplete(_ instanceID: Int) {
         openCompletions.remove(instanceID)
         checkCallbacks()
+        parent?.reportLogicallyComplete(instanceID)
     }
 
     private func reportRemoved(_ instanceID: Int) {
         openCompletions.remove(instanceID)
         openRemovals.remove(instanceID)
         checkCallbacks()
+        parent?.reportRemoved(instanceID)
     }
 
     func addAnimationCompletion(criteria: AnimationCompletionCriteria = .logicallyComplete, _ onComplete: @escaping () -> Void) {

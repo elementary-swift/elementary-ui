@@ -51,12 +51,17 @@ public struct UnitPoint: Equatable, Sendable {
     }
 }
 
+public enum Edge: Int8, Sendable, CaseIterable {
+    case top, leading, bottom, trailing
+}
+
 struct CSSTransform: CSSPropertyValue {
     static var styleKey: String = "transform"
 
     enum AnyFunction {
         case rotation(Rotation)
         case translation(Translation)
+        case relativeTranslation(RelativeTranslation)
         case scale(Scale)
     }
 
@@ -97,6 +102,8 @@ extension CSSTransform.AnyFunction {
             }
         case .translation(let translation):
             "translate(\(translation.x)px, \(translation.y)px)"
+        case .relativeTranslation(let translation):
+            "translate(\(translation.x * 100)%, \(translation.y * 100)%)"
         case .scale(let scale):
             if scale.anchor.isCenter {
                 "scale(\(scale.x), \(scale.y))"
@@ -153,6 +160,33 @@ extension CSSTransform {
 
         var cssValue: CSSTransform {
             CSSTransform(.translation(self))
+        }
+
+        init(_animatableVector animatableVector: AnimatableVector) {
+            let simd = SIMD2<Double>(_animatableVector: animatableVector)
+            self.x = simd[0]
+            self.y = simd[1]
+        }
+
+        var animatableVector: AnimatableVector {
+            SIMD2<Double>(x, y).animatableVector
+        }
+    }
+}
+
+extension CSSTransform {
+    /// A translation in fractions of the element's own size.
+    struct RelativeTranslation: CSSAnimatable {
+        var x: Double
+        var y: Double
+
+        init(x: Double, y: Double) {
+            self.x = x
+            self.y = y
+        }
+
+        var cssValue: CSSTransform {
+            CSSTransform(.relativeTranslation(self))
         }
 
         init(_animatableVector animatableVector: AnimatableVector) {

@@ -8,23 +8,25 @@
 /// Define a transition by implementing the ``body(content:phase:)`` method:
 ///
 /// ```swift
-/// struct ScaleTransition: Transition {
+/// struct BlurTransition: Transition {
 ///     func body(content: Content, phase: TransitionPhase) -> some View {
 ///         content
 ///             .opacity(phase.isIdentity ? 1 : 0)
-///             .scaleEffect(phase.isIdentity ? 1 : 0.5)
+///             .blur(radius: phase.isIdentity ? 0 : 8)
 ///     }
 /// }
 /// ```
 ///
 /// ## Applying Transitions
 ///
-/// Apply transitions to views using the `transition` modifier:
+/// Apply transitions to views using the `transition` modifier. A transition
+/// plays when the view is inserted or removed with animation, or when it has
+/// an animation of its own:
 ///
 /// ```swift
 /// if isVisible {
-///     Text("Hello")
-///         .transition(.fade)
+///     p { "Hello" }
+///         .transition(.opacity.combined(with: .scale).animation(.bouncy))
 /// }
 /// ```
 public protocol Transition {
