@@ -615,6 +615,30 @@ fileprivate func bjs_JSElement_offsetParent_get_extern(_ self: Int32) -> Int32 {
 }
 
 #if arch(wasm32)
+@_extern(wasm, module: "BrowserInterop", name: "bjs_JSElement_clientLeft_get")
+fileprivate func bjs_JSElement_clientLeft_get_extern(_ self: Int32) -> Float64
+#else
+fileprivate func bjs_JSElement_clientLeft_get_extern(_ self: Int32) -> Float64 {
+    fatalError("Only available on WebAssembly")
+}
+#endif
+@inline(never) fileprivate func bjs_JSElement_clientLeft_get(_ self: Int32) -> Float64 {
+    return bjs_JSElement_clientLeft_get_extern(self)
+}
+
+#if arch(wasm32)
+@_extern(wasm, module: "BrowserInterop", name: "bjs_JSElement_clientTop_get")
+fileprivate func bjs_JSElement_clientTop_get_extern(_ self: Int32) -> Float64
+#else
+fileprivate func bjs_JSElement_clientTop_get_extern(_ self: Int32) -> Float64 {
+    fatalError("Only available on WebAssembly")
+}
+#endif
+@inline(never) fileprivate func bjs_JSElement_clientTop_get(_ self: Int32) -> Float64 {
+    return bjs_JSElement_clientTop_get_extern(self)
+}
+
+#if arch(wasm32)
 @_extern(wasm, module: "BrowserInterop", name: "bjs_JSElement_setAttribute")
 fileprivate func bjs_JSElement_setAttribute_extern(_ self: Int32, _ nameWord0: Int32, _ nameWord1: Int32, _ nameWord2: Int32, _ valueWord0: Int32, _ valueWord1: Int32, _ valueWord2: Int32) -> Void
 #else
@@ -786,6 +810,24 @@ func _$JSElement_offsetParent_get(_ self: JSObject) throws(JSException) -> JSEle
         throw error
     }
     return JSElement.bridgeJSLiftReturn(ret)
+}
+
+func _$JSElement_clientLeft_get(_ self: JSObject) throws(JSException) -> Double {
+    let selfValue = self.bridgeJSLowerParameter()
+    let ret = bjs_JSElement_clientLeft_get(selfValue)
+    if let error = _swift_js_take_exception() {
+        throw error
+    }
+    return Double.bridgeJSLiftReturn(ret)
+}
+
+func _$JSElement_clientTop_get(_ self: JSObject) throws(JSException) -> Double {
+    let selfValue = self.bridgeJSLowerParameter()
+    let ret = bjs_JSElement_clientTop_get(selfValue)
+    if let error = _swift_js_take_exception() {
+        throw error
+    }
+    return Double.bridgeJSLiftReturn(ret)
 }
 
 func _$JSElement_setAttribute(_ self: JSObject, _ name: String, _ value: String) throws(JSException) -> Void {

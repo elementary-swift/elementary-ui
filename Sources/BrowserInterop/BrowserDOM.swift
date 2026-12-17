@@ -32,6 +32,8 @@ public struct JSNode {
 public struct JSElement {
     @JSGetter public var style: JSCSSStyleDeclaration
     @JSGetter public var offsetParent: JSElement
+    @JSGetter public var clientLeft: Double
+    @JSGetter public var clientTop: Double
     @JSFunction public func setAttribute(_ name: String, _ value: String) throws(JSException)
     @JSFunction public func removeAttribute(_ name: String) throws(JSException)
     @JSFunction public func hasAttribute(_ name: String) throws(JSException) -> Bool

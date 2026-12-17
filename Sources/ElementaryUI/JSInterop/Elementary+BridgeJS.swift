@@ -281,6 +281,14 @@ extension BridgeJSDOMInteractor {
     }
 
     @inline(never)
+    func getClientOffset(_ node: DOM.Node) -> (x: Double, y: Double) {
+        (
+            x: (try? node.jsElement.clientLeft) ?? 0,
+            y: (try? node.jsElement.clientTop) ?? 0
+        )
+    }
+
+    @inline(never)
     func getScrollOffset() -> (x: Double, y: Double) {
         (
             x: (try? _window.scrollX) ?? 0,

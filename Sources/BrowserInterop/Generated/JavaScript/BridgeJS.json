@@ -539,6 +539,24 @@
                     "_0" : "JSElement"
                   }
                 }
+              },
+              {
+                "accessLevel" : "public",
+                "name" : "clientLeft",
+                "type" : {
+                  "double" : {
+
+                  }
+                }
+              },
+              {
+                "accessLevel" : "public",
+                "name" : "clientTop",
+                "type" : {
+                  "double" : {
+
+                  }
+                }
               }
             ],
             "jsName" : "Element",

@@ -352,6 +352,10 @@ final class TestDOM: DOM.Interactor {
         nil
     }
 
+    func getClientOffset(_ node: DOM.Node) -> (x: Double, y: Double) {
+        (0, 0)
+    }
+
     func requestAnimationFrame(_ callback: @escaping (Double) -> Void) {
         rafCallbacks.append(callback)
     }

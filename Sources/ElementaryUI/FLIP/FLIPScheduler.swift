@@ -218,6 +218,9 @@ private extension FLIPScheduler {
         var top: String
         var width: String
         var height: String
+        var marginLeft: String
+        var marginTop: String
+        var boxSizing: String
     }
 
     struct ScheduledNode {
@@ -468,10 +471,12 @@ fileprivate extension FLIPScheduler {
         if let positionedAncestor = dom.getOffsetParent(node) {
             logTrace("positioned ancestor: \(positionedAncestor)")
             let ancestorRect = dom.getBoundingClientRect(positionedAncestor)
+            // left/top are relative to the padding box, so skip the ancestor's border
+            let border = dom.getClientOffset(positionedAncestor)
             logTrace("ancestor rect: \(ancestorRect)")
             return DOM.Rect(
-                x: nodeRect.x - ancestorRect.x,
-                y: nodeRect.y - ancestorRect.y,
+                x: nodeRect.x - ancestorRect.x - border.x,
+                y: nodeRect.y - ancestorRect.y - border.y,
                 width: nodeRect.width,
                 height: nodeRect.height
             )
@@ -485,7 +490,10 @@ fileprivate extension FLIPScheduler {
         left: DOM.StyleAccessor,
         top: DOM.StyleAccessor,
         width: DOM.StyleAccessor,
-        height: DOM.StyleAccessor
+        height: DOM.StyleAccessor,
+        marginLeft: DOM.StyleAccessor,
+        marginTop: DOM.StyleAccessor,
+        boxSizing: DOM.StyleAccessor
     )
 
     func makePositionStyleAccessors(_ node: DOM.Node) -> PositionStyleAccessors {
@@ -494,7 +502,10 @@ fileprivate extension FLIPScheduler {
             left: dom.makeStyleAccessor(node, cssName: "left"),
             top: dom.makeStyleAccessor(node, cssName: "top"),
             width: dom.makeStyleAccessor(node, cssName: "width"),
-            height: dom.makeStyleAccessor(node, cssName: "height")
+            height: dom.makeStyleAccessor(node, cssName: "height"),
+            marginLeft: dom.makeStyleAccessor(node, cssName: "margin-left"),
+            marginTop: dom.makeStyleAccessor(node, cssName: "margin-top"),
+            boxSizing: dom.makeStyleAccessor(node, cssName: "box-sizing")
         )
     }
 
@@ -505,7 +516,10 @@ fileprivate extension FLIPScheduler {
             left: styles.left.get(),
             top: styles.top.get(),
             width: styles.width.get(),
-            height: styles.height.get()
+            height: styles.height.get(),
+            marginLeft: styles.marginLeft.get(),
+            marginTop: styles.marginTop.get(),
+            boxSizing: styles.boxSizing.get()
         )
 
         logTrace(
@@ -517,6 +531,10 @@ fileprivate extension FLIPScheduler {
         styles.top.set("\(rect.y)px")
         styles.width.set("\(rect.width)px")
         styles.height.set("\(rect.height)px")
+        // the measured rect is the border box, so left/top/width/height must place exactly that
+        styles.marginLeft.set("0")
+        styles.marginTop.set("0")
+        styles.boxSizing.set("border-box")
         return previousValues
     }
 
@@ -527,6 +545,9 @@ fileprivate extension FLIPScheduler {
         styles.top.set(style.top)
         styles.width.set(style.width)
         styles.height.set(style.height)
+        styles.marginLeft.set(style.marginLeft)
+        styles.marginTop.set(style.marginTop)
+        styles.boxSizing.set(style.boxSizing)
     }
 }
 

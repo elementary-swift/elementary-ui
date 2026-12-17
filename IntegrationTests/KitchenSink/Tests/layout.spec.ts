@@ -57,7 +57,6 @@ test("ForEach rows with transitions", async ({ page }) => {
 });
 
 test("a leaving item stays in place while it transitions out", async ({ page }) => {
-  test.fail(true, "known bug: FLIP shifts leaving items by the containing block's border and their margin");
   await open(page, "/layout", "keyed-list");
   const demo = tile(page, "keyed-list");
   const position = (element: HTMLElement) => {
@@ -99,7 +98,6 @@ test("bars keep their height while the container resizes", async ({ page }) => {
 });
 
 test("leaving bars stay in their column", async ({ page }) => {
-  test.fail(true, "known bug: FLIP shifts leaving items by the containing block's border and their margin");
   for (const frame of await sampleBars(page)) {
     for (const bar of frame) expect(bar.left).toBeCloseTo(frame[0].left, 1);
   }

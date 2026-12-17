@@ -98,6 +98,7 @@ extension DOM {
 
         func getBoundingClientRect(_ node: Node) -> Rect
         func getOffsetParent(_ node: Node) -> Node?
+        func getClientOffset(_ node: Node) -> (x: Double, y: Double)
         func getScrollOffset() -> (x: Double, y: Double)
     }
 
