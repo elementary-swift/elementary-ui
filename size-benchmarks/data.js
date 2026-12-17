@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797537166115,
+  "lastUpdate": 1797542801999,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -17277,6 +17277,55 @@ window.BENCHMARK_DATA = {
           {
             "name": "KeyedRows",
             "value": 138.95,
+            "unit": "kB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "52261246+sliemeobn@users.noreply.github.com",
+            "name": "Simon Leeb",
+            "username": "sliemeobn"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c994f90a37bc2fc7d0eb926e4026439963d821b3",
+          "message": "fix stacked opacity layers not fading (#189)\n\n* multiply stacked opacity layers\n\n* clamp opacity layers before multiplying\n\n* test stacked opacity combining\n\n* tidy opacity frame sampling",
+          "timestamp": "2026-12-17T22:16:28+01:00",
+          "tree_id": "7fd9aecd5937d6bd954e03e44cd700881a318ec9",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/c994f90a37bc2fc7d0eb926e4026439963d821b3"
+        },
+        "date": 1797542801037,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Animations",
+            "value": 171.33,
+            "unit": "kB"
+          },
+          {
+            "name": "Counter",
+            "value": 100.47,
+            "unit": "kB"
+          },
+          {
+            "name": "HelloWorld",
+            "value": 85.31,
+            "unit": "kB"
+          },
+          {
+            "name": "Inputs",
+            "value": 130.64,
+            "unit": "kB"
+          },
+          {
+            "name": "KeyedRows",
+            "value": 138.96,
             "unit": "kB"
           }
         ]
