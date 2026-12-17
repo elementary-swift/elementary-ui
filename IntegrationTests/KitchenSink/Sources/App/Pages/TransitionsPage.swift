@@ -95,11 +95,11 @@ struct TransitionAnimationCase {
     let isShown: Bool
 
     var body: some View {
-        DemoCase("transition-animation", label: ".transition(.slide, animation: .linear(2s))") {
+        DemoCase("transition-animation", label: ".transition(.slide.animation(.linear(2s)))") {
             div(.class("transition-frame")) {
                 if isShown {
                     div(.class("box")) {}
-                        .transition(.slide, animation: .linear(duration: 2))
+                        .transition(.slide.animation(.linear(duration: 2)))
                 }
             }
         }

@@ -87,7 +87,7 @@ struct ContainerSizeDemo {
                 button { "Remove" }
                     .onClick {
                         guard !bars.isEmpty else { return }
-                        withAnimation(.linear(duration: 1)) { bars.removeFirst() }
+                        withAnimation(.linear(duration: 1)) { _ = bars.removeFirst() }
                     }
             }
             div(.class("row top")) {
