@@ -1,5 +1,6 @@
 import BasicContainers
 import ContainersPreview
+import SpanPreview
 import Synchronization
 
 struct KeyedDiffEngine: ~Copyable {
