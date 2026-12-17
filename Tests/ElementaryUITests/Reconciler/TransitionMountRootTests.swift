@@ -729,6 +729,66 @@ struct TransitionMountRootTests {
     }
 
     @Test
+    func animateContainerLayoutLeaveAndReenterInOneFrameStaysInFlow() {
+        let state = StringItemsState(["A"])
+        let dom = TestDOM()
+
+        dom.mount {
+            div {
+                ForEach(state.items, id: \.self) { item in
+                    p { item }.transition(.opacity)
+                }
+            }
+            .animateContainerLayout()
+        }
+        dom.runNextFrame()
+        dom.clearOps()
+
+        withAnimation(.linear(duration: 0.35)) {
+            state.items = []
+        }
+        withAnimation(.linear(duration: 0.35)) {
+            state.items = ["A"]
+        }
+        dom.runNextFrame()
+
+        #expect(!dom.ops.contains(.setStyle(node: "<p>", name: "position", value: "absolute")))
+    }
+
+    @Test
+    func animateContainerLayoutReenterAndLeaveInOneFrameStaysPinned() {
+        let state = StringItemsState(["A"])
+        let dom = TestDOM()
+
+        dom.mount {
+            div {
+                ForEach(state.items, id: \.self) { item in
+                    p { item }.transition(.opacity)
+                }
+            }
+            .animateContainerLayout()
+        }
+        dom.runNextFrame()
+
+        withAnimation(.linear(duration: 0.35)) {
+            state.items = []
+        }
+        dom.runNextFrame()
+        #expect(dom.ops.contains(.setStyle(node: "<p>", name: "position", value: "absolute")))
+        dom.clearOps()
+
+        withAnimation(.linear(duration: 0.35)) {
+            state.items = ["A"]
+        }
+        withAnimation(.linear(duration: 0.35)) {
+            state.items = []
+        }
+        dom.runNextFrame()
+
+        #expect(!dom.ops.contains { if case .setStyle(node: "<p>", name: "position", _) = $0 { true } else { false } })
+    }
+
+    @Test
     func animateContainerLayoutTransitionedLeavingReenterDoesNotRecreate() {
         let state = StringItemsState(["A"])
         let dom = TestDOM()

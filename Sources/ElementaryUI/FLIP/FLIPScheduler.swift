@@ -77,7 +77,11 @@ final class FLIPScheduler {
             scheduleAnimationOf(node, context: &context)
         }
 
-        if let rect = dom.getAbsolutePositionRect(node) {
+        if case .undoMoveAbsolute = scheduledAnimations[node]?.layoutAction {
+            // the unpin is not committed yet, so the node is still pinned in the DOM
+            scheduledAnimations[node]?.layoutAction = .none
+            pinnedNodes.insert(node)
+        } else if let rect = dom.getAbsolutePositionRect(node) {
             scheduledAnimations[node]?.layoutAction = .moveAbsolute(rect: rect)
         }
     }
@@ -87,7 +91,9 @@ final class FLIPScheduler {
             scheduleAnimationOf(node, context: &context)
         }
 
-        if pinnedNodes.remove(node) != nil {
+        if case .moveAbsolute = scheduledAnimations[node]?.layoutAction {
+            scheduledAnimations[node]?.layoutAction = .none
+        } else if pinnedNodes.remove(node) != nil {
             scheduledAnimations[node]?.layoutAction = .undoMoveAbsolute
         }
     }
