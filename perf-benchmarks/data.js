@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797537233993,
+  "lastUpdate": 1797542763755,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -7425,6 +7425,90 @@ window.BENCHMARK_DATA = {
           {
             "name": "09_clear1k_x8",
             "value": 38.23,
+            "unit": "ms"
+          },
+          {
+            "name": "21_ready-memory",
+            "value": 1.04,
+            "unit": "MB"
+          },
+          {
+            "name": "22_run-memory",
+            "value": 1.85,
+            "unit": "MB"
+          },
+          {
+            "name": "25_run-clear-memory",
+            "value": 1.35,
+            "unit": "MB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "52261246+sliemeobn@users.noreply.github.com",
+            "name": "Simon Leeb",
+            "username": "sliemeobn"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c994f90a37bc2fc7d0eb926e4026439963d821b3",
+          "message": "fix stacked opacity layers not fading (#189)\n\n* multiply stacked opacity layers\n\n* clamp opacity layers before multiplying\n\n* test stacked opacity combining\n\n* tidy opacity frame sampling",
+          "timestamp": "2026-12-17T22:16:28+01:00",
+          "tree_id": "7fd9aecd5937d6bd954e03e44cd700881a318ec9",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/c994f90a37bc2fc7d0eb926e4026439963d821b3"
+        },
+        "date": 1797542763093,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "01_run1k",
+            "value": 79.34,
+            "unit": "ms"
+          },
+          {
+            "name": "02_replace1k",
+            "value": 96.81,
+            "unit": "ms"
+          },
+          {
+            "name": "03_update10th1k_x16",
+            "value": 184.99,
+            "unit": "ms"
+          },
+          {
+            "name": "04_select1k",
+            "value": 11.21,
+            "unit": "ms"
+          },
+          {
+            "name": "05_swap1k",
+            "value": 53.14,
+            "unit": "ms"
+          },
+          {
+            "name": "06_remove-one-1k",
+            "value": 35.24,
+            "unit": "ms"
+          },
+          {
+            "name": "07_create10k",
+            "value": 917.6,
+            "unit": "ms"
+          },
+          {
+            "name": "08_create1k-after1k_x2",
+            "value": 121.19,
+            "unit": "ms"
+          },
+          {
+            "name": "09_clear1k_x8",
+            "value": 50.44,
             "unit": "ms"
           },
           {
