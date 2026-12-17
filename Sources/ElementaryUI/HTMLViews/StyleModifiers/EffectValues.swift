@@ -1,3 +1,5 @@
+import BasicContainers
+
 public struct Angle: Equatable, Sendable {
     var degrees: Double
     var radians: Double {
@@ -261,6 +263,56 @@ extension CSSOpacity: CSSPropertyValue {
 
     mutating func combineWith(_ other: CSSOpacity) {
         value *= other.value
+    }
+
+    // `add` would sum opacities, so stacked layers are multiplied into one animation instead.
+    static var stacksByAdding: Bool { false }
+
+    static func combinedEffect<Layer: CSSAnimatedValueInstance<CSSOpacity>>(
+        _ layers: borrowing Span<Layer>,
+        at frameTime: Double
+    ) -> DOM.Animation.KeyframeEffect {
+        let interval = cssAnimationSampleInterval
+        var factor = 1.0
+        var end = Double.infinity
+        for index in layers.indices {
+            switch layers[unchecked: index].value {
+            case .single(let opacity): factor *= opacity.value
+            case .animated(let track): end = min(end, track.startTime + track.duration)
+            }
+        }
+
+        // ends with the shortest track, whose finish re-samples all layers
+        let frameCount = end < .infinity ? max(Int(((end - frameTime) / interval).rounded()), 1) + 1 : 1
+        var opacities = UniqueArray(repeating: factor, count: frameCount)
+        for index in layers.indices {
+            guard case .animated(let track) = layers[unchecked: index].value else { continue }
+            let frames = track.sampledFrames.span
+            let last = frames.count - 1
+            let offset = (frameTime - track.startTime) / interval
+            var output = opacities.mutableSpan
+            for frame in output.indices {
+                // linear between samples, as the browser plays them
+                let position = min(max(offset + Double(frame), 0), Double(last))
+                let lower = Int(position)
+                let from = frames[unchecked: lower].value
+                let to = frames[unchecked: min(lower + 1, last)].value
+                output[unchecked: frame] *= from + (to - from) * (position - Double(lower))
+            }
+        }
+
+        let samples = opacities.span
+        var values: [String] = []
+        values.reserveCapacity(frameCount)
+        for frame in samples.indices {
+            values.append("\(samples[unchecked: frame])")
+        }
+        return DOM.Animation.KeyframeEffect(
+            property: styleKey,
+            values: values,
+            duration: Int(interval * Double(frameCount - 1) * 1000),
+            composite: .replace
+        )
     }
 }
 
