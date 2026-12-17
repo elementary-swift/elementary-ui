@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797439450117,
+  "lastUpdate": 1797493122441,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -17083,6 +17083,55 @@ window.BENCHMARK_DATA = {
           {
             "name": "KeyedRows",
             "value": 139.02,
+            "unit": "kB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "52261246+sliemeobn@users.noreply.github.com",
+            "name": "Simon Leeb",
+            "username": "sliemeobn"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "325a1efeaa414ae0f8a01c6e683284235a38b173",
+          "message": "composable transitions (#185)\n\n* add composable transitions\n\n* unify transaction modifiers, add blurReplace\n\n* slim AnyTransition, add transitions example\n\n* deprecate AnyTransition.animation, migrate deprecated calls",
+          "timestamp": "2026-12-17T08:29:34+01:00",
+          "tree_id": "54dc3497ffa99c8f98aa9892d6cb87add659a2dc",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/325a1efeaa414ae0f8a01c6e683284235a38b173"
+        },
+        "date": 1797493121435,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Animations",
+            "value": 175.95,
+            "unit": "kB"
+          },
+          {
+            "name": "Counter",
+            "value": 100.42,
+            "unit": "kB"
+          },
+          {
+            "name": "HelloWorld",
+            "value": 85.28,
+            "unit": "kB"
+          },
+          {
+            "name": "Inputs",
+            "value": 130.61,
+            "unit": "kB"
+          },
+          {
+            "name": "KeyedRows",
+            "value": 138.92,
             "unit": "kB"
           }
         ]
