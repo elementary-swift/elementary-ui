@@ -277,7 +277,7 @@ extension CSSOpacity: CSSPropertyValue {
         var end = Double.infinity
         for index in layers.indices {
             switch layers[unchecked: index].value {
-            case .single(let opacity): factor *= opacity.value
+            case .single(let opacity): factor *= min(max(opacity.value, 0), 1)
             case .animated(let track): end = min(end, track.startTime + track.duration)
             }
         }
@@ -297,7 +297,7 @@ extension CSSOpacity: CSSPropertyValue {
                 let lower = Int(position)
                 let from = frames[unchecked: lower].value
                 let to = frames[unchecked: min(lower + 1, last)].value
-                output[unchecked: frame] *= from + (to - from) * (position - Double(lower))
+                output[unchecked: frame] *= min(max(from + (to - from) * (position - Double(lower)), 0), 1)
             }
         }
 
