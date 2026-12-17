@@ -272,40 +272,32 @@ extension CSSOpacity: CSSPropertyValue {
         _ layers: borrowing Span<Layer>,
         at frameTime: Double
     ) -> DOM.Animation.KeyframeEffect {
-        let interval = cssAnimationSampleInterval
         var factor = 1.0
         var end = Double.infinity
         for index in layers.indices {
-            switch layers[unchecked: index].value {
-            case .single(let opacity): factor *= min(max(opacity.value, 0), 1)
+            switch layers[index].value {
+            case .single(let opacity): factor *= clampedOpacity(opacity.value)
             case .animated(let track): end = min(end, track.startTime + track.duration)
             }
         }
 
         // ends with the shortest track, whose finish re-samples all layers
-        let frameCount = end < .infinity ? max(Int(((end - frameTime) / interval).rounded()), 1) + 1 : 1
+        let interval = cssAnimationSampleInterval
+        let frameCount = Int((max(end - frameTime, interval) / interval).rounded()) + 1
         var opacities = UniqueArray(repeating: factor, count: frameCount)
         for index in layers.indices {
-            guard case .animated(let track) = layers[unchecked: index].value else { continue }
-            let frames = track.sampledFrames.span
-            let last = frames.count - 1
-            let offset = (frameTime - track.startTime) / interval
-            var output = opacities.mutableSpan
-            for frame in output.indices {
-                // linear between samples, as the browser plays them
-                let position = min(max(offset + Double(frame), 0), Double(last))
-                let lower = Int(position)
-                let from = frames[unchecked: lower].value
-                let to = frames[unchecked: min(lower + 1, last)].value
-                output[unchecked: frame] *= min(max(from + (to - from) * (position - Double(lower)), 0), 1)
+            guard case .animated(let track) = layers[index].value else { continue }
+            var frames = opacities.mutableSpan
+            for frame in frames.indices {
+                frames[frame] *= track.opacity(at: frameTime + Double(frame) * interval)
             }
         }
 
-        let samples = opacities.span
+        let frames = opacities.span
         var values: [String] = []
         values.reserveCapacity(frameCount)
-        for frame in samples.indices {
-            values.append("\(samples[unchecked: frame])")
+        for frame in frames.indices {
+            values.append("\(frames[frame])")
         }
         return DOM.Animation.KeyframeEffect(
             property: styleKey,
@@ -314,6 +306,23 @@ extension CSSOpacity: CSSPropertyValue {
             composite: .replace
         )
     }
+}
+
+extension SampledAnimationTrack<CSSOpacity> {
+    /// Linear between samples, as the browser plays them.
+    func opacity(at time: Double) -> Double {
+        let samples = sampledFrames.span
+        let last = samples.count - 1
+        let position = min(max((time - startTime) / cssAnimationSampleInterval, 0), Double(last))
+        let lower = Int(position)
+        let from = samples[lower].value
+        let to = samples[min(lower + 1, last)].value
+        return clampedOpacity(from + (to - from) * (position - Double(lower)))
+    }
+}
+
+private func clampedOpacity(_ value: Double) -> Double {
+    min(max(value, 0), 1)
 }
 
 struct CSSTranslate {
