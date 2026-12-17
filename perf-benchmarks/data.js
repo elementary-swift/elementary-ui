@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797520056437,
+  "lastUpdate": 1797537233993,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -7341,6 +7341,90 @@ window.BENCHMARK_DATA = {
           {
             "name": "09_clear1k_x8",
             "value": 46.35,
+            "unit": "ms"
+          },
+          {
+            "name": "21_ready-memory",
+            "value": 1.04,
+            "unit": "MB"
+          },
+          {
+            "name": "22_run-memory",
+            "value": 1.85,
+            "unit": "MB"
+          },
+          {
+            "name": "25_run-clear-memory",
+            "value": 1.35,
+            "unit": "MB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "52261246+sliemeobn@users.noreply.github.com",
+            "name": "Simon Leeb",
+            "username": "sliemeobn"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b8bad70935e8fb7de9362489b5813fc4947daa15",
+          "message": "Fix leaving FLIP items jumping, batch FLIP DOM calls into JS snippets (#188)\n\n* keep leaving FLIP items in place when taken out of flow\n\n* batch FLIP and animation DOM calls into JS snippets\n\n* split FLIP-only snippets into flip.js\n\n* drop rect and scroll snippets\n\n* keep FLIP pin state right when leaving and re-entering in one frame",
+          "timestamp": "2026-12-17T20:45:11+01:00",
+          "tree_id": "6a916342b5a54e69a72f3a964c7f8774f3be0ab2",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/b8bad70935e8fb7de9362489b5813fc4947daa15"
+        },
+        "date": 1797537233091,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "01_run1k",
+            "value": 58.96,
+            "unit": "ms"
+          },
+          {
+            "name": "02_replace1k",
+            "value": 75.51,
+            "unit": "ms"
+          },
+          {
+            "name": "03_update10th1k_x16",
+            "value": 133.94,
+            "unit": "ms"
+          },
+          {
+            "name": "04_select1k",
+            "value": 7.83,
+            "unit": "ms"
+          },
+          {
+            "name": "05_swap1k",
+            "value": 40.5,
+            "unit": "ms"
+          },
+          {
+            "name": "06_remove-one-1k",
+            "value": 30.3,
+            "unit": "ms"
+          },
+          {
+            "name": "07_create10k",
+            "value": 688.63,
+            "unit": "ms"
+          },
+          {
+            "name": "08_create1k-after1k_x2",
+            "value": 68.84,
+            "unit": "ms"
+          },
+          {
+            "name": "09_clear1k_x8",
+            "value": 38.23,
             "unit": "ms"
           },
           {
