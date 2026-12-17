@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797510105243,
+  "lastUpdate": 1797519943983,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -17174,6 +17174,55 @@ window.BENCHMARK_DATA = {
           {
             "name": "Inputs",
             "value": 130.61,
+            "unit": "kB"
+          },
+          {
+            "name": "KeyedRows",
+            "value": 138.92,
+            "unit": "kB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "52261246+sliemeobn@users.noreply.github.com",
+            "name": "Simon Leeb",
+            "username": "sliemeobn"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "6959aef1d1f4af27c4d6054d64a6de614fd19e3d",
+          "message": "import SpanPreview in KeyedDiffEngine (#187)",
+          "timestamp": "2026-12-17T15:57:50+01:00",
+          "tree_id": "f65a9a6f66d80fb6f7d89b08df98385e4b925a4d",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/6959aef1d1f4af27c4d6054d64a6de614fd19e3d"
+        },
+        "date": 1797519942244,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Animations",
+            "value": 175.96,
+            "unit": "kB"
+          },
+          {
+            "name": "Counter",
+            "value": 100.43,
+            "unit": "kB"
+          },
+          {
+            "name": "HelloWorld",
+            "value": 85.28,
+            "unit": "kB"
+          },
+          {
+            "name": "Inputs",
+            "value": 130.6,
             "unit": "kB"
           },
           {
