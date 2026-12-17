@@ -228,17 +228,18 @@ extension BridgeJSDOMInteractor {
         _ effect: DOM.Animation.KeyframeEffect,
         onFinish: @escaping () -> Void
     ) -> DOM.Animation {
-        guard let animation = try? element.jsElement.animate(effect.jsKeyframes, effect.jsEffectOptions) else {
+        guard
+            let animation = try? domAnimate(
+                element.jsElement,
+                effect.property,
+                effect.values,
+                effect.duration,
+                effect.composite.jsValue,
+                onFinish
+            )
+        else {
             return .init(_cancel: {}, _update: { _ in })
         }
-
-        _ = try? animation.persist()
-
-        if effect.duration == 0 {
-            _ = try? animation.pause()
-        }
-
-        _ = try? animation.setOnfinish(onFinish)
 
         return .init(
             _cancel: {
@@ -246,12 +247,7 @@ extension BridgeJSDOMInteractor {
             },
             _update: { effect in
                 logTrace("updating animation with effect \(effect)")
-                _ = try? animation.effect.setKeyframes(effect.jsKeyframes)
-                _ = try? animation.effect.updateTiming(effect.jsTiming)
-                _ = try? animation.setCurrentTime(0)
-                if effect.duration > 0 {
-                    _ = try? animation.play()
-                }
+                _ = try? domRetargetAnimation(animation, effect.property, effect.values, effect.duration)
             }
         )
     }
@@ -270,14 +266,21 @@ extension BridgeJSDOMInteractor {
     }
 
     @inline(never)
-    func getOffsetParent(_ node: DOM.Node) -> DOM.Node? {
-        guard let parent = try? node.jsElement.offsetParent else {
+    func getAbsolutePositionRect(_ node: DOM.Node) -> DOM.Rect? {
+        guard let rect = try? flipAbsolutePositionRect(node.jsElement) else {
             return nil
         }
-        if parent.jsObject.jsValue.isNull || parent.jsObject.jsValue.isUndefined {
-            return nil
-        }
-        return DOM.Node(ref: parent.jsObject)
+        return DOM.Rect(rect)
+    }
+
+    @inline(never)
+    func pinAbsolutePosition(_ node: DOM.Node, to rect: DOM.Rect) {
+        _ = try? flipPinAbsolutePosition(node.jsElement, rect.x, rect.y, rect.width, rect.height)
+    }
+
+    @inline(never)
+    func unpinAbsolutePosition(_ node: DOM.Node) {
+        _ = try? flipUnpinAbsolutePosition(node.jsElement)
     }
 
     @inline(never)
@@ -289,21 +292,9 @@ extension BridgeJSDOMInteractor {
     }
 }
 
-extension DOM.Animation.KeyframeEffect {
-    var jsEffectOptions: JSKeyframeEffectOptions {
-        .init(duration: duration, fill: .forwards, composite: self.composite.jsValue)
-    }
-
-    var jsTiming: JSAnimationTiming {
-        .init(duration: duration)
-    }
-
-    var jsKeyframes: JSObject {
-        // NOTE: this could be a [String: [String]] but that doesn't work well for embedded because it requires unicode tables
-        // caching the property name would be nice....
-        [
-            property: values.jsValue
-        ]
+extension DOM.Rect {
+    init(_ rect: JSRect) {
+        self.init(x: rect.x, y: rect.y, width: rect.width, height: rect.height)
     }
 }
 

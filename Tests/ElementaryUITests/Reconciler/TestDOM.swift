@@ -348,8 +348,31 @@ final class TestDOM: DOM.Interactor {
         ops.append(.setChildren(parent: label(parent), children: []))
     }
 
-    func getOffsetParent(_ node: DOM.Node) -> DOM.Node? {
-        nil
+    private static let pinnedProperties = ["position", "left", "top", "width", "height", "margin-left", "margin-top", "box-sizing"]
+    private var pinnedOriginals: [ObjectIdentifier: [String]] = [:]
+
+    func getAbsolutePositionRect(_ node: DOM.Node) -> DOM.Rect? {
+        let position = makeComputedStyleAccessor(node).get("position")
+        guard position != "absolute" && position != "fixed" else { return nil }
+        return getBoundingClientRect(node)
+    }
+
+    func pinAbsolutePosition(_ node: DOM.Node, to rect: DOM.Rect) {
+        let id = ObjectIdentifier(node.value)
+        if pinnedOriginals[id] == nil {
+            pinnedOriginals[id] = Self.pinnedProperties.map { makeStyleAccessor(node, cssName: $0).get() }
+        }
+        let values = ["absolute", "\(rect.x)px", "\(rect.y)px", "\(rect.width)px", "\(rect.height)px", "0", "0", "border-box"]
+        for (name, value) in zip(Self.pinnedProperties, values) {
+            makeStyleAccessor(node, cssName: name).set(value)
+        }
+    }
+
+    func unpinAbsolutePosition(_ node: DOM.Node) {
+        guard let originals = pinnedOriginals.removeValue(forKey: ObjectIdentifier(node.value)) else { return }
+        for (name, value) in zip(Self.pinnedProperties, originals) {
+            makeStyleAccessor(node, cssName: name).set(value)
+        }
     }
 
     func requestAnimationFrame(_ callback: @escaping (Double) -> Void) {

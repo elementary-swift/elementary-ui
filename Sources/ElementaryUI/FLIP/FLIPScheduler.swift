@@ -1,5 +1,3 @@
-import _UTF8Internals
-
 // TODO: currently this mixed ticking along animations with creating / committing initial FLIP animations
 // this should be split into two separate runs
 
@@ -9,7 +7,7 @@ final class FLIPScheduler {
     // NOTE: extend this to support css properties as well - for now it is always the bounding rect stuff
     private var scheduledAnimations: [DOM.Node: ScheduledNode] = [:]
     private var runningAnimations: [DOM.Node: GeometryAnimation] = [:]
-    private var absolutePositionOriginals: [DOM.Node: PreviousStyleValues] = [:]
+    private var pinnedNodes: Set<DOM.Node> = []
     private var firstWindowScrollOffset: (x: Double, y: Double)? = nil
     private var isLayoutEffectScheduled = false
 
@@ -69,7 +67,7 @@ final class FLIPScheduler {
         if scheduledAnimations.isEmpty {
             firstWindowScrollOffset = nil
         }
-        absolutePositionOriginals.removeValue(forKey: node)
+        pinnedNodes.remove(node)
         let running = runningAnimations.removeValue(forKey: node)
         running?.cancelAll()
     }
@@ -79,8 +77,11 @@ final class FLIPScheduler {
             scheduleAnimationOf(node, context: &context)
         }
 
-        if needsAbsolutePositioning(node) {
-            let rect = getAbsolutePositionCoordinates(node)
+        if case .undoMoveAbsolute = scheduledAnimations[node]?.layoutAction {
+            // the unpin is not committed yet, so the node is still pinned in the DOM
+            scheduledAnimations[node]?.layoutAction = .none
+            pinnedNodes.insert(node)
+        } else if let rect = dom.getAbsolutePositionRect(node) {
             scheduledAnimations[node]?.layoutAction = .moveAbsolute(rect: rect)
         }
     }
@@ -90,8 +91,10 @@ final class FLIPScheduler {
             scheduleAnimationOf(node, context: &context)
         }
 
-        if let style = absolutePositionOriginals.removeValue(forKey: node) {
-            scheduledAnimations[node]?.layoutAction = .undoMoveAbsolute(style: style)
+        if case .moveAbsolute = scheduledAnimations[node]?.layoutAction {
+            scheduledAnimations[node]?.layoutAction = .none
+        } else if pinnedNodes.remove(node) != nil {
+            scheduledAnimations[node]?.layoutAction = .undoMoveAbsolute
         }
     }
 
@@ -125,12 +128,12 @@ final class FLIPScheduler {
             case .moveAbsolute(let rect):
                 // Moving to absolute positioning requires fully cancelling
                 runningAnimations[node]?.cancelAll()
-                let previousValues = fixAbsolutePosition(node, toRect: rect)
-                absolutePositionOriginals[node] = previousValues
-            case .undoMoveAbsolute(let style):
+                dom.pinAbsolutePosition(node, to: rect)
+                pinnedNodes.insert(node)
+            case .undoMoveAbsolute:
                 // Re-entering layout requires fully cancelling
                 runningAnimations[node]?.cancelAll()
-                undoFixAbsolutePosition(node, style: style)
+                dom.unpinAbsolutePosition(node)
             }
         }
     }
@@ -209,15 +212,7 @@ private extension FLIPScheduler {
     enum NodeLayoutAction {
         case none
         case moveAbsolute(rect: DOM.Rect)
-        case undoMoveAbsolute(style: PreviousStyleValues)
-    }
-
-    struct PreviousStyleValues {
-        var position: String
-        var left: String
-        var top: String
-        var width: String
-        var height: String
+        case undoMoveAbsolute
     }
 
     struct ScheduledNode {
@@ -454,79 +449,6 @@ fileprivate extension FLIPScheduler {
             width: width,
             height: height
         )
-    }
-
-    func needsAbsolutePositioning(_ node: DOM.Node) -> Bool {
-        let computedStyle = dom.makeComputedStyleAccessor(node)
-        let position = computedStyle.get("position")
-        return !position.utf8Equals("absolute") && !position.utf8Equals("fixed")
-    }
-
-    func getAbsolutePositionCoordinates(_ node: DOM.Node) -> DOM.Rect {
-        let nodeRect = dom.getBoundingClientRect(node)
-
-        if let positionedAncestor = dom.getOffsetParent(node) {
-            logTrace("positioned ancestor: \(positionedAncestor)")
-            let ancestorRect = dom.getBoundingClientRect(positionedAncestor)
-            logTrace("ancestor rect: \(ancestorRect)")
-            return DOM.Rect(
-                x: nodeRect.x - ancestorRect.x,
-                y: nodeRect.y - ancestorRect.y,
-                width: nodeRect.width,
-                height: nodeRect.height
-            )
-        }
-
-        return nodeRect
-    }
-
-    typealias PositionStyleAccessors = (
-        position: DOM.StyleAccessor,
-        left: DOM.StyleAccessor,
-        top: DOM.StyleAccessor,
-        width: DOM.StyleAccessor,
-        height: DOM.StyleAccessor
-    )
-
-    func makePositionStyleAccessors(_ node: DOM.Node) -> PositionStyleAccessors {
-        (
-            position: dom.makeStyleAccessor(node, cssName: "position"),
-            left: dom.makeStyleAccessor(node, cssName: "left"),
-            top: dom.makeStyleAccessor(node, cssName: "top"),
-            width: dom.makeStyleAccessor(node, cssName: "width"),
-            height: dom.makeStyleAccessor(node, cssName: "height")
-        )
-    }
-
-    func fixAbsolutePosition(_ node: DOM.Node, toRect rect: DOM.Rect) -> PreviousStyleValues {
-        let styles = makePositionStyleAccessors(node)
-        let previousValues = PreviousStyleValues(
-            position: styles.position.get(),
-            left: styles.left.get(),
-            top: styles.top.get(),
-            width: styles.width.get(),
-            height: styles.height.get()
-        )
-
-        logTrace(
-            "setting position of node \(node) to absolute, left: \(rect.x)px, top: \(rect.y)px, width: \(rect.width)px, height: \(rect.height)px"
-        )
-
-        styles.position.set("absolute")
-        styles.left.set("\(rect.x)px")
-        styles.top.set("\(rect.y)px")
-        styles.width.set("\(rect.width)px")
-        styles.height.set("\(rect.height)px")
-        return previousValues
-    }
-
-    func undoFixAbsolutePosition(_ node: DOM.Node, style: PreviousStyleValues) {
-        let styles = makePositionStyleAccessors(node)
-        styles.position.set(style.position)
-        styles.left.set(style.left)
-        styles.top.set(style.top)
-        styles.width.set(style.width)
-        styles.height.set(style.height)
     }
 }
 
