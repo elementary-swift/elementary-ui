@@ -254,10 +254,15 @@ extension BridgeJSDOMInteractor {
 
     @inline(never)
     func getBoundingClientRect(_ node: DOM.Node) -> DOM.Rect {
-        guard let rect = try? domRect(node.jsElement) else {
+        guard let rect = try? node.jsElement.getBoundingClientRect() else {
             return DOM.Rect(x: 0, y: 0, width: 0, height: 0)
         }
-        return DOM.Rect(rect)
+        return DOM.Rect(
+            x: (try? rect.x) ?? 0,
+            y: (try? rect.y) ?? 0,
+            width: (try? rect.width) ?? 0,
+            height: (try? rect.height) ?? 0
+        )
     }
 
     @inline(never)
@@ -280,10 +285,10 @@ extension BridgeJSDOMInteractor {
 
     @inline(never)
     func getScrollOffset() -> (x: Double, y: Double) {
-        guard let offset = try? domScrollOffset() else {
-            return (x: 0, y: 0)
-        }
-        return (x: offset.x, y: offset.y)
+        (
+            x: (try? _window.scrollX) ?? 0,
+            y: (try? _window.scrollY) ?? 0
+        )
     }
 }
 

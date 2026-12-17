@@ -13,6 +13,8 @@ public struct JSDocument {
 
 @JSClass(jsName: "Window")
 public struct JSWindow {
+    @JSGetter public var scrollX: Double
+    @JSGetter public var scrollY: Double
     @JSFunction public func getComputedStyle(_ element: JSElement) throws(JSException) -> JSCSSStyleDeclaration
 }
 
@@ -36,6 +38,7 @@ public struct JSElement {
     @JSFunction public func removeChild(_ child: JSNode) throws(JSException)
     @JSFunction public func insertBefore(_ newChild: JSNode, _ refChild: JSNode) throws(JSException)
     @JSFunction public func replaceChildren() throws(JSException)
+    @JSFunction public func getBoundingClientRect() throws(JSException) -> JSDOMRect
     @JSFunction public func addEventListener(_ type: String, _ listener: JSEventCallback) throws(JSException)
     @JSFunction public func removeEventListener(_ type: String, _ listener: JSEventCallback) throws(JSException)
     @JSFunction public func focus() throws(JSException)
@@ -47,6 +50,14 @@ public struct JSCSSStyleDeclaration {
     @JSFunction public func getPropertyValue(_ name: String) throws(JSException) -> String
     @JSFunction public func setProperty(_ name: String, _ value: String) throws(JSException)
     @JSFunction public func removeProperty(_ name: String) throws(JSException)
+}
+
+@JSClass(jsName: "DOMRect")
+public struct JSDOMRect {
+    @JSGetter public var x: Double
+    @JSGetter public var y: Double
+    @JSGetter public var width: Double
+    @JSGetter public var height: Double
 }
 
 @JSClass(jsName: "Animation")

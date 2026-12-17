@@ -250,60 +250,8 @@ fileprivate func _bjs_struct_lift_JSRect_extern() -> Int32 {
     return _bjs_struct_lift_JSRect_extern()
 }
 
-extension JSPoint: _BridgedSwiftStruct {
-    @_spi(BridgeJS) @_transparent public static func bridgeJSStackPop() -> JSPoint {
-        let y = Double.bridgeJSStackPop()
-        let x = Double.bridgeJSStackPop()
-        return JSPoint(x: x, y: y)
-    }
-
-    @_spi(BridgeJS) @_transparent public consuming func bridgeJSStackPush() {
-        self.x.bridgeJSStackPush()
-        self.y.bridgeJSStackPush()
-    }
-
-    public init(unsafelyCopying jsObject: JSObject) {
-        _bjs_struct_lower_JSPoint(jsObject.bridgeJSLowerParameter())
-        self = Self.bridgeJSStackPop()
-    }
-
-    public func toJSObject() -> JSObject {
-        let __bjs_self = self
-        __bjs_self.bridgeJSStackPush()
-        return JSObject(id: UInt32(bitPattern: _bjs_struct_lift_JSPoint()))
-    }
-}
-
-#if arch(wasm32)
-@_extern(wasm, module: "bjs", name: "swift_js_struct_lower_JSPoint")
-fileprivate func _bjs_struct_lower_JSPoint_extern(_ objectId: Int32) -> Void
-#else
-fileprivate func _bjs_struct_lower_JSPoint_extern(_ objectId: Int32) -> Void {
-    fatalError("Only available on WebAssembly")
-}
-#endif
-@inline(never) fileprivate func _bjs_struct_lower_JSPoint(_ objectId: Int32) -> Void {
-    return _bjs_struct_lower_JSPoint_extern(objectId)
-}
-
-#if arch(wasm32)
-@_extern(wasm, module: "bjs", name: "swift_js_struct_lift_JSPoint")
-fileprivate func _bjs_struct_lift_JSPoint_extern() -> Int32
-#else
-fileprivate func _bjs_struct_lift_JSPoint_extern() -> Int32 {
-    fatalError("Only available on WebAssembly")
-}
-#endif
-@inline(never) fileprivate func _bjs_struct_lift_JSPoint() -> Int32 {
-    return _bjs_struct_lift_JSPoint_extern()
-}
-
 extension JSRect: BridgedSwiftGenericBridgeable {
     @_spi(BridgeJS) public static let bridgeJSTypeHandle = JSRect.bridgeJSMakeTypeHandle()
-}
-
-extension JSPoint: BridgedSwiftGenericBridgeable {
-    @_spi(BridgeJS) public static let bridgeJSTypeHandle = JSPoint.bridgeJSMakeTypeHandle()
 }
 
 extension JSCompositeOperation: BridgedSwiftGenericBridgeable {
@@ -481,6 +429,30 @@ func _$JSDocument_removeEventListener(_ self: JSObject, _ type: String, _ listen
 }
 
 #if arch(wasm32)
+@_extern(wasm, module: "BrowserInterop", name: "bjs_JSWindow_scrollX_get")
+fileprivate func bjs_JSWindow_scrollX_get_extern(_ self: Int32) -> Float64
+#else
+fileprivate func bjs_JSWindow_scrollX_get_extern(_ self: Int32) -> Float64 {
+    fatalError("Only available on WebAssembly")
+}
+#endif
+@inline(never) fileprivate func bjs_JSWindow_scrollX_get(_ self: Int32) -> Float64 {
+    return bjs_JSWindow_scrollX_get_extern(self)
+}
+
+#if arch(wasm32)
+@_extern(wasm, module: "BrowserInterop", name: "bjs_JSWindow_scrollY_get")
+fileprivate func bjs_JSWindow_scrollY_get_extern(_ self: Int32) -> Float64
+#else
+fileprivate func bjs_JSWindow_scrollY_get_extern(_ self: Int32) -> Float64 {
+    fatalError("Only available on WebAssembly")
+}
+#endif
+@inline(never) fileprivate func bjs_JSWindow_scrollY_get(_ self: Int32) -> Float64 {
+    return bjs_JSWindow_scrollY_get_extern(self)
+}
+
+#if arch(wasm32)
 @_extern(wasm, module: "BrowserInterop", name: "bjs_JSWindow_getComputedStyle")
 fileprivate func bjs_JSWindow_getComputedStyle_extern(_ self: Int32, _ element: Int32) -> Int32
 #else
@@ -490,6 +462,24 @@ fileprivate func bjs_JSWindow_getComputedStyle_extern(_ self: Int32, _ element: 
 #endif
 @inline(never) fileprivate func bjs_JSWindow_getComputedStyle(_ self: Int32, _ element: Int32) -> Int32 {
     return bjs_JSWindow_getComputedStyle_extern(self, element)
+}
+
+func _$JSWindow_scrollX_get(_ self: JSObject) throws(JSException) -> Double {
+    let selfValue = self.bridgeJSLowerParameter()
+    let ret = bjs_JSWindow_scrollX_get(selfValue)
+    if let error = _swift_js_take_exception() {
+        throw error
+    }
+    return Double.bridgeJSLiftReturn(ret)
+}
+
+func _$JSWindow_scrollY_get(_ self: JSObject) throws(JSException) -> Double {
+    let selfValue = self.bridgeJSLowerParameter()
+    let ret = bjs_JSWindow_scrollY_get(selfValue)
+    if let error = _swift_js_take_exception() {
+        throw error
+    }
+    return Double.bridgeJSLiftReturn(ret)
 }
 
 func _$JSWindow_getComputedStyle(_ self: JSObject, _ element: JSElement) throws(JSException) -> JSCSSStyleDeclaration {
@@ -642,6 +632,18 @@ fileprivate func bjs_JSElement_replaceChildren_extern(_ self: Int32) -> Void {
 }
 
 #if arch(wasm32)
+@_extern(wasm, module: "BrowserInterop", name: "bjs_JSElement_getBoundingClientRect")
+fileprivate func bjs_JSElement_getBoundingClientRect_extern(_ self: Int32) -> Int32
+#else
+fileprivate func bjs_JSElement_getBoundingClientRect_extern(_ self: Int32) -> Int32 {
+    fatalError("Only available on WebAssembly")
+}
+#endif
+@inline(never) fileprivate func bjs_JSElement_getBoundingClientRect(_ self: Int32) -> Int32 {
+    return bjs_JSElement_getBoundingClientRect_extern(self)
+}
+
+#if arch(wasm32)
 @_extern(wasm, module: "BrowserInterop", name: "bjs_JSElement_addEventListener")
 fileprivate func bjs_JSElement_addEventListener_extern(_ self: Int32, _ typeWord0: Int32, _ typeWord1: Int32, _ typeWord2: Int32, _ listener: Int32) -> Void
 #else
@@ -769,6 +771,15 @@ func _$JSElement_replaceChildren(_ self: JSObject) throws(JSException) -> Void {
     }
 }
 
+func _$JSElement_getBoundingClientRect(_ self: JSObject) throws(JSException) -> JSDOMRect {
+    let selfValue = self.bridgeJSLowerParameter()
+    let ret = bjs_JSElement_getBoundingClientRect(selfValue)
+    if let error = _swift_js_take_exception() {
+        throw error
+    }
+    return JSDOMRect.bridgeJSLiftReturn(ret)
+}
+
 func _$JSElement_addEventListener(_ self: JSObject, _ type: String, _ listener: JSTypedClosure<(JSEvent) -> Void>) throws(JSException) -> Void {
     type.bridgeJSWithLoweredParameter { (typeWord0, typeWord1, typeWord2) in
         let listenerFuncRef = listener.bridgeJSLowerParameter()
@@ -876,6 +887,90 @@ func _$JSCSSStyleDeclaration_removeProperty(_ self: JSObject, _ name: String) th
     if let error = _swift_js_take_exception() {
         throw error
     }
+}
+
+#if arch(wasm32)
+@_extern(wasm, module: "BrowserInterop", name: "bjs_JSDOMRect_x_get")
+fileprivate func bjs_JSDOMRect_x_get_extern(_ self: Int32) -> Float64
+#else
+fileprivate func bjs_JSDOMRect_x_get_extern(_ self: Int32) -> Float64 {
+    fatalError("Only available on WebAssembly")
+}
+#endif
+@inline(never) fileprivate func bjs_JSDOMRect_x_get(_ self: Int32) -> Float64 {
+    return bjs_JSDOMRect_x_get_extern(self)
+}
+
+#if arch(wasm32)
+@_extern(wasm, module: "BrowserInterop", name: "bjs_JSDOMRect_y_get")
+fileprivate func bjs_JSDOMRect_y_get_extern(_ self: Int32) -> Float64
+#else
+fileprivate func bjs_JSDOMRect_y_get_extern(_ self: Int32) -> Float64 {
+    fatalError("Only available on WebAssembly")
+}
+#endif
+@inline(never) fileprivate func bjs_JSDOMRect_y_get(_ self: Int32) -> Float64 {
+    return bjs_JSDOMRect_y_get_extern(self)
+}
+
+#if arch(wasm32)
+@_extern(wasm, module: "BrowserInterop", name: "bjs_JSDOMRect_width_get")
+fileprivate func bjs_JSDOMRect_width_get_extern(_ self: Int32) -> Float64
+#else
+fileprivate func bjs_JSDOMRect_width_get_extern(_ self: Int32) -> Float64 {
+    fatalError("Only available on WebAssembly")
+}
+#endif
+@inline(never) fileprivate func bjs_JSDOMRect_width_get(_ self: Int32) -> Float64 {
+    return bjs_JSDOMRect_width_get_extern(self)
+}
+
+#if arch(wasm32)
+@_extern(wasm, module: "BrowserInterop", name: "bjs_JSDOMRect_height_get")
+fileprivate func bjs_JSDOMRect_height_get_extern(_ self: Int32) -> Float64
+#else
+fileprivate func bjs_JSDOMRect_height_get_extern(_ self: Int32) -> Float64 {
+    fatalError("Only available on WebAssembly")
+}
+#endif
+@inline(never) fileprivate func bjs_JSDOMRect_height_get(_ self: Int32) -> Float64 {
+    return bjs_JSDOMRect_height_get_extern(self)
+}
+
+func _$JSDOMRect_x_get(_ self: JSObject) throws(JSException) -> Double {
+    let selfValue = self.bridgeJSLowerParameter()
+    let ret = bjs_JSDOMRect_x_get(selfValue)
+    if let error = _swift_js_take_exception() {
+        throw error
+    }
+    return Double.bridgeJSLiftReturn(ret)
+}
+
+func _$JSDOMRect_y_get(_ self: JSObject) throws(JSException) -> Double {
+    let selfValue = self.bridgeJSLowerParameter()
+    let ret = bjs_JSDOMRect_y_get(selfValue)
+    if let error = _swift_js_take_exception() {
+        throw error
+    }
+    return Double.bridgeJSLiftReturn(ret)
+}
+
+func _$JSDOMRect_width_get(_ self: JSObject) throws(JSException) -> Double {
+    let selfValue = self.bridgeJSLowerParameter()
+    let ret = bjs_JSDOMRect_width_get(selfValue)
+    if let error = _swift_js_take_exception() {
+        throw error
+    }
+    return Double.bridgeJSLiftReturn(ret)
+}
+
+func _$JSDOMRect_height_get(_ self: JSObject) throws(JSException) -> Double {
+    let selfValue = self.bridgeJSLowerParameter()
+    let ret = bjs_JSDOMRect_height_get(selfValue)
+    if let error = _swift_js_take_exception() {
+        throw error
+    }
+    return Double.bridgeJSLiftReturn(ret)
 }
 
 #if arch(wasm32)
@@ -1597,47 +1692,6 @@ func _$JSMath_log(_ value: Double) throws(JSException) -> Double {
 }
 
 #if arch(wasm32)
-@_extern(wasm, module: "BrowserInterop", name: "bjs_domRect")
-fileprivate func bjs_domRect_extern(_ element: Int32) -> Void
-#else
-fileprivate func bjs_domRect_extern(_ element: Int32) -> Void {
-    fatalError("Only available on WebAssembly")
-}
-#endif
-@inline(never) fileprivate func bjs_domRect(_ element: Int32) -> Void {
-    return bjs_domRect_extern(element)
-}
-
-func _$domRect(_ element: JSElement) throws(JSException) -> JSRect {
-    let elementValue = element.bridgeJSLowerParameter()
-    bjs_domRect(elementValue)
-    if let error = _swift_js_take_exception() {
-        throw error
-    }
-    return JSRect.bridgeJSLiftReturn()
-}
-
-#if arch(wasm32)
-@_extern(wasm, module: "BrowserInterop", name: "bjs_domScrollOffset")
-fileprivate func bjs_domScrollOffset_extern() -> Void
-#else
-fileprivate func bjs_domScrollOffset_extern() -> Void {
-    fatalError("Only available on WebAssembly")
-}
-#endif
-@inline(never) fileprivate func bjs_domScrollOffset() -> Void {
-    return bjs_domScrollOffset_extern()
-}
-
-func _$domScrollOffset() throws(JSException) -> JSPoint {
-    bjs_domScrollOffset()
-    if let error = _swift_js_take_exception() {
-        throw error
-    }
-    return JSPoint.bridgeJSLiftReturn()
-}
-
-#if arch(wasm32)
 @_extern(wasm, module: "BrowserInterop", name: "bjs_domAnimate")
 fileprivate func bjs_domAnimate_extern(_ element: Int32, _ propertyWord0: Int32, _ propertyWord1: Int32, _ propertyWord2: Int32, _ duration: Int32, _ compositeWord0: Int32, _ compositeWord1: Int32, _ compositeWord2: Int32, _ onFinish: Int32) -> Int32
 #else
@@ -1768,7 +1822,6 @@ fileprivate func _bjs_BrowserInterop_register_type_handles_extern(_ base: Unsafe
 public func _bjs_BrowserInterop_register_type_handles() {
     let typeIds: [Int32] = [
         JSRect.bridgeJSTypeID,
-        JSPoint.bridgeJSTypeID,
         JSCompositeOperation.bridgeJSTypeID,
     ]
     typeIds.withUnsafeBufferPointer { buffer in

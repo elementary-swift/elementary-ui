@@ -99,36 +99,6 @@
           }
         ],
         "swiftCallName" : "JSRect"
-      },
-      {
-        "explicitAccessControl" : "public",
-        "methods" : [
-
-        ],
-        "name" : "JSPoint",
-        "properties" : [
-          {
-            "isReadonly" : true,
-            "isStatic" : false,
-            "name" : "x",
-            "type" : {
-              "double" : {
-
-              }
-            }
-          },
-          {
-            "isReadonly" : true,
-            "isStatic" : false,
-            "name" : "y",
-            "type" : {
-              "double" : {
-
-              }
-            }
-          }
-        ],
-        "swiftCallName" : "JSPoint"
       }
     ]
   },
@@ -372,7 +342,24 @@
           {
             "accessLevel" : "public",
             "getters" : [
+              {
+                "accessLevel" : "public",
+                "name" : "scrollX",
+                "type" : {
+                  "double" : {
 
+                  }
+                }
+              },
+              {
+                "accessLevel" : "public",
+                "name" : "scrollY",
+                "type" : {
+                  "double" : {
+
+                  }
+                }
+              }
             ],
             "jsName" : "Window",
             "methods" : [
@@ -667,6 +654,23 @@
                   "isStatic" : false,
                   "isThrows" : true
                 },
+                "name" : "getBoundingClientRect",
+                "parameters" : [
+
+                ],
+                "returnType" : {
+                  "jsObject" : {
+                    "_0" : "JSDOMRect"
+                  }
+                }
+              },
+              {
+                "accessLevel" : "public",
+                "effects" : {
+                  "isAsync" : false,
+                  "isStatic" : false,
+                  "isThrows" : true
+                },
                 "name" : "addEventListener",
                 "parameters" : [
                   {
@@ -894,6 +898,58 @@
               }
             ],
             "name" : "JSCSSStyleDeclaration",
+            "setters" : [
+
+            ],
+            "staticMethods" : [
+
+            ]
+          },
+          {
+            "accessLevel" : "public",
+            "getters" : [
+              {
+                "accessLevel" : "public",
+                "name" : "x",
+                "type" : {
+                  "double" : {
+
+                  }
+                }
+              },
+              {
+                "accessLevel" : "public",
+                "name" : "y",
+                "type" : {
+                  "double" : {
+
+                  }
+                }
+              },
+              {
+                "accessLevel" : "public",
+                "name" : "width",
+                "type" : {
+                  "double" : {
+
+                  }
+                }
+              },
+              {
+                "accessLevel" : "public",
+                "name" : "height",
+                "type" : {
+                  "double" : {
+
+                  }
+                }
+              }
+            ],
+            "jsName" : "DOMRect",
+            "methods" : [
+
+            ],
+            "name" : "JSDOMRect",
             "setters" : [
 
             ],
@@ -1557,55 +1613,6 @@
       },
       {
         "functions" : [
-          {
-            "accessLevel" : "public",
-            "effects" : {
-              "isAsync" : false,
-              "isStatic" : false,
-              "isThrows" : true
-            },
-            "from" : {
-              "kind" : "snippet",
-              "path" : "\/JavaScript\/dom.js"
-            },
-            "name" : "domRect",
-            "parameters" : [
-              {
-                "name" : "element",
-                "type" : {
-                  "jsObject" : {
-                    "_0" : "JSElement"
-                  }
-                }
-              }
-            ],
-            "returnType" : {
-              "swiftStruct" : {
-                "_0" : "JSRect"
-              }
-            }
-          },
-          {
-            "accessLevel" : "public",
-            "effects" : {
-              "isAsync" : false,
-              "isStatic" : false,
-              "isThrows" : true
-            },
-            "from" : {
-              "kind" : "snippet",
-              "path" : "\/JavaScript\/dom.js"
-            },
-            "name" : "domScrollOffset",
-            "parameters" : [
-
-            ],
-            "returnType" : {
-              "swiftStruct" : {
-                "_0" : "JSPoint"
-              }
-            }
-          },
           {
             "accessLevel" : "public",
             "effects" : {
