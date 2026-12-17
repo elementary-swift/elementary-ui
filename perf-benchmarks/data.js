@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796907919326,
+  "lastUpdate": 1797493248075,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -7173,6 +7173,90 @@ window.BENCHMARK_DATA = {
           {
             "name": "09_clear1k_x8",
             "value": 32.23,
+            "unit": "ms"
+          },
+          {
+            "name": "21_ready-memory",
+            "value": 1.04,
+            "unit": "MB"
+          },
+          {
+            "name": "22_run-memory",
+            "value": 1.85,
+            "unit": "MB"
+          },
+          {
+            "name": "25_run-clear-memory",
+            "value": 1.35,
+            "unit": "MB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "52261246+sliemeobn@users.noreply.github.com",
+            "name": "Simon Leeb",
+            "username": "sliemeobn"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "325a1efeaa414ae0f8a01c6e683284235a38b173",
+          "message": "composable transitions (#185)\n\n* add composable transitions\n\n* unify transaction modifiers, add blurReplace\n\n* slim AnyTransition, add transitions example\n\n* deprecate AnyTransition.animation, migrate deprecated calls",
+          "timestamp": "2026-12-17T08:29:34+01:00",
+          "tree_id": "54dc3497ffa99c8f98aa9892d6cb87add659a2dc",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/325a1efeaa414ae0f8a01c6e683284235a38b173"
+        },
+        "date": 1797493246760,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "01_run1k",
+            "value": 98.58,
+            "unit": "ms"
+          },
+          {
+            "name": "02_replace1k",
+            "value": 113.87,
+            "unit": "ms"
+          },
+          {
+            "name": "03_update10th1k_x16",
+            "value": 212.06,
+            "unit": "ms"
+          },
+          {
+            "name": "04_select1k",
+            "value": 11.5,
+            "unit": "ms"
+          },
+          {
+            "name": "05_swap1k",
+            "value": 52.92,
+            "unit": "ms"
+          },
+          {
+            "name": "06_remove-one-1k",
+            "value": 39.65,
+            "unit": "ms"
+          },
+          {
+            "name": "07_create10k",
+            "value": 1106.16,
+            "unit": "ms"
+          },
+          {
+            "name": "08_create1k-after1k_x2",
+            "value": 116.16,
+            "unit": "ms"
+          },
+          {
+            "name": "09_clear1k_x8",
+            "value": 52.03,
             "unit": "ms"
           },
           {
