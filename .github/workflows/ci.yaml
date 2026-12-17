@@ -81,9 +81,13 @@ jobs:
             exit 1
           fi
 
-  web-components-browser:
+  browser-tests:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [kitchen-sink, web-components]
     env:
       SWIFT_VERSION: "6.4.2"
       WASM_SDK_URL: https://download.swift.org/swift-6.4.2-release/wasm-sdk/swift-6.4.2-RELEASE/swift-6.4.2-RELEASE_wasm.artifactbundle.tar.gz
@@ -114,6 +118,9 @@ jobs:
       - name: Install Chromium
         working-directory: IntegrationTests
         run: pnpm exec playwright install --with-deps chromium
-      - name: Run browser integration tests
+      - name: Build
         working-directory: IntegrationTests
-        run: pnpm test
+        run: pnpm build:${{ matrix.app }}
+      - name: Run browser tests
+        working-directory: IntegrationTests
+        run: pnpm exec playwright test --project ${{ matrix.app }}
