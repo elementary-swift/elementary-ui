@@ -34,15 +34,10 @@ struct UnmountOrderTests {
         dom.mount {
             Group {
                 if state.visible {
-                    DOMEffectView<LoggingModifier, _>(
-                        value: LoggingModifier.Value(log: log, name: "div.modifier"),
-                        wrapped: div {
-                            DOMEffectView<LoggingModifier, _>(
-                                value: LoggingModifier.Value(log: log, name: "p.modifier"),
-                                wrapped: p {}
-                            )
-                        }
-                    )
+                    div {
+                        p {}.effect(LoggingModifier.self, LoggingModifier.Value(log: log, name: "p.modifier"))
+                    }
+                    .effect(LoggingModifier.self, LoggingModifier.Value(log: log, name: "div.modifier"))
                 }
             }
         }

@@ -1,39 +1,40 @@
-struct AnimateContainerLayoutView<Wrapped: View>: View {
-    typealias Tag = Wrapped.Tag
-    typealias _MountedNode = _StatefulNode<FLIPLayoutObserver, Wrapped._MountedNode>
+struct _AnimateContainerLayoutModifier<Tag: HTMLTagDefinition>: ViewModifier {
+    typealias _ResultTag = Tag
+    typealias _MountedState = FLIPLayoutObserver
 
-    var animateContainerSize: Bool = true
-    var wrapped: Wrapped
+    var animateContainerSize: Bool
 
-    static func _makeNode(
-        _ view: consuming Self,
+    static func _makeNode<Content: _Mountable>(
+        _ modifier: consuming Self,
+        content: consuming Content,
         context: borrowing _ViewContext,
         ctx: inout _MountContext
-    ) -> _MountedNode {
+    ) -> _StatefulNode<FLIPLayoutObserver, Content._MountedNode> {
 
         // TODO: make this nicer
         let flipScheduler = ctx.scheduler.getOrAddExtension(FLIPScheduler.self) {
             FLIPScheduler(dom: ctx.dom)
         }
         let observer = FLIPLayoutObserver(
-            animateContainerSize: view.animateContainerSize,
+            animateContainerSize: modifier.animateContainerSize,
             scheduler: flipScheduler
         )
 
         var context = copy context
         context.layoutObservers.add(observer)
 
-        let child = Wrapped._makeNode(view.wrapped, context: context, ctx: &ctx)
-        return _MountedNode(registering: observer, child: child, ctx: &ctx)
+        let child = Content._makeNode(content, context: context, ctx: &ctx)
+        return _StatefulNode(registering: observer, child: child, ctx: &ctx)
     }
 
-    static func _patchNode(
-        _ view: consuming Self,
-        node: inout _MountedNode,
+    static func _patchNode<Content: _Mountable>(
+        _ modifier: consuming Self,
+        content: consuming Content,
+        node: inout _StatefulNode<FLIPLayoutObserver, Content._MountedNode>,
         tx: inout _TransactionContext
     ) {
-        node.state.update(animateContainerSize: view.animateContainerSize)
-        Wrapped._patchNode(view.wrapped, node: &node.child, tx: &tx)
+        node.state.update(animateContainerSize: modifier.animateContainerSize)
+        Content._patchNode(content, node: &node.child, tx: &tx)
     }
 }
 
@@ -65,14 +66,6 @@ public extension View {
     func animateContainerLayout(
         animateContainerSize: Bool = true
     ) -> some View<Self.Tag> {
-        AnimateContainerLayoutView(
-            animateContainerSize: animateContainerSize,
-            wrapped: self
-        )
+        modifier(_AnimateContainerLayoutModifier<Tag>(animateContainerSize: animateContainerSize))
     }
-}
-
-// server rendering never animates
-extension AnimateContainerLayoutView: _ServerTransparentContent {
-    var _serverContent: Wrapped { wrapped }
 }

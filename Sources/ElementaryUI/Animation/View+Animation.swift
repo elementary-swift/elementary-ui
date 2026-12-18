@@ -1,37 +1,37 @@
-struct _ValueTransactionTransformView<Wrapped: View, Value: Equatable>: View {
-    public typealias Tag = Wrapped.Tag
-    public typealias Content = Never
-    public typealias _MountedNode = _StatefulNode<State, Wrapped._MountedNode>
+struct _ValueTransactionModifier<Value: Equatable, Tag: HTMLTagDefinition>: ViewModifier {
+    typealias _ResultTag = Tag
+    typealias _MountedState = State
 
     struct State {
         var value: Value
     }
 
-    var wrapped: Wrapped
     var value: Value
     var transform: (inout Transaction) -> Void
 
-    public static func _makeNode(
-        _ view: consuming Self,
+    static func _makeNode<Content: _Mountable>(
+        _ modifier: consuming Self,
+        content: consuming Content,
         context: borrowing _ViewContext,
         ctx: inout _MountContext
-    ) -> _MountedNode {
-        let node = Wrapped._makeNode(view.wrapped, context: context, ctx: &ctx)
-        return .init(state: .init(value: view.value), child: node)
+    ) -> _StatefulNode<State, Content._MountedNode> {
+        .init(state: State(value: modifier.value), child: Content._makeNode(content, context: context, ctx: &ctx))
     }
 
-    public static func _patchNode(
-        _ view: consuming Self,
-        node: inout _MountedNode,
+    static func _patchNode<Content: _Mountable>(
+        _ modifier: consuming Self,
+        content: consuming Content,
+        node: inout _StatefulNode<State, Content._MountedNode>,
         tx: inout _TransactionContext
     ) {
-        if node.state.value != view.value {
-            node.state.value = view.value
-            tx.withModifiedTransaction(view.transform) { tx in
-                Wrapped._patchNode(view.wrapped, node: &node.child, tx: &tx)
+        if node.state.value != modifier.value {
+            node.state.value = modifier.value
+            let content = content
+            tx.withModifiedTransaction(modifier.transform) { tx in
+                Content._patchNode(content, node: &node.child, tx: &tx)
             }
         } else {
-            Wrapped._patchNode(view.wrapped, node: &node.child, tx: &tx)
+            Content._patchNode(content, node: &node.child, tx: &tx)
         }
     }
 }
@@ -69,7 +69,7 @@ extension View {
         value: Value,
         _ transform: @escaping (inout Transaction) -> Void
     ) -> some View<Self.Tag> {
-        _ValueTransactionTransformView(wrapped: self, value: value, transform: transform)
+        modifier(_ValueTransactionModifier<Value, Tag>(value: value, transform: transform))
     }
 
     /// Applies an animation when a value changes.
@@ -107,7 +107,7 @@ extension View {
         _ animation: Animation?,
         value: Value,
     ) -> some View<Self.Tag> {
-        _ValueTransactionTransformView(wrapped: self, value: value) { transaction in
+        transaction(value: value) { transaction in
             if !transaction.disablesAnimation {
                 transaction.animation = animation
             }
@@ -124,43 +124,35 @@ extension View {
     /// - Parameter transform: A closure that modifies the transaction.
     /// - Returns: A view that uses the transformed transaction for its updates.
     public func transaction(_ transform: @escaping (inout Transaction) -> Void) -> some View<Self.Tag> {
-        _TransactionTransformView(wrapped: self, transform: transform)
+        modifier(_TransactionModifier<Tag>(transform: transform))
     }
 }
 
-struct _TransactionTransformView<Wrapped: View>: View {
-    typealias Tag = Wrapped.Tag
-    typealias _MountedNode = Wrapped._MountedNode
+struct _TransactionModifier<Tag: HTMLTagDefinition>: ViewModifier {
+    typealias _ResultTag = Tag
+    typealias _MountedState = Void
 
-    let wrapped: Wrapped
     let transform: (inout Transaction) -> Void
 
     // nothing animates on mount, so the transform only matters for patches
-    static func _makeNode(
-        _ view: consuming Self,
+    static func _makeNode<Content: _Mountable>(
+        _ modifier: consuming Self,
+        content: consuming Content,
         context: borrowing _ViewContext,
         ctx: inout _MountContext
-    ) -> _MountedNode {
-        Wrapped._makeNode(view.wrapped, context: context, ctx: &ctx)
+    ) -> _StatefulNode<Void, Content._MountedNode> {
+        .init(state: (), child: Content._makeNode(content, context: context, ctx: &ctx))
     }
 
-    static func _patchNode(
-        _ view: consuming Self,
-        node: inout _MountedNode,
+    static func _patchNode<Content: _Mountable>(
+        _ modifier: consuming Self,
+        content: consuming Content,
+        node: inout _StatefulNode<Void, Content._MountedNode>,
         tx: inout _TransactionContext
     ) {
-        let wrapped = view.wrapped
-        tx.withModifiedTransaction(view.transform) { tx in
-            Wrapped._patchNode(wrapped, node: &node, tx: &tx)
+        let content = content
+        tx.withModifiedTransaction(modifier.transform) { tx in
+            Content._patchNode(content, node: &node.child, tx: &tx)
         }
     }
-}
-
-// server rendering never animates
-extension _ValueTransactionTransformView: _ServerTransparentContent {
-    var _serverContent: Wrapped { wrapped }
-}
-
-extension _TransactionTransformView: _ServerTransparentContent {
-    var _serverContent: Wrapped { wrapped }
 }

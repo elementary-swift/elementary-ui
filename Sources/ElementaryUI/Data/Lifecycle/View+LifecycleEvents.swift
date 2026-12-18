@@ -21,7 +21,7 @@ public extension View {
     /// - Parameter action: A closure to execute after the view appears.
     /// - Returns: A view that performs the action on mount.
     func onAppear(_ action: @escaping () -> Void) -> some View<Tag> {
-        _LifecycleEventView(wrapped: self, listener: .onAppear(action))
+        modifier(_LifecycleModifier<Tag>(hook: .onAppear(action)))
     }
 
     /// Adds an action to perform when this view disappears.
@@ -46,7 +46,7 @@ public extension View {
     /// - Parameter action: A closure to execute before the view disappears.
     /// - Returns: A view that performs the action on unmount.
     func onDisappear(_ action: @escaping () -> Void) -> some View<Tag> {
-        _LifecycleEventView(wrapped: self, listener: .onDisappear(action))
+        modifier(_LifecycleModifier<Tag>(hook: .onDisappear(action)))
     }
 
 }
@@ -57,12 +57,11 @@ enum LifecycleHook {
     case onAppearReturningCancelFunction(() -> () -> Void)
 }
 
-struct _LifecycleEventView<Wrapped: View>: View, _Mountable {
-    typealias Tag = Wrapped.Tag
-    typealias _MountedNode = _StatefulNode<LifecycleState, Wrapped._MountedNode>
+struct _LifecycleModifier<Tag: HTMLTagDefinition>: ViewModifier {
+    typealias _ResultTag = Tag
+    typealias _MountedState = LifecycleState
 
-    let wrapped: Wrapped
-    let listener: LifecycleHook
+    let hook: LifecycleHook
 
     final class LifecycleState: Unmountable {
         var onUnmount: (() -> Void)?
@@ -90,23 +89,25 @@ struct _LifecycleEventView<Wrapped: View>: View, _Mountable {
         }
     }
 
-    static func _makeNode(
-        _ view: consuming Self,
+    static func _makeNode<Content: _Mountable>(
+        _ modifier: consuming Self,
+        content: consuming Content,
         context: borrowing _ViewContext,
         ctx: inout _MountContext
-    ) -> _MountedNode {
-        let state = LifecycleState(hook: view.listener, scheduler: ctx.scheduler)
-        let child = Wrapped._makeNode(view.wrapped, context: context, ctx: &ctx)
+    ) -> _StatefulNode<LifecycleState, Content._MountedNode> {
+        let state = LifecycleState(hook: modifier.hook, scheduler: ctx.scheduler)
+        let child = Content._makeNode(content, context: context, ctx: &ctx)
 
         return _StatefulNode(registering: state, child: child, ctx: &ctx)
     }
 
-    static func _patchNode(
-        _ view: consuming Self,
-        node: inout _MountedNode,
+    static func _patchNode<Content: _Mountable>(
+        _ modifier: consuming Self,
+        content: consuming Content,
+        node: inout _StatefulNode<LifecycleState, Content._MountedNode>,
         tx: inout _TransactionContext
     ) {
-        switch view.listener {
+        switch modifier.hook {
         case .onDisappear(let callback):
             // unmount is the only lifecycle hook that can be patched
             node.state.onUnmount = callback
@@ -114,11 +115,6 @@ struct _LifecycleEventView<Wrapped: View>: View, _Mountable {
             break
         }
 
-        Wrapped._patchNode(view.wrapped, node: &node.child, tx: &tx)
+        Content._patchNode(content, node: &node.child, tx: &tx)
     }
-}
-
-// server rendering never runs lifecycle hooks
-extension _LifecycleEventView: _ServerTransparentContent {
-    var _serverContent: Wrapped { wrapped }
 }

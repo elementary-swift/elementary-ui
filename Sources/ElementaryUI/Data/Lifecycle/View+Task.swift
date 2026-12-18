@@ -32,7 +32,7 @@ public extension View {
     ///   The task is cancelled when the view disappears.
     /// - Returns: A view that performs the task on mount and cancels it on unmount.
     func task(_ task: @escaping () async -> Void) -> some View<Tag> {
-        _TaskView(wrapped: self, id: _ConstantTaskID(), task: task)
+        modifier(_TaskModifier<_ConstantTaskID, Tag>(id: _ConstantTaskID(), task: task))
     }
 
     /// Adds an asynchronous task to run when this view appears, restarting it whenever the given value changes.
@@ -68,7 +68,7 @@ public extension View {
     ///   - task: An async closure to execute when the view appears and whenever `value` changes.
     /// - Returns: A view that runs the task on mount, restarts it when `value` changes, and cancels it on unmount.
     func task<ID: Equatable>(id value: ID, _ task: @escaping () async -> Void) -> some View<Tag> {
-        _TaskView(wrapped: self, id: value, task: task)
+        modifier(_TaskModifier<ID, Tag>(id: value, task: task))
     }
 }
 
@@ -95,44 +95,40 @@ final class _TaskState<ID: Equatable>: Unmountable {
     }
 }
 
-struct _TaskView<Wrapped: View, ID: Equatable>: View, _Mountable {
-    typealias Tag = Wrapped.Tag
-    typealias _MountedNode = _StatefulNode<_TaskState<ID>, Wrapped._MountedNode>
+struct _TaskModifier<ID: Equatable, Tag: HTMLTagDefinition>: ViewModifier {
+    typealias _ResultTag = Tag
+    typealias _MountedState = _TaskState<ID>
 
-    let wrapped: Wrapped
     let id: ID
     let task: () async -> Void
 
-    static func _makeNode(
-        _ view: consuming Self,
+    static func _makeNode<Content: _Mountable>(
+        _ modifier: consuming Self,
+        content: consuming Content,
         context: borrowing _ViewContext,
         ctx: inout _MountContext
-    ) -> _MountedNode {
-        let state = _TaskState(id: view.id)
-        let task = view.task
+    ) -> _StatefulNode<_TaskState<ID>, Content._MountedNode> {
+        let state = _TaskState(id: modifier.id)
+        let task = modifier.task
         ctx.scheduler.addEffect { state.start(task) }
-        let child = Wrapped._makeNode(view.wrapped, context: context, ctx: &ctx)
+        let child = Content._makeNode(content, context: context, ctx: &ctx)
 
         return _StatefulNode(registering: state, child: child, ctx: &ctx)
     }
 
-    static func _patchNode(
-        _ view: consuming Self,
-        node: inout _MountedNode,
+    static func _patchNode<Content: _Mountable>(
+        _ modifier: consuming Self,
+        content: consuming Content,
+        node: inout _StatefulNode<_TaskState<ID>, Content._MountedNode>,
         tx: inout _TransactionContext
     ) {
-        if node.state.id != view.id {
-            node.state.id = view.id
+        if node.state.id != modifier.id {
+            node.state.id = modifier.id
             let state = node.state
-            let task = view.task
+            let task = modifier.task
             tx.scheduler.addEffect { state.start(task) }
         }
 
-        Wrapped._patchNode(view.wrapped, node: &node.child, tx: &tx)
+        Content._patchNode(content, node: &node.child, tx: &tx)
     }
-}
-
-// server rendering never runs tasks
-extension _TaskView: _ServerTransparentContent {
-    var _serverContent: Wrapped { wrapped }
 }

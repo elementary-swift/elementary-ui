@@ -11,7 +11,7 @@ public extension View {
         initial: Bool = false,
         _ action: @escaping () -> Void
     ) -> some View<Tag> {
-        _OnChangeView(wrapped: self, value: value, initial: initial) { _, _ in action() }
+        modifier(_OnChangeModifier<V, Tag>(value: value, initial: initial) { _, _ in action() })
     }
 
     /// Adds an action to perform when the given value changes, providing both the old and new values.
@@ -26,40 +26,35 @@ public extension View {
         initial: Bool = false,
         _ action: @escaping (V, V) -> Void
     ) -> some View<Tag> {
-        _OnChangeView(wrapped: self, value: value, initial: initial, action: action)
+        modifier(_OnChangeModifier<V, Tag>(value: value, initial: initial, action: action))
     }
 }
 
-struct _OnChangeView<Wrapped: View, Value: Equatable>: View {
-    typealias Tag = Wrapped.Tag
-    typealias _MountedNode = _StatefulNode<State, Wrapped._MountedNode>
+struct _OnChangeModifier<Value: Equatable, Tag: HTMLTagDefinition>: ViewModifier {
+    typealias _ResultTag = Tag
+    typealias _MountedState = State
 
     struct State {
         var value: Value
         var action: (Value, Value) -> Void
-
-        init(value: Value, action: @escaping (Value, Value) -> Void) {
-            self.value = value
-            self.action = action
-        }
     }
 
-    let wrapped: Wrapped
     let value: Value
     let initial: Bool
     let action: (Value, Value) -> Void
 
-    static func _makeNode(
-        _ view: consuming Self,
+    static func _makeNode<Content: _Mountable>(
+        _ modifier: consuming Self,
+        content: consuming Content,
         context: borrowing _ViewContext,
         ctx: inout _MountContext
-    ) -> _MountedNode {
-        let state = State(value: view.value, action: view.action)
-        let child = Wrapped._makeNode(view.wrapped, context: context, ctx: &ctx)
+    ) -> _StatefulNode<State, Content._MountedNode> {
+        let state = State(value: modifier.value, action: modifier.action)
+        let child = Content._makeNode(content, context: context, ctx: &ctx)
 
-        if view.initial {
-            let initialValue = view.value
-            let action = view.action
+        if modifier.initial {
+            let initialValue = modifier.value
+            let action = modifier.action
             ctx.scheduler.addEffect {
                 action(initialValue, initialValue)
             }
@@ -68,29 +63,25 @@ struct _OnChangeView<Wrapped: View, Value: Equatable>: View {
         return .init(state: state, child: child)
     }
 
-    static func _patchNode(
-        _ view: consuming Self,
-        node: inout _MountedNode,
+    static func _patchNode<Content: _Mountable>(
+        _ modifier: consuming Self,
+        content: consuming Content,
+        node: inout _StatefulNode<State, Content._MountedNode>,
         tx: inout _TransactionContext
     ) {
-        node.state.action = view.action
+        node.state.action = modifier.action
 
-        if node.state.value != view.value {
+        if node.state.value != modifier.value {
             let oldValue = node.state.value
-            let newValue = view.value
+            let newValue = modifier.value
             node.state.value = newValue
 
-            let action = view.action
+            let action = modifier.action
             tx.scheduler.addEffect {
                 action(oldValue, newValue)
             }
         }
 
-        Wrapped._patchNode(view.wrapped, node: &node.child, tx: &tx)
+        Content._patchNode(content, node: &node.child, tx: &tx)
     }
-}
-
-// server rendering never runs change actions
-extension _OnChangeView: _ServerTransparentContent {
-    var _serverContent: Wrapped { wrapped }
 }

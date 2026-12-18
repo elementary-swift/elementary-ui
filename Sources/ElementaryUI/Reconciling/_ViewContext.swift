@@ -1,8 +1,12 @@
-// TODO: think about a better name for this... maybe _EnvironmentContext?
+/// What a view mounts in, written by the modifiers above it.
+///
+/// Scoped inputs reach every descendant; element-pending values are taken by the nearest
+/// elements, so nested content does not inherit them.
 public struct _ViewContext {
+    // scoped inputs
     var environment: EnvironmentValues = .init()
 
-    // built-in typed environment values (maybe using plain-old keys might be better?)
+    // element-pending
     var modifiers: DOMElementModifiers = .init()
     var layoutObservers: DOMLayoutObservers = .init()
     var transition: _TransitionState?
