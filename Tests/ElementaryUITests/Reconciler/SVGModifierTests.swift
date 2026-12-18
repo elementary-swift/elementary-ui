@@ -71,6 +71,20 @@ struct SVGModifierTests {
         }
         #expect(!dom.ops.contains { if case .setStyle(node: "<circle>", name: "transform-box", _) = $0 { true } else { false } })
     }
+
+    @Test
+    func modifiersOnTheRootElementAreUnambiguous() {
+        let dom = TestDOM()
+        dom.mount {
+            Group {
+                SVG.svg {}.opacity(0.5).scaleEffect(2).onClick {}.id(1)
+            }
+        }
+        dom.runNextFrame()
+
+        #expect(dom.ops.contains(.setStyle(node: "<svg>", name: "opacity", value: "0.5")))
+        #expect(dom.ops.contains(.addListener(node: "<svg>", event: "click")))
+    }
 }
 
 @Reactive
