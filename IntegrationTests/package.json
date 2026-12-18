@@ -17,6 +17,7 @@
   "devDependencies": {
     "@elementary-swift/vite-plugin-swift-wasm": "~0.3.0",
     "@playwright/test": "^1.55.0",
-    "vite": "^8.2.2"
+    "vite": "^8.2.2",
+    "wrangler": "^4.176.0"
   }
 }

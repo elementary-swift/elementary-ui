@@ -124,3 +124,64 @@ jobs:
       - name: Run browser tests
         working-directory: IntegrationTests
         run: pnpm exec playwright test --project ${{ matrix.app }}
+      - name: Upload KitchenSink build
+        if: matrix.app == 'kitchen-sink'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kitchen-sink-dist
+          path: IntegrationTests/KitchenSink/dist
+          retention-days: 7
+
+  deploy-kitchen-sink:
+    needs: browser-tests
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: deploy-kitchen-sink-${{ github.event.pull_request.number || 'main' }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    environment:
+      name: ${{ github.event_name == 'pull_request' && 'kitchen-sink-preview' || 'kitchen-sink' }}
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_HIDE_BANNER: "true"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: IntegrationTests/pnpm-lock.yaml
+      - name: Install dependencies
+        working-directory: IntegrationTests
+        run: pnpm install --frozen-lockfile
+      - name: Download KitchenSink build
+        uses: actions/download-artifact@v4
+        with:
+          name: kitchen-sink-dist
+          path: IntegrationTests/KitchenSink/dist
+      - name: Deploy
+        id: deploy
+        working-directory: IntegrationTests
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.json
+        run: |
+          set -o pipefail
+          if [ -n "$PR_NUMBER" ]; then
+            output="$(pnpm exec wrangler preview --cwd KitchenSink --name "pr-$PR_NUMBER" --json)"
+            printf '%s\n' "$output"
+            url="$(printf '%s' "$output" | jq -er '.preview.urls[0]')"
+          else
+            pnpm exec wrangler deploy --cwd KitchenSink
+            url="$(jq -r 'select(.type == "deploy") | .targets[0] // empty' "$WRANGLER_OUTPUT_FILE_PATH")"
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
