@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797542801999,
+  "lastUpdate": 1797589125029,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -17326,6 +17326,55 @@ window.BENCHMARK_DATA = {
           {
             "name": "KeyedRows",
             "value": 138.96,
+            "unit": "kB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "52261246+sliemeobn@users.noreply.github.com",
+            "name": "Simon Leeb",
+            "username": "sliemeobn"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "cc5e6eca40a9e83a31be02dc2214c954c60544bc",
+          "message": "Fix leaving FLIP items pinned against the wrong containing block (#190)\n\n* fix leaving FLIP items pinned against the wrong containing block\n\n* address FLIP pin correction review nits\n\n* inset the KitchenSink shell instead of centering it for the static-body demos",
+          "timestamp": "2026-12-18T11:08:42+01:00",
+          "tree_id": "c2bfe5c8685d3105e5093bcc12eaf168ba12ebba",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/cc5e6eca40a9e83a31be02dc2214c954c60544bc"
+        },
+        "date": 1797589123649,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Animations",
+            "value": 172.48,
+            "unit": "kB"
+          },
+          {
+            "name": "Counter",
+            "value": 100.45,
+            "unit": "kB"
+          },
+          {
+            "name": "HelloWorld",
+            "value": 85.3,
+            "unit": "kB"
+          },
+          {
+            "name": "Inputs",
+            "value": 130.64,
+            "unit": "kB"
+          },
+          {
+            "name": "KeyedRows",
+            "value": 138.95,
             "unit": "kB"
           }
         ]
