@@ -1,17 +1,20 @@
 // Positioning of leaving FLIP items, kept apart from dom.js so it can be pruned when FLIP is unused.
 
-// The border box relative to the offset parent's padding box (where `left`/`top` start),
+// The border box relative to where `left`/`top` start: the containing block's padding box at scroll origin,
 // or null if the element is already out of flow.
 export function flipAbsolutePositionRect(element) {
   const position = getComputedStyle(element).position;
   if (position === "absolute" || position === "fixed") return null;
   const rect = element.getBoundingClientRect();
   const parent = element.offsetParent;
-  if (!parent) return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+  // a static <body> is only offsetParent's fallback: the containing block is then the page origin
+  if (!parent || (parent === document.body && getComputedStyle(parent).position === "static")) {
+    return { x: rect.x + scrollX, y: rect.y + scrollY, width: rect.width, height: rect.height };
+  }
   const parentRect = parent.getBoundingClientRect();
   return {
-    x: rect.x - parentRect.x - parent.clientLeft,
-    y: rect.y - parentRect.y - parent.clientTop,
+    x: rect.x - parentRect.x - parent.clientLeft + parent.scrollLeft,
+    y: rect.y - parentRect.y - parent.clientTop + parent.scrollTop,
     width: rect.width,
     height: rect.height,
   };

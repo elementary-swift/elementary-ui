@@ -7,6 +7,9 @@ struct LayoutPage {
             CaseGrid {
                 DemoCase("insert-middle", label: "animateContainerLayout, insert in the middle") { InsertMiddleDemo() }
                 DemoCase("keyed-list", label: "animateContainerLayout, keyed list") { AnimatedListDemo() }
+                DemoCase("keyed-list-static", label: "leaving items, no positioned ancestor") { LeavingListDemo(scrolls: false) }
+                DemoCase("keyed-list-scrolled", label: "leaving items, scrolled container") { LeavingListDemo(scrolls: true) }
+                DemoCase("keyed-list-transformed", label: "leaving items, static transformed body") { LeavingListDemo(scrolls: false) }
                 DemoCase("container-size", label: "animateContainerSize: true / false") { ContainerSizeDemo() }
                 DemoCase("range-transitions", label: "ForEach rows with transitions") { RangeTransitionsDemo() }
             }
@@ -68,6 +71,26 @@ struct AnimatedListDemo {
             }
             .animateContainerLayout()
         }
+    }
+}
+
+@View
+struct LeavingListDemo {
+    let scrolls: Bool
+    @State var items: [Int] = Array(1...8)
+
+    var body: some View {
+        div(.class(scrolls ? "column scroll-list" : "column")) {
+            ForEach(items, id: { $0 }) { item in
+                div(.class("row item"), .custom(name: "data-item", value: "\(item)")) {
+                    b { "#\(item)" }
+                    button(.class("remove")) { "×" }
+                        .onClick { withAnimation(.linear(duration: 0.5)) { items.removeAll { $0 == item } } }
+                }
+            }
+            .transition(.opacity)
+        }
+        .animateContainerLayout()
     }
 }
 

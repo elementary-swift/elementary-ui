@@ -1,6 +1,18 @@
 import type { Page } from "@playwright/test";
 import { expect, open, sampleFrames, settle, test, tile } from "./kitchen-sink";
 
+/** Position of `[data-item="<id>"]` relative to the tile, to 0.1px; null once it is gone. */
+function leavingItemPosition(id: string) {
+  return new Function(
+    "element",
+    `const item = element.querySelector('[data-item="${id}"]');
+    if (!item) return null;
+    const rect = item.getBoundingClientRect();
+    const frame = element.getBoundingClientRect();
+    return [Math.round((rect.left - frame.left) * 10) / 10, Math.round((rect.top - frame.top) * 10) / 10, Math.round(rect.width)];`
+  ) as (element: HTMLElement) => number[] | null;
+}
+
 test("siblings slide to make room for an inserted element", async ({ page }) => {
   await open(page, "/layout", "insert-middle");
   const demo = tile(page, "insert-middle");
@@ -59,13 +71,7 @@ test("ForEach rows with transitions", async ({ page }) => {
 test("a leaving item stays in place while it transitions out", async ({ page }) => {
   await open(page, "/layout", "keyed-list");
   const demo = tile(page, "keyed-list");
-  const position = (element: HTMLElement) => {
-    const item = element.querySelector('[data-item="2"]');
-    if (!item) return null;
-    const rect = item.getBoundingClientRect();
-    const frame = element.getBoundingClientRect();
-    return [Math.round((rect.left - frame.left) * 10) / 10, Math.round((rect.top - frame.top) * 10) / 10, Math.round(rect.width)];
-  };
+  const position = leavingItemPosition("2");
   const before = await demo.evaluate(position);
   const samples = (await sampleFrames(demo, '[data-item="2"] .remove', 300, position)).filter((sample) => sample !== null);
   expect(samples.length).toBeGreaterThan(5);
@@ -101,4 +107,38 @@ test("leaving bars stay in their column", async ({ page }) => {
   for (const frame of await sampleBars(page)) {
     for (const bar of frame) expect(bar.left).toBeCloseTo(frame[0].left, 1);
   }
+});
+
+test("a leaving item stays in place with no positioned ancestor", async ({ page }) => {
+  await open(page, "/layout", "keyed-list-static");
+  const demo = tile(page, "keyed-list-static");
+  const position = leavingItemPosition("2");
+  const before = await demo.evaluate(position);
+  const samples = (await sampleFrames(demo, '[data-item="2"] .remove', 700, position)).filter((sample) => sample !== null);
+  expect(samples.length).toBeGreaterThan(5);
+  expect(samples.at(-1), "late in the leave").toEqual(before);
+  for (const sample of samples) expect(sample).toEqual(before);
+});
+
+test("a leaving item stays in place in a static body that contains it", async ({ page }) => {
+  await open(page, "/layout", "keyed-list-transformed");
+  const demo = tile(page, "keyed-list-transformed");
+  const position = leavingItemPosition("2");
+  const before = await demo.evaluate(position);
+  const samples = (await sampleFrames(demo, '[data-item="2"] .remove', 700, position)).filter((sample) => sample !== null);
+  expect(samples.length).toBeGreaterThan(5);
+  expect(samples.at(-1), "late in the leave").toEqual(before);
+  for (const sample of samples) expect(sample).toEqual(before);
+});
+
+test("a leaving item stays in place in a scrolled container", async ({ page }) => {
+  await open(page, "/layout", "keyed-list-scrolled");
+  const demo = tile(page, "keyed-list-scrolled");
+  await demo.locator(".scroll-list").evaluate((list) => (list.scrollTop = 60));
+  const position = leavingItemPosition("5");
+  const before = await demo.evaluate(position);
+  const samples = (await sampleFrames(demo, '[data-item="5"] .remove', 700, position)).filter((sample) => sample !== null);
+  expect(samples.length).toBeGreaterThan(5);
+  expect(samples.at(-1), "late in the leave").toEqual(before);
+  for (const sample of samples) expect(sample).toEqual(before);
 });

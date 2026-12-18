@@ -12,8 +12,9 @@
       box-sizing: border-box;
     }
 
+    /* off the page origin on purpose: a static <body> offsetParent must not be mistaken for the containing block */
     body {
-      margin: 0;
+      margin: 12px;
       font-family: system-ui, sans-serif;
       font-size: 14px;
     }
@@ -21,7 +22,8 @@
     #app {
       display: grid;
       grid-template-columns: 180px 1fr;
-      min-height: 100vh;
+      min-height: calc(100vh - 24px);
+      border: 1px solid #ddd;
     }
 
     .sidebar {
@@ -117,6 +119,30 @@
     [data-case="keyed-list"] .item {
       flex-shrink: 0;
       margin: 2px 0 2px 6px;
+    }
+
+    /* nothing positioned: leaving items' offsetParent is <body> */
+    main:has([data-case="keyed-list-static"], [data-case="keyed-list-transformed"]),
+    :is([data-case="keyed-list-static"], [data-case="keyed-list-transformed"]) .stage {
+      position: static;
+    }
+
+    /* still static, but now the containing block of absolutely positioned descendants */
+    body:has([data-case="keyed-list-transformed"]) {
+      will-change: transform;
+    }
+
+    .scroll-list {
+      position: relative;
+      overflow: auto;
+      height: 120px;
+      width: 120px;
+      padding: 4px;
+      border: 1px solid #bbb;
+    }
+
+    .scroll-list .item {
+      flex-shrink: 0;
     }
 
     .column {
