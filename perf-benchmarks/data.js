@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797542763755,
+  "lastUpdate": 1797589113170,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -7509,6 +7509,90 @@ window.BENCHMARK_DATA = {
           {
             "name": "09_clear1k_x8",
             "value": 50.44,
+            "unit": "ms"
+          },
+          {
+            "name": "21_ready-memory",
+            "value": 1.04,
+            "unit": "MB"
+          },
+          {
+            "name": "22_run-memory",
+            "value": 1.85,
+            "unit": "MB"
+          },
+          {
+            "name": "25_run-clear-memory",
+            "value": 1.35,
+            "unit": "MB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "52261246+sliemeobn@users.noreply.github.com",
+            "name": "Simon Leeb",
+            "username": "sliemeobn"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "cc5e6eca40a9e83a31be02dc2214c954c60544bc",
+          "message": "Fix leaving FLIP items pinned against the wrong containing block (#190)\n\n* fix leaving FLIP items pinned against the wrong containing block\n\n* address FLIP pin correction review nits\n\n* inset the KitchenSink shell instead of centering it for the static-body demos",
+          "timestamp": "2026-12-18T11:08:42+01:00",
+          "tree_id": "c2bfe5c8685d3105e5093bcc12eaf168ba12ebba",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/cc5e6eca40a9e83a31be02dc2214c954c60544bc"
+        },
+        "date": 1797589112402,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "01_run1k",
+            "value": 84.12,
+            "unit": "ms"
+          },
+          {
+            "name": "02_replace1k",
+            "value": 108.81,
+            "unit": "ms"
+          },
+          {
+            "name": "03_update10th1k_x16",
+            "value": 192.75,
+            "unit": "ms"
+          },
+          {
+            "name": "04_select1k",
+            "value": 13.84,
+            "unit": "ms"
+          },
+          {
+            "name": "05_swap1k",
+            "value": 59.96,
+            "unit": "ms"
+          },
+          {
+            "name": "06_remove-one-1k",
+            "value": 42.19,
+            "unit": "ms"
+          },
+          {
+            "name": "07_create10k",
+            "value": 919.68,
+            "unit": "ms"
+          },
+          {
+            "name": "08_create1k-after1k_x2",
+            "value": 127.64,
+            "unit": "ms"
+          },
+          {
+            "name": "09_clear1k_x8",
+            "value": 52.24,
             "unit": "ms"
           },
           {
