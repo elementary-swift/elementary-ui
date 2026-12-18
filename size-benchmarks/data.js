@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797589125029,
+  "lastUpdate": 1797595278508,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -17375,6 +17375,53 @@ window.BENCHMARK_DATA = {
           {
             "name": "KeyedRows",
             "value": 138.95,
+            "unit": "kB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Simon Leeb",
+            "username": "sliemeobn",
+            "email": "52261246+sliemeobn@users.noreply.github.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "cc5e6eca40a9e83a31be02dc2214c954c60544bc",
+          "message": "Fix leaving FLIP items pinned against the wrong containing block (#190)\n\n* fix leaving FLIP items pinned against the wrong containing block\n\n* address FLIP pin correction review nits\n\n* inset the KitchenSink shell instead of centering it for the static-body demos",
+          "timestamp": "2026-12-18T10:08:42Z",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/cc5e6eca40a9e83a31be02dc2214c954c60544bc"
+        },
+        "date": 1797595277584,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Animations",
+            "value": 172.48,
+            "unit": "kB"
+          },
+          {
+            "name": "Counter",
+            "value": 100.45,
+            "unit": "kB"
+          },
+          {
+            "name": "HelloWorld",
+            "value": 85.3,
+            "unit": "kB"
+          },
+          {
+            "name": "Inputs",
+            "value": 130.64,
+            "unit": "kB"
+          },
+          {
+            "name": "KeyedRows",
+            "value": 138.94,
             "unit": "kB"
           }
         ]
