@@ -757,6 +757,32 @@ struct TransitionMountRootTests {
     }
 
     @Test
+    func animateContainerLayoutKeepsLeavingPinThatLandsInPlace() {
+        let state = StringItemsState(["A"])
+        let dom = TestDOM()
+
+        dom.mount {
+            div {
+                ForEach(state.items, id: \.self) { item in
+                    p { item }.transition(.opacity)
+                }
+            }
+            .animateContainerLayout()
+        }
+        dom.runNextFrame()
+
+        dom.usePinnedElementRects(inFlow: (x: 10, y: 20), containingBlock: (x: 0, y: 0))
+        dom.clearOps()
+
+        withAnimation(.linear(duration: 0.35)) {
+            state.items = []
+        }
+        dom.runNextFrame()
+
+        #expect(dom.ops.filter { if case .setStyle(node: "<p>", name: "left", _) = $0 { true } else { false } }.count == 1)
+    }
+
+    @Test
     func animateContainerLayoutLeaveAndReenterInOneFrameStaysInFlow() {
         let state = StringItemsState(["A"])
         let dom = TestDOM()

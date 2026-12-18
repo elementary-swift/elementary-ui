@@ -149,7 +149,7 @@ final class FLIPScheduler {
                 }
         )
 
-        var pinCorrections: [(node: DOM.Node, rect: DOM.Rect)] = []
+        var pinCorrections: [(node: DOM.Node, x: Double, y: Double)] = []
 
         // measure all LAST states and update/create animations
         for (node, scheduled) in scheduledAnimations {
@@ -161,14 +161,12 @@ final class FLIPScheduler {
             }
 
             // the pin rect is measured against offsetParent, which is not always the containing block
-            if case .moveAbsolute(var rect) = scheduled.layoutAction {
+            if case .moveAbsolute(let rect) = scheduled.layoutAction {
                 let (dx, dy, _, _) = scheduled.geometry.difference(from: lastGeometry, scrollDelta: windowScrollDelta)
-                if shouldAnimateTranslation(dx, dy) {
-                    rect.x += dx
-                    rect.y += dy
+                if shouldCorrectPin(dx, dy) {
                     lastGeometry.boundingClientRect.x += dx
                     lastGeometry.boundingClientRect.y += dy
-                    pinCorrections.append((node, rect))
+                    pinCorrections.append((node, rect.x + dx, rect.y + dy))
                 }
             }
 
@@ -200,8 +198,9 @@ final class FLIPScheduler {
         }
 
         // written after all measuring so the corrections cause no extra layout
-        for (node, rect) in pinCorrections {
-            dom.pinAbsolutePosition(node, to: rect)
+        for (node, x, y) in pinCorrections {
+            dom.setStyleProperty(node, name: "left", value: "\(x)px")
+            dom.setStyleProperty(node, name: "top", value: "\(y)px")
         }
 
         scheduledAnimations.removeAll()
@@ -479,6 +478,11 @@ private let sizeEpsilon: Double = 2
 
 private func shouldAnimateSizeDelta(_ ds: Double) -> Bool {
     ds > 1 || ds < -1
+}
+
+// below the 1px animation threshold, so a skipped correction would stay visible
+private func shouldCorrectPin(_ dx: Double, _ dy: Double) -> Bool {
+    dx > 0.5 || dx < -0.5 || dy > 0.5 || dy < -0.5
 }
 
 private func shouldAnimateTranslation(_ dx: Double, _ dy: Double) -> Bool {
