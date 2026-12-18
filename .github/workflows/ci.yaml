@@ -144,8 +144,6 @@ jobs:
       name: ${{ github.event_name == 'pull_request' && 'kitchen-sink-preview' || 'kitchen-sink' }}
       url: ${{ steps.deploy.outputs.url }}
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       WRANGLER_HIDE_BANNER: "true"
     steps:
       - name: Checkout
@@ -172,6 +170,8 @@ jobs:
         id: deploy
         working-directory: IntegrationTests
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.json
         run: |
