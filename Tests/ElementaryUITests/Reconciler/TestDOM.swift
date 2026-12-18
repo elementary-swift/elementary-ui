@@ -280,6 +280,22 @@ final class TestDOM: DOM.Interactor {
         mockBoundingRects[ObjectIdentifier(node.value)] = rect
     }
 
+    /// `<p>` sits at `inFlow` until pinned, then at its `left`/`top` offset by `containingBlock`.
+    func usePinnedElementRects(inFlow: (x: Double, y: Double), containingBlock: (x: Double, y: Double)) {
+        boundingRectProvider = { node in
+            guard case let .element(data) = node.value.kind, data.tag == "p" else {
+                return DOM.Rect(x: 0, y: 0, width: 100, height: 100)
+            }
+            guard data.inlineStyles["position"] == "absolute",
+                let left = Double(data.inlineStyles["left"]?.dropLast(2) ?? ""),
+                let top = Double(data.inlineStyles["top"]?.dropLast(2) ?? "")
+            else {
+                return DOM.Rect(x: inFlow.x, y: inFlow.y, width: 50, height: 10)
+            }
+            return DOM.Rect(x: left + containingBlock.x, y: top + containingBlock.y, width: 50, height: 10)
+        }
+    }
+
     func useChildIndexBoundingRects() {
         boundingRectProvider = { node in
             guard

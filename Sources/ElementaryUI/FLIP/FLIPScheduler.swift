@@ -149,13 +149,27 @@ final class FLIPScheduler {
                 }
         )
 
+        var pinCorrections: [(node: DOM.Node, rect: DOM.Rect)] = []
+
         // measure all LAST states and update/create animations
         for (node, scheduled) in scheduledAnimations {
-            let lastGeometry: NodeGeometry
+            var lastGeometry: NodeGeometry
             if let parent = scheduled.containerNode, let parentRect = parentRects[parent] {
                 lastGeometry = getNodeGeometry(node, scopedTo: parentRect)
             } else {
                 lastGeometry = getNodeGeometry(node)
+            }
+
+            // the pin rect is measured against offsetParent, which is not always the containing block
+            if case .moveAbsolute(var rect) = scheduled.layoutAction {
+                let (dx, dy, _, _) = scheduled.geometry.difference(from: lastGeometry, scrollDelta: windowScrollDelta)
+                if shouldAnimateTranslation(dx, dy) {
+                    rect.x += dx
+                    rect.y += dy
+                    lastGeometry.boundingClientRect.x += dx
+                    lastGeometry.boundingClientRect.y += dy
+                    pinCorrections.append((node, rect))
+                }
             }
 
             if let existingAnimation = runningAnimations[node] {
@@ -183,6 +197,11 @@ final class FLIPScheduler {
                 )
             }
             // else: no existing animation and no new animation requested - nothing to do
+        }
+
+        // written after all measuring so the corrections cause no extra layout
+        for (node, rect) in pinCorrections {
+            dom.pinAbsolutePosition(node, to: rect)
         }
 
         scheduledAnimations.removeAll()

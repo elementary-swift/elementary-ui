@@ -119,6 +119,35 @@
       margin: 2px 0 2px 6px;
     }
 
+    /* nothing positioned: leaving items' offsetParent is <body>, which sits off the page origin */
+    body:has([data-case="keyed-list-static"], [data-case="keyed-list-transformed"]) {
+      max-width: 960px;
+      margin: 24px auto;
+    }
+
+    main:has([data-case="keyed-list-static"], [data-case="keyed-list-transformed"]),
+    :is([data-case="keyed-list-static"], [data-case="keyed-list-transformed"]) .stage {
+      position: static;
+    }
+
+    /* still static, but now the containing block of absolutely positioned descendants */
+    body:has([data-case="keyed-list-transformed"]) {
+      will-change: transform;
+    }
+
+    .scroll-list {
+      position: relative;
+      overflow: auto;
+      height: 120px;
+      width: 120px;
+      padding: 4px;
+      border: 1px solid #bbb;
+    }
+
+    .scroll-list .item {
+      flex-shrink: 0;
+    }
+
     .column {
       display: flex;
       flex-direction: column;
