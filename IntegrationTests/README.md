@@ -2,7 +2,7 @@
 
 Browser apps built with the Embedded Swift SDK and tested with Playwright.
 
-- `KitchenSink`: a routed gallery of feature variations, for manual checking and tests.
+- [`KitchenSink`](KitchenSink/): a routed gallery of feature variations, for manual checking and tests. Live at [kitchen-sink.examples.elementary.codes](https://kitchen-sink.examples.elementary.codes) (deployed from `main`).
 - `WebComponents`: custom-element behavior.
 
 ```sh

@@ -65,6 +65,10 @@ struct Counter {
 
 [Check out the "Swiftle" demo app](/Examples/Swiftle/)
 
+## Kitchen Sink
+
+A gallery of feature variations used for manual checking and browser tests: [source](/IntegrationTests/KitchenSink/) · [live](https://kitchen-sink.examples.elementary.codes)
+
 ## 🚧 Work In Progress 🚧
 Based on the [swift.org WebAssembly SDKs](https://forums.swift.org/t/swift-sdks-for-webassembly-now-available-on-swift-org/80405), [JavaScriptKit](https://github.com/swiftwasm/JavaScriptKit), and [Elementary](https://github.com/elementary-swift/elementary).
 
