@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797766699464,
+  "lastUpdate": 1797862015368,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -17506,6 +17506,53 @@ window.BENCHMARK_DATA = {
           {
             "name": "HelloWorld",
             "value": 85.31,
+            "unit": "kB"
+          },
+          {
+            "name": "Inputs",
+            "value": 130.63,
+            "unit": "kB"
+          },
+          {
+            "name": "KeyedRows",
+            "value": 138.95,
+            "unit": "kB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Simon Leeb",
+            "username": "sliemeobn",
+            "email": "52261246+sliemeobn@users.noreply.github.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "955f9c86c3852b52d5f7ba7aaf37e71962e8756c",
+          "message": "Deploy KitchenSink to Cloudflare (#191)\n\n* deploy KitchenSink to Cloudflare with PR previews\n\n* scope Cloudflare secrets to wrangler steps, link KitchenSink in READMEs",
+          "timestamp": "2026-12-18T22:38:59Z",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/955f9c86c3852b52d5f7ba7aaf37e71962e8756c"
+        },
+        "date": 1797862014405,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Animations",
+            "value": 172.49,
+            "unit": "kB"
+          },
+          {
+            "name": "Counter",
+            "value": 100.46,
+            "unit": "kB"
+          },
+          {
+            "name": "HelloWorld",
+            "value": 85.3,
             "unit": "kB"
           },
           {
