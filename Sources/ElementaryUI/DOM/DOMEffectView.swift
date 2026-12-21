@@ -37,7 +37,6 @@ extension DOMEffectView: MarkupContent {}
 extension DOMEffectView: HTML, View where Wrapped: View {}
 extension DOMEffectView: SVGContent, SVGView where Wrapped: SVGView {}
 
-#if !hasFeature(Embedded)
 // NOTE: effects are dropped, only bindings render their initial value
 // TODO: render style modifiers once element modifiers can wrap their element
 extension DOMEffectView {
@@ -67,4 +66,3 @@ extension DOMEffectView {
         )
     }
 }
-#endif

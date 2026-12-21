@@ -164,7 +164,6 @@ public struct _EnvironmentView<V, Wrapped: View>: View {
     }
 }
 
-#if !hasFeature(Embedded)
 extension _EnvironmentView {
     public static func _render<Renderer: _HTMLRendering>(
         _ html: consuming Self,
@@ -188,4 +187,3 @@ extension _EnvironmentView {
         }
     }
 }
-#endif

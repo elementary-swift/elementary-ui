@@ -306,7 +306,6 @@ private struct _PhaseModifierView<Wrapped: View, Phase: Equatable, Content: View
     }
 }
 
-#if !hasFeature(Embedded)
 // server rendering shows the first phase without animating
 extension PhaseAnimator {
     public static func _render<Renderer: _HTMLRendering>(
@@ -334,7 +333,7 @@ extension _PhaseModifierView {
         into renderer: inout Renderer,
         with context: consuming _RenderingContext
     ) {
-        let animator = html.animator(PlaceholderContent.make(html.wrapped))
+        let animator = html.animator(PlaceholderContent.makeRenderable(html.wrapped))
         PhaseAnimator._render(animator, into: &renderer, with: context)
     }
 
@@ -343,8 +342,7 @@ extension _PhaseModifierView {
         into renderer: inout Renderer,
         with context: consuming _RenderingContext
     ) async throws {
-        let animator = html.animator(PlaceholderContent.make(html.wrapped))
+        let animator = html.animator(PlaceholderContent.makeRenderable(html.wrapped))
         try await PhaseAnimator._render(animator, into: &renderer, with: context)
     }
 }
-#endif
