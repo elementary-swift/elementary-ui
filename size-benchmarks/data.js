@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797862015368,
+  "lastUpdate": 1797940668696,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -17563,6 +17563,55 @@ window.BENCHMARK_DATA = {
           {
             "name": "KeyedRows",
             "value": 138.95,
+            "unit": "kB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "52261246+sliemeobn@users.noreply.github.com",
+            "name": "Simon Leeb",
+            "username": "sliemeobn"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c5688c6fc2da6b368452dd36b719630a78bd3606",
+          "message": "Add internal context modifier system (#192)\n\n* add ModifiedContent and ViewModifier\n\n* narrow modifiers to context inputs\n\n* unify modifier naming",
+          "timestamp": "2026-12-22T12:49:42+01:00",
+          "tree_id": "6a703bcde52cc796e9a012b26ac0db8e09043125",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/c5688c6fc2da6b368452dd36b719630a78bd3606"
+        },
+        "date": 1797940667480,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Animations",
+            "value": 172.81,
+            "unit": "kB"
+          },
+          {
+            "name": "Counter",
+            "value": 100.31,
+            "unit": "kB"
+          },
+          {
+            "name": "HelloWorld",
+            "value": 85.36,
+            "unit": "kB"
+          },
+          {
+            "name": "Inputs",
+            "value": 130.48,
+            "unit": "kB"
+          },
+          {
+            "name": "KeyedRows",
+            "value": 138.75,
             "unit": "kB"
           }
         ]
