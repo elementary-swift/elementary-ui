@@ -4,10 +4,10 @@ final class SVGTransformBoxModifier: DOMElementModifier {
 
     init(value: consuming Void, upstream: borrowing DOMElementModifiers, ctx: inout _MountContext) {}
 
-    func updateValue(_ value: consuming Void, _ context: inout _TransactionContext) {}
+    func updateValue(_ value: consuming Void, _ tx: inout _TransactionContext) {}
 
-    func mount(_ node: DOM.Node, _ context: inout _MountContext) {
-        context.dom.setStyleProperty(node, name: "transform-box", value: "fill-box")
-        context.dom.setStyleProperty(node, name: "transform-origin", value: "50% 50%")
+    func mount(_ node: DOM.Node, _ ctx: inout _MountContext) {
+        ctx.dom.setStyleProperty(node, name: "transform-box", value: "fill-box")
+        ctx.dom.setStyleProperty(node, name: "transform-origin", value: "50% 50%")
     }
 }

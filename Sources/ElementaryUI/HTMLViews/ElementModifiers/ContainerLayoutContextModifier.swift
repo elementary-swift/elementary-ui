@@ -1,39 +1,34 @@
-struct AnimateContainerLayoutView<Wrapped: View>: View {
-    typealias Tag = Wrapped.Tag
-    typealias _MountedNode = _StatefulNode<FLIPLayoutObserver, Wrapped._MountedNode>
+struct ContainerLayoutContextModifier: ContextModifier {
+    typealias MountedState = FLIPLayoutObserver
 
-    var animateContainerSize: Bool = true
-    var wrapped: Wrapped
+    var animateContainerSize: Bool
 
-    static func _makeNode(
-        _ view: consuming Self,
-        context: borrowing _ViewContext,
+    static func apply(
+        _ modifier: consuming Self,
+        to context: inout _ViewContext,
         ctx: inout _MountContext
-    ) -> _MountedNode {
-
+    ) -> MountedState {
         // TODO: make this nicer
         let flipScheduler = ctx.scheduler.getOrAddExtension(FLIPScheduler.self) {
             FLIPScheduler(dom: ctx.dom)
         }
         let observer = FLIPLayoutObserver(
-            animateContainerSize: view.animateContainerSize,
+            animateContainerSize: modifier.animateContainerSize,
             scheduler: flipScheduler
         )
 
-        var context = copy context
         context.layoutObservers.add(observer)
-
-        let child = Wrapped._makeNode(view.wrapped, context: context, ctx: &ctx)
-        return _MountedNode(registering: observer, child: child, ctx: &ctx)
+        // unmounts before the content, which is fine: it only cancels its own animations
+        ctx.registerUnmount(observer)
+        return observer
     }
 
-    static func _patchNode(
-        _ view: consuming Self,
-        node: inout _MountedNode,
+    static func update(
+        _ modifier: consuming Self,
+        state: inout MountedState,
         tx: inout _TransactionContext
     ) {
-        node.state.update(animateContainerSize: view.animateContainerSize)
-        Wrapped._patchNode(view.wrapped, node: &node.child, tx: &tx)
+        state.update(animateContainerSize: modifier.animateContainerSize)
     }
 }
 
@@ -65,14 +60,6 @@ public extension View {
     func animateContainerLayout(
         animateContainerSize: Bool = true
     ) -> some View<Self.Tag> {
-        AnimateContainerLayoutView(
-            animateContainerSize: animateContainerSize,
-            wrapped: self
-        )
+        contextModifier(ContainerLayoutContextModifier(animateContainerSize: animateContainerSize))
     }
-}
-
-// server rendering never animates
-extension AnimateContainerLayoutView: _ServerTransparentContent {
-    var _serverContent: Wrapped { wrapped }
 }

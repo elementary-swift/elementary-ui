@@ -23,7 +23,7 @@ public extension View where Tag == HTMLTag.input {
     /// - Parameter value: A binding to a string value.
     /// - Returns: An input view bound to the string value.
     consuming func bindValue(_ value: Binding<String>) -> some View<Tag> {
-        DOMEffectView<BindingModifier<TextBindingConfiguration>, Self>(value: value, wrapped: self)
+        elementModifier(BindingModifier<TextBindingConfiguration>.self, value)
     }
 
     /// Binds a number input's value to an optional double binding.
@@ -51,7 +51,7 @@ public extension View where Tag == HTMLTag.input {
     /// - Parameter value: A binding to an optional double value.
     /// - Returns: An input view bound to the number value.
     consuming func bindValue(_ value: Binding<Double?>) -> some View<Tag> {
-        DOMEffectView<BindingModifier<NumberBindingConfiguration>, Self>(value: value, wrapped: self)
+        elementModifier(BindingModifier<NumberBindingConfiguration>.self, value)
     }
 
     /// Binds a checkbox input's checked state to a boolean binding.
@@ -76,6 +76,6 @@ public extension View where Tag == HTMLTag.input {
     /// - Parameter value: A binding to a boolean value.
     /// - Returns: An input view bound to the checkbox state.
     consuming func bindChecked(_ value: Binding<Bool>) -> some View<Tag> {
-        DOMEffectView<BindingModifier<CheckboxBindingConfiguration>, Self>(value: value, wrapped: self)
+        elementModifier(BindingModifier<CheckboxBindingConfiguration>.self, value)
     }
 }

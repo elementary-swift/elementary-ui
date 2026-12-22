@@ -2,40 +2,38 @@ final class FilterModifier: DOMElementModifier {
     typealias Value = CSSFilter.AnyFunction
 
     let upstream: FilterModifier?
-    let layerNumber: Int
 
     var value: CSSFilter.AnyFunction.ValueSource
 
     init(value: consuming Value, upstream: borrowing DOMElementModifiers, ctx: inout _MountContext) {
         self.value = value.makeSource()
         self.upstream = upstream[FilterModifier.key]
-        self.layerNumber = (self.upstream?.layerNumber ?? 0) + 1
     }
 
-    func updateValue(_ value: consuming Value, _ context: inout _TransactionContext) {
+    func updateValue(_ value: consuming Value, _ tx: inout _TransactionContext) {
         switch (self.value, value) {
         case (.blur(let blur), .blur(let newBlur)):
-            blur.updateValue(newBlur, &context)
+            blur.updateValue(newBlur, &tx)
         case (.saturation(let saturation), .saturation(let newSaturation)):
-            saturation.updateValue(newSaturation, &context)
+            saturation.updateValue(newSaturation, &tx)
         case (.brightness(let brightness), .brightness(let newBrightness)):
-            brightness.updateValue(newBrightness, &context)
+            brightness.updateValue(newBrightness, &tx)
         default:
             assertionFailure("Cannot update value of different type")
         }
     }
 
-    func mount(_ node: DOM.Node, _ context: inout _MountContext) {
-        let modifier = MountedStyleModifier(node, makeLayers(&context), &context)
-        context.registerUnmount(modifier)
+    func mount(_ node: DOM.Node, _ ctx: inout _MountContext) {
+        let modifier = MountedStyleModifier(node, makeLayers(&ctx), &ctx)
+        ctx.registerUnmount(modifier)
     }
 
-    private func makeLayers(_ context: inout _MountContext) -> [AnyCSSAnimatedValueInstance<CSSFilter>] {
-        if var layers = upstream.map({ $0.makeLayers(&context) }) {
-            layers.append(AnyCSSAnimatedValueInstance(value.makeInstance(&context)))
+    private func makeLayers(_ ctx: inout _MountContext) -> [AnyCSSAnimatedValueInstance<CSSFilter>] {
+        if var layers = upstream.map({ $0.makeLayers(&ctx) }) {
+            layers.append(AnyCSSAnimatedValueInstance(value.makeInstance(&ctx)))
             return layers
         } else {
-            return [AnyCSSAnimatedValueInstance(value.makeInstance(&context))]
+            return [AnyCSSAnimatedValueInstance(value.makeInstance(&ctx))]
         }
     }
 }
@@ -46,14 +44,14 @@ extension CSSFilter.AnyFunction {
         case saturation(CSSValueSource<CSSFilter.Saturation>)
         case brightness(CSSValueSource<CSSFilter.Brightness>)
 
-        func makeInstance(_ context: inout _MountContext) -> AnyCSSAnimatedValueInstance<CSSFilter> {
+        func makeInstance(_ ctx: inout _MountContext) -> AnyCSSAnimatedValueInstance<CSSFilter> {
             switch self {
             case .blur(let value):
-                AnyCSSAnimatedValueInstance(value.makeInstance(&context))
+                AnyCSSAnimatedValueInstance(value.makeInstance(&ctx))
             case .saturation(let value):
-                AnyCSSAnimatedValueInstance(value.makeInstance(&context))
+                AnyCSSAnimatedValueInstance(value.makeInstance(&ctx))
             case .brightness(let value):
-                AnyCSSAnimatedValueInstance(value.makeInstance(&context))
+                AnyCSSAnimatedValueInstance(value.makeInstance(&ctx))
             }
         }
     }

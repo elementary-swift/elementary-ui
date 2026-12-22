@@ -7,7 +7,7 @@ public extension SVGView {
         _ type: Config.Type,
         handler: @escaping (Config.Event) -> Void
     ) -> some SVGView<Tag> {
-        DOMEffectView<EventHandlerModifier<Config>, Self>(value: handler, wrapped: self)
+        elementModifier(EventHandlerModifier<Config>.self, handler)
     }
 
     // FIXME EMBEDDED: must be public in 6.3 (crashes compiler) - recheck in 6.4
@@ -15,7 +15,7 @@ public extension SVGView {
         _ type: Config.Type,
         handler: @escaping () -> Void
     ) -> some SVGView<Tag> {
-        DOMEffectView<EventActionModifier<Config>, Self>(value: handler, wrapped: self)
+        elementModifier(EventActionModifier<Config>.self, handler)
     }
 
     /// Adds a handler for click events with event details.
