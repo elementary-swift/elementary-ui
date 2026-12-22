@@ -34,28 +34,28 @@ final class AttributeModifier: DependencyNode, DOMElementModifier {
 
     // inline(never): keeps the change check out of every element patch (code size)
     @inline(never)
-    func updateValue(_ value: consuming Value, _ context: inout _TransactionContext) {
+    func updateValue(_ value: consuming Value, _ tx: inout _TransactionContext) {
         if value != lastValue {
             lastValue = value
-            invalidate(&context)
+            invalidate(&tx)
         }
     }
 
-    func mount(_ node: DOM.Node, _ context: inout _MountContext) {
+    func mount(_ node: DOM.Node, _ ctx: inout _MountContext) {
         logTrace("mounting attribute modifier")
         precondition(mountedNode == nil, "attribute modifier mounted twice")
         mountedNode = node
         let initialValue = value
-        addHTMLAttributes(initialValue, to: node, using: context.dom)
+        addHTMLAttributes(initialValue, to: node, using: ctx.dom)
         previousAttributes = initialValue
     }
 
-    override func invalidate(_ context: inout _TransactionContext) {
-        invalidateDependents(&context)
+    override func invalidate(_ tx: inout _TransactionContext) {
+        invalidateDependents(&tx)
         guard mountedNode != nil, !isDirty else { return }
         logTrace("invalidating attribute modifier")
         isDirty = true
-        context.scheduler.addCommitAction(updateDOMNode(_:))
+        tx.scheduler.addCommitAction(updateDOMNode(_:))
     }
 
     private func updateDOMNode(_ context: inout _CommitContext) {

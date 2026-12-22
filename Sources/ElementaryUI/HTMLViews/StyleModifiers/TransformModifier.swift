@@ -2,42 +2,40 @@ final class TransformModifier: DOMElementModifier {
     typealias Value = CSSTransform.AnyFunction
 
     let upstream: TransformModifier?
-    let layerNumber: Int
 
     var value: CSSTransform.AnyFunction.ValueSource
 
     init(value: consuming Value, upstream: borrowing DOMElementModifiers, ctx: inout _MountContext) {
         self.value = value.makeSource()
         self.upstream = upstream[TransformModifier.key]
-        self.layerNumber = (self.upstream?.layerNumber ?? 0) + 1
     }
 
-    func updateValue(_ value: consuming Value, _ context: inout _TransactionContext) {
+    func updateValue(_ value: consuming Value, _ tx: inout _TransactionContext) {
         switch (self.value, value) {
         case (.rotation(let rotation), .rotation(let newRotation)):
-            rotation.updateValue(newRotation, &context)
+            rotation.updateValue(newRotation, &tx)
         case (.translation(let translation), .translation(let newTranslation)):
-            translation.updateValue(newTranslation, &context)
+            translation.updateValue(newTranslation, &tx)
         case (.relativeTranslation(let translation), .relativeTranslation(let newTranslation)):
-            translation.updateValue(newTranslation, &context)
+            translation.updateValue(newTranslation, &tx)
         case (.scale(let scale), .scale(let newScale)):
-            scale.updateValue(newScale, &context)
+            scale.updateValue(newScale, &tx)
         default:
             assertionFailure("Cannot update value of different type")
         }
     }
 
-    func mount(_ node: DOM.Node, _ context: inout _MountContext) {
-        let modifier = MountedStyleModifier(node, makeLayers(&context), &context)
-        context.registerUnmount(modifier)
+    func mount(_ node: DOM.Node, _ ctx: inout _MountContext) {
+        let modifier = MountedStyleModifier(node, makeLayers(&ctx), &ctx)
+        ctx.registerUnmount(modifier)
     }
 
-    private func makeLayers(_ context: inout _MountContext) -> [AnyCSSAnimatedValueInstance<CSSTransform>] {
-        if var layers = upstream.map({ $0.makeLayers(&context) }) {
-            layers.append(AnyCSSAnimatedValueInstance(value.makeInstance(&context)))
+    private func makeLayers(_ ctx: inout _MountContext) -> [AnyCSSAnimatedValueInstance<CSSTransform>] {
+        if var layers = upstream.map({ $0.makeLayers(&ctx) }) {
+            layers.append(AnyCSSAnimatedValueInstance(value.makeInstance(&ctx)))
             return layers
         } else {
-            return [AnyCSSAnimatedValueInstance(value.makeInstance(&context))]
+            return [AnyCSSAnimatedValueInstance(value.makeInstance(&ctx))]
         }
     }
 }
@@ -49,16 +47,16 @@ extension CSSTransform.AnyFunction {
         case relativeTranslation(CSSValueSource<CSSTransform.RelativeTranslation>)
         case scale(CSSValueSource<CSSTransform.Scale>)
 
-        func makeInstance(_ context: inout _MountContext) -> AnyCSSAnimatedValueInstance<CSSTransform> {
+        func makeInstance(_ ctx: inout _MountContext) -> AnyCSSAnimatedValueInstance<CSSTransform> {
             switch self {
             case .rotation(let value):
-                AnyCSSAnimatedValueInstance(value.makeInstance(&context))
+                AnyCSSAnimatedValueInstance(value.makeInstance(&ctx))
             case .translation(let value):
-                AnyCSSAnimatedValueInstance(value.makeInstance(&context))
+                AnyCSSAnimatedValueInstance(value.makeInstance(&ctx))
             case .relativeTranslation(let value):
-                AnyCSSAnimatedValueInstance(value.makeInstance(&context))
+                AnyCSSAnimatedValueInstance(value.makeInstance(&ctx))
             case .scale(let value):
-                AnyCSSAnimatedValueInstance(value.makeInstance(&context))
+                AnyCSSAnimatedValueInstance(value.makeInstance(&ctx))
             }
         }
     }

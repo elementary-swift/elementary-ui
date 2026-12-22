@@ -31,7 +31,7 @@ public extension View {
     ///   - value: The value to set for the environment key.
     /// - Returns: A view that provides the environment value to its descendants.
     consuming func environment<V>(_ key: EnvironmentValues._Key<V>, _ value: V) -> some View<Tag> {
-        contextModifier(_EnvironmentWritingModifier<V>(key: key, value: value, isEqual: nil))
+        contextModifier(EnvironmentContextModifier<V>(key: key, value: value, isEqual: nil))
     }
 
     /// Sets an environment value for this view and its descendants.
@@ -45,7 +45,7 @@ public extension View {
     /// - Returns: A view that provides the environment value to its descendants.
     consuming func environment<V>(_ key: EnvironmentValues._Key<V>, _ value: V) -> some View<Tag>
     where V: Equatable {
-        contextModifier(_EnvironmentWritingModifier<V>(key: key, value: value, isEqual: ==))
+        contextModifier(EnvironmentContextModifier<V>(key: key, value: value, isEqual: ==))
     }
 
     /// Sets a string environment value for this view and its descendants.
@@ -58,7 +58,7 @@ public extension View {
     ///   - value: The string value to set for the environment key.
     /// - Returns: A view that provides the environment value to its descendants.
     consuming func environment(_ key: EnvironmentValues._Key<String>, _ value: String) -> some View<Tag> {
-        contextModifier(_EnvironmentWritingModifier<String>(key: key, value: value, isEqual: String.utf8Equals))
+        contextModifier(EnvironmentContextModifier<String>(key: key, value: value, isEqual: String.utf8Equals))
     }
 
     /// Sets an environment value for this view and its descendants.
@@ -72,7 +72,7 @@ public extension View {
     /// - Returns: A view that provides the environment value to its descendants.
     consuming func environment<V>(_ key: EnvironmentValues._Key<V>, _ value: V) -> some View<Tag>
     where V: Equatable & AnyObject {
-        contextModifier(_EnvironmentWritingModifier<V>(key: key, value: value, isEqual: ===))
+        contextModifier(EnvironmentContextModifier<V>(key: key, value: value, isEqual: ===))
     }
 
     /// Sets an environment value for this view and its descendants.
@@ -86,7 +86,7 @@ public extension View {
     /// - Returns: A view that provides the environment value to its descendants.
     consuming func environment<V>(_ key: EnvironmentValues._Key<V>, _ value: V) -> some View<Tag>
     where V: AnyObject {
-        contextModifier(_EnvironmentWritingModifier<V>(key: key, value: value, isEqual: ===))
+        contextModifier(EnvironmentContextModifier<V>(key: key, value: value, isEqual: ===))
     }
 
     /// Sets a reactive object in the environment for this view and its descendants.
@@ -117,50 +117,44 @@ public extension View {
     /// - Parameter object: The reactive object to provide in the environment.
     /// - Returns: A view that provides the reactive object to its descendants.
     consuming func environment<V: ReactiveObject>(_ object: V) -> some View<Tag> {
-        contextModifier(_EnvironmentWritingModifier<V>(key: V.environmentKey, value: object, isEqual: ===))
+        contextModifier(EnvironmentContextModifier<V>(key: V.environmentKey, value: object, isEqual: ===))
     }
 }
 
-/// The mounted state of an environment modifier.
-struct _EnvironmentState {
-    let slot: EnvironmentSlot
-}
-
-struct _EnvironmentWritingModifier<V>: _ContextModifier {
-    typealias _MountedState = _EnvironmentState
+struct EnvironmentContextModifier<V>: ContextModifier {
+    typealias MountedState = EnvironmentSlot
 
     let key: EnvironmentValues._Key<V>
     let value: V
     let isEqual: ((V, V) -> Bool)?
 
-    static func _apply(
+    static func apply(
         _ modifier: consuming Self,
         to context: inout _ViewContext,
         ctx: inout _MountContext
-    ) -> _MountedState {
+    ) -> MountedState {
         let slot = EnvironmentSlot(modifier.value)
         context.environment.entries[modifier.key.propertyID] = slot
-        return _EnvironmentState(slot: slot)
+        return slot
     }
 
-    static func _update(
+    static func update(
         _ modifier: consuming Self,
-        state: inout _MountedState,
+        state: inout MountedState,
         tx: inout _TransactionContext
     ) {
-        let slot = state.slot
         // Without an equality check, every new value counts as a change.
-        let isUnchanged = modifier.isEqual?(slot.value[as: V.self], modifier.value) ?? false
-        slot.value[as: V.self] = modifier.value
+        let isUnchanged = modifier.isEqual?(state.value[as: V.self], modifier.value) ?? false
+        state.value[as: V.self] = modifier.value
         if !isUnchanged {
-            slot.invalidateDependents(&tx)
+            state.invalidateDependents(&tx)
         }
     }
 }
 
 #if !hasFeature(Embedded)
-extension _EnvironmentWritingModifier {
-    static func _render<Content: MarkupContent, Renderer: _HTMLRendering>(
+extension EnvironmentContextModifier {
+    static func render<Content: MarkupContent, Renderer: _HTMLRendering>(
         _ modifier: consuming Self,
         content: consuming Content,
         into renderer: inout Renderer,
@@ -172,7 +166,7 @@ extension _EnvironmentWritingModifier {
         }
     }
 
-    static func _render<Content: MarkupContent, Renderer: _AsyncHTMLRendering>(
+    static func render<Content: MarkupContent, Renderer: _AsyncHTMLRendering>(
         _ modifier: consuming Self,
         content: consuming Content,
         into renderer: inout Renderer,

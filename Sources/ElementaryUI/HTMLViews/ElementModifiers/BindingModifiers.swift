@@ -16,21 +16,21 @@ final class BindingModifier<Configuration>: DOMElementModifier, Unmountable wher
         self.binding = value
     }
 
-    func updateValue(_ value: consuming Value, _ context: inout _TransactionContext) {
+    func updateValue(_ value: consuming Value, _ tx: inout _TransactionContext) {
         self.binding = value
 
         if !Configuration.equals(binding.wrappedValue, lastValue) {
             self.lastValue = binding.wrappedValue
-            markDirty(&context)
+            markDirty(&tx)
         }
     }
 
-    private func markDirty(_ context: inout _TransactionContext) {
+    private func markDirty(_ tx: inout _TransactionContext) {
         precondition(mountedNode != nil, "Binding effect can only be marked dirty on a mounted element")
         guard !isDirty else { return }
         isDirty = true
 
-        context.scheduler.addCommitAction(updateDOMNode)
+        tx.scheduler.addCommitAction(updateDOMNode)
     }
 
     private func updateDOMNode(_ context: inout _CommitContext) {
@@ -45,19 +45,19 @@ final class BindingModifier<Configuration>: DOMElementModifier, Unmountable wher
         isDirty = false
     }
 
-    func mount(_ node: DOM.Node, _ context: inout _MountContext) {
+    func mount(_ node: DOM.Node, _ ctx: inout _MountContext) {
         if mountedNode != nil {
             assertionFailure("Binding effect can only be mounted on a single element")
             if let sink = self.sink.take(), let node = self.mountedNode {
-                context.dom.removeEventListener(node, event: Configuration.eventName, sink: sink)
+                ctx.dom.removeEventListener(node, event: Configuration.eventName, sink: sink)
                 self.mountedNode = nil
             }
         }
 
         self.mountedNode = node
-        self.accessor = context.dom.makePropertyAccessor(node, name: Configuration.propertyName)
+        self.accessor = ctx.dom.makePropertyAccessor(node, name: Configuration.propertyName)
 
-        let sink = context.dom.makeEventSink { [self] in
+        let sink = ctx.dom.makeEventSink { [self] in
             guard let value = self.accessor?.get() else {
                 logWarning("Unexpected property value read from accessor")
                 return
@@ -72,14 +72,14 @@ final class BindingModifier<Configuration>: DOMElementModifier, Unmountable wher
             self.binding.wrappedValue = value
         }
 
-        context.dom.addEventListener(node, event: Configuration.eventName, sink: sink)
+        ctx.dom.addEventListener(node, event: Configuration.eventName, sink: sink)
         self.sink = consume sink
 
         // NOTE: we want to set the initial value - but we need to make sure that all
         // attributes are set before we do so - value properties in the DOM depend on attributes
-        context.scheduler.addCommitAction(updateDOMNode)
+        ctx.scheduler.addCommitAction(updateDOMNode)
 
-        context.registerUnmount(self)
+        ctx.registerUnmount(self)
     }
 
     func unmount(_ context: inout _CommitContext) {

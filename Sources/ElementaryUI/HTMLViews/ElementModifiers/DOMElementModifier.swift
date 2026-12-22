@@ -4,10 +4,10 @@ protocol DOMElementModifier: AnyObject {
     static var key: DOMElementModifiers.Key<Self> { get }
 
     init(value: consuming Value, upstream: borrowing DOMElementModifiers, ctx: inout _MountContext)
-    func updateValue(_ value: consuming Value, _ context: inout _TransactionContext)
+    func updateValue(_ value: consuming Value, _ tx: inout _TransactionContext)
 
-    /// Mounts on `node`, registering any unmount work on `context`.
-    func mount(_ node: DOM.Node, _ context: inout _MountContext)
+    /// Mounts on `node`, registering any unmount work on `ctx`.
+    func mount(_ node: DOM.Node, _ ctx: inout _MountContext)
 
     /// The attributes this modifier adds to its element when rendered on the server.
     /// TODO: this will ideally be replaced once we have an upstream Elementary element modifier API.
@@ -25,11 +25,11 @@ extension DOMElementModifier {
 }
 
 struct DOMElementModifiers {
-    struct Key<Directive: DOMElementModifier> {
+    struct Key<Modifier: DOMElementModifier> {
         let typeID: ObjectIdentifier
 
-        init(_: Directive.Type) {
-            typeID = ObjectIdentifier(Directive.self)
+        init(_: Modifier.Type) {
+            typeID = ObjectIdentifier(Modifier.self)
         }
     }
 
@@ -42,11 +42,11 @@ struct DOMElementModifiers {
         keys.isEmpty
     }
 
-    subscript<Directive: DOMElementModifier>(_ key: Key<Directive>) -> Directive? {
+    subscript<Modifier: DOMElementModifier>(_ key: Key<Modifier>) -> Modifier? {
         get {
             guard let i = keys.firstIndex(of: key.typeID) else { return nil }
             // The key identifies the type, so no dynamic cast is needed.
-            return unsafeDowncast(values[i], to: Directive.self)
+            return unsafeDowncast(values[i], to: Modifier.self)
         }
         set {
             if let i = keys.firstIndex(of: key.typeID) {

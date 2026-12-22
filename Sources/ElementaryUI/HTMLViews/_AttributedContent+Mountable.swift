@@ -8,10 +8,10 @@ extension _AttributedContent: _Mountable where Content: _Mountable {
         context: borrowing _ViewContext,
         ctx: inout _MountContext
     ) -> _MountedNode {
-        let attributeModifier = AttributeModifier(value: view._attributes, upstream: context.modifiers, ctx: &ctx)
+        let attributeModifier = AttributeModifier(value: view._attributes, upstream: context.elementModifiers, ctx: &ctx)
 
         var context = copy context
-        context.modifiers[AttributeModifier.key] = attributeModifier
+        context.elementModifiers[AttributeModifier.key] = attributeModifier
 
         let child = Content._makeNode(view.content, context: context, ctx: &ctx)
         return _MountedNode(state: _AttributedContentState(modifier: attributeModifier), child: child)

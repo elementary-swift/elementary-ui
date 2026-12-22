@@ -7,8 +7,8 @@ extension View {
     ///         .transition(.opacity.combined(with: .scale))
     /// }
     /// ```
-    public func transition<T: Transition>(_ transition: T) -> some View {
-        contextModifier(_TransitionModifier(transition: AnyTransition(transition)))
+    public func transition<T: Transition>(_ transition: T) -> some View<Tag> {
+        contextModifier(TransitionContextModifier(transition: AnyTransition(transition)))
     }
 
     @available(
@@ -16,23 +16,23 @@ extension View {
         deprecated,
         message: "Use .transition(transition.animation(animation))"
     )
-    public func transition<T: Transition>(_ transition: T, animation: Animation? = nil) -> some View {
+    public func transition<T: Transition>(_ transition: T, animation: Animation? = nil) -> some View<Tag> {
         self.transition(AnyTransition(transition, animation: animation))
     }
 }
 
 /// Hands its transition to the nearest elements of its content, which play it when they
 /// are inserted or removed.
-struct _TransitionModifier: _ContextModifier {
-    typealias _MountedState = _TransitionState
+struct TransitionContextModifier: ContextModifier {
+    typealias MountedState = _TransitionState
 
     var transition: AnyTransition
 
-    static func _apply(
+    static func apply(
         _ modifier: consuming Self,
         to context: inout _ViewContext,
         ctx: inout _MountContext
-    ) -> _MountedState {
+    ) -> MountedState {
         // The indirection keeps transition removal out of transition-free builds.
         _PendingRemoval.install(_TransitionRemoval.self)
         _TransitionElement.install(_MountedTransitionElement.self)
@@ -43,9 +43,9 @@ struct _TransitionModifier: _ContextModifier {
         return transition
     }
 
-    static func _update(
+    static func update(
         _ modifier: consuming Self,
-        state: inout _MountedState,
+        state: inout MountedState,
         tx: inout _TransactionContext
     ) {
         state.value = modifier.transition

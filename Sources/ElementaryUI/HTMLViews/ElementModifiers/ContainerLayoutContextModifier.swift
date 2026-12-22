@@ -1,13 +1,13 @@
-struct _AnimateContainerLayoutModifier: _ContextModifier {
-    typealias _MountedState = FLIPLayoutObserver
+struct ContainerLayoutContextModifier: ContextModifier {
+    typealias MountedState = FLIPLayoutObserver
 
     var animateContainerSize: Bool
 
-    static func _apply(
+    static func apply(
         _ modifier: consuming Self,
         to context: inout _ViewContext,
         ctx: inout _MountContext
-    ) -> _MountedState {
+    ) -> MountedState {
         // TODO: make this nicer
         let flipScheduler = ctx.scheduler.getOrAddExtension(FLIPScheduler.self) {
             FLIPScheduler(dom: ctx.dom)
@@ -18,13 +18,14 @@ struct _AnimateContainerLayoutModifier: _ContextModifier {
         )
 
         context.layoutObservers.add(observer)
+        // unmounts before the content, which is fine: it only cancels its own animations
         ctx.registerUnmount(observer)
         return observer
     }
 
-    static func _update(
+    static func update(
         _ modifier: consuming Self,
-        state: inout _MountedState,
+        state: inout MountedState,
         tx: inout _TransactionContext
     ) {
         state.update(animateContainerSize: modifier.animateContainerSize)
@@ -59,6 +60,6 @@ public extension View {
     func animateContainerLayout(
         animateContainerSize: Bool = true
     ) -> some View<Self.Tag> {
-        contextModifier(_AnimateContainerLayoutModifier(animateContainerSize: animateContainerSize))
+        contextModifier(ContainerLayoutContextModifier(animateContainerSize: animateContainerSize))
     }
 }

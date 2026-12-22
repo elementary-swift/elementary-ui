@@ -1,23 +1,23 @@
 /// Hands a ``DOMElementModifier`` to the nearest elements of its content.
-struct _DOMEffectModifier<Effect: DOMElementModifier>: _ContextModifier {
-    typealias _MountedState = Effect
+struct ElementContextModifier<Modifier: DOMElementModifier>: ContextModifier {
+    typealias MountedState = Modifier
 
-    var value: Effect.Value
+    var value: Modifier.Value
 
-    static func _apply(
+    static func apply(
         _ modifier: consuming Self,
         to context: inout _ViewContext,
         ctx: inout _MountContext
-    ) -> _MountedState {
-        let effect = Effect(value: modifier.value, upstream: context.modifiers, ctx: &ctx)
+    ) -> MountedState {
+        let elementModifier = Modifier(value: modifier.value, upstream: context.elementModifiers, ctx: &ctx)
 
-        context.modifiers[Effect.key] = effect
-        return effect
+        context.elementModifiers[Modifier.key] = elementModifier
+        return elementModifier
     }
 
-    static func _update(
+    static func update(
         _ modifier: consuming Self,
-        state: inout _MountedState,
+        state: inout MountedState,
         tx: inout _TransactionContext
     ) {
         state.updateValue(modifier.value, &tx)
@@ -25,25 +25,25 @@ struct _DOMEffectModifier<Effect: DOMElementModifier>: _ContextModifier {
 }
 
 extension MarkupContent where Self: _Mountable {
-    func effect<Effect: DOMElementModifier>(
-        _: Effect.Type,
-        _ value: Effect.Value
-    ) -> _ContextModifiedContent<Self, _DOMEffectModifier<Effect>> {
-        contextModifier(_DOMEffectModifier(value: value))
+    func elementModifier<Modifier: DOMElementModifier>(
+        _: Modifier.Type,
+        _ value: Modifier.Value
+    ) -> _ContextModifiedContent<Self, ElementContextModifier<Modifier>> {
+        contextModifier(ElementContextModifier(value: value))
     }
 }
 
 #if !hasFeature(Embedded)
-// NOTE: effects are dropped, only bindings render their initial value
+// NOTE: element modifiers are dropped, only bindings render their initial value
 // TODO: render style modifiers once element modifiers can wrap their element
-extension _DOMEffectModifier {
-    static func _render<Content: MarkupContent, Renderer: _HTMLRendering>(
+extension ElementContextModifier {
+    static func render<Content: MarkupContent, Renderer: _HTMLRendering>(
         _ modifier: consuming Self,
         content: consuming Content,
         into renderer: inout Renderer,
         with context: consuming _RenderingContext
     ) {
-        let attributes = Effect.serverAttributes(for: modifier.value)
+        let attributes = Modifier.serverAttributes(for: modifier.value)
         _AttributedContent._render(
             _AttributedContent(content: content, attributes: attributes),
             into: &renderer,
@@ -51,13 +51,13 @@ extension _DOMEffectModifier {
         )
     }
 
-    static func _render<Content: MarkupContent, Renderer: _AsyncHTMLRendering>(
+    static func render<Content: MarkupContent, Renderer: _AsyncHTMLRendering>(
         _ modifier: consuming Self,
         content: consuming Content,
         into renderer: inout Renderer,
         with context: consuming _RenderingContext
     ) async throws {
-        let attributes = Effect.serverAttributes(for: modifier.value)
+        let attributes = Modifier.serverAttributes(for: modifier.value)
         try await _AttributedContent._render(
             _AttributedContent(content: content, attributes: attributes),
             into: &renderer,

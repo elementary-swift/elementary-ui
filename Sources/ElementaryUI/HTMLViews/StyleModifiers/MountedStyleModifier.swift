@@ -16,28 +16,28 @@ final class MountedStyleModifier<Instance: CSSAnimatedValueInstance>: MountedSty
 
     var isDirty: Bool = false
 
-    init(_ node: DOM.Node, _ layers: [Instance], _ context: inout _MountContext) {
+    init(_ node: DOM.Node, _ layers: [Instance], _ ctx: inout _MountContext) {
         self.node = node
-        self.accessor = context.dom.makeStyleAccessor(node, cssName: Instance.CSSValue.styleKey)
+        self.accessor = ctx.dom.makeStyleAccessor(node, cssName: Instance.CSSValue.styleKey)
         self.values = layers
         self.animations = []
         super.init()
 
         for value in values {
-            context.addDependency(of: self, on: value.dependencySource)
+            ctx.addDependency(of: self, on: value.dependencySource)
         }
 
         if let combined = reduceCombinedSingleValue() {
             accessor.set(combined.cssString)
         } else {
-            startOrUpdateAnimations(dom: context.dom, scheduler: context.scheduler, frameTime: context.currentFrameTime)
+            startOrUpdateAnimations(dom: ctx.dom, scheduler: ctx.scheduler, frameTime: ctx.currentFrameTime)
         }
     }
 
-    override func invalidate(_ context: inout _TransactionContext) {
+    override func invalidate(_ tx: inout _TransactionContext) {
         guard !isDirty else { return }
         isDirty = true
-        context.scheduler.addCommitAction(updateDOMNode(_:))
+        tx.scheduler.addCommitAction(updateDOMNode(_:))
     }
 
     func updateDOMNode(_ context: inout _CommitContext) {

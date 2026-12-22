@@ -1,7 +1,6 @@
 struct _ValueTransactionTransformView<Wrapped: View, Value: Equatable>: View {
-    public typealias Tag = Wrapped.Tag
-    public typealias Content = Never
-    public typealias _MountedNode = _StatefulNode<State, Wrapped._MountedNode>
+    typealias Tag = Wrapped.Tag
+    typealias _MountedNode = _StatefulNode<State, Wrapped._MountedNode>
 
     struct State {
         var value: Value
@@ -11,7 +10,7 @@ struct _ValueTransactionTransformView<Wrapped: View, Value: Equatable>: View {
     var value: Value
     var transform: (inout Transaction) -> Void
 
-    public static func _makeNode(
+    static func _makeNode(
         _ view: consuming Self,
         context: borrowing _ViewContext,
         ctx: inout _MountContext
@@ -20,7 +19,7 @@ struct _ValueTransactionTransformView<Wrapped: View, Value: Equatable>: View {
         return .init(state: .init(value: view.value), child: node)
     }
 
-    public static func _patchNode(
+    static func _patchNode(
         _ view: consuming Self,
         node: inout _MountedNode,
         tx: inout _TransactionContext

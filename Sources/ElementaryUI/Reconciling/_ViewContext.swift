@@ -5,15 +5,15 @@
 public struct _ViewContext {
     // scoped inputs
     var environment: EnvironmentValues = .init()
-
-    // element-pending
-    var modifiers: DOMElementModifiers = .init()
-    var layoutObservers: DOMLayoutObservers = .init()
-    var transition: _TransitionState?
     var functionDepth: Int = 0
 
-    mutating func takeModifiers() -> [any DOMElementModifier] {
-        modifiers.take()
+    // element-pending
+    var elementModifiers: DOMElementModifiers = .init()
+    var layoutObservers: DOMLayoutObservers = .init()
+    var transition: _TransitionState?
+
+    mutating func takeElementModifiers() -> [any DOMElementModifier] {
+        elementModifiers.take()
     }
 
     mutating func takeLayoutObservers() -> [DOMLayoutObserver] {

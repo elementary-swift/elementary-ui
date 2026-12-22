@@ -74,16 +74,16 @@ final class CSSValueSource<Value: CSSAnimatable & Equatable>: DependencyNode {
         super.init()
     }
 
-    func updateValue(_ value: consuming Value, _ context: inout _TransactionContext) {
+    func updateValue(_ value: consuming Value, _ tx: inout _TransactionContext) {
         guard value != self.value else { return }
         self.value = value
-        invalidateDependents(&context)
+        invalidateDependents(&tx)
     }
 
     /// An instance that depends on this source until the enclosing slot is dropped.
-    func makeInstance(_ context: inout _MountContext) -> Instance {
+    func makeInstance(_ ctx: inout _MountContext) -> Instance {
         let instance = Instance(source: self)
-        context.addDependency(of: instance, on: self)
+        ctx.addDependency(of: instance, on: self)
         return instance
     }
 
@@ -104,29 +104,29 @@ final class CSSValueSource<Value: CSSAnimatable & Equatable>: DependencyNode {
 
         var dependencySource: DependencyNode { self }
 
-        override func invalidate(_ context: inout _TransactionContext) {
+        override func invalidate(_ tx: inout _TransactionContext) {
             _ = animatedValue.setValueAndReturnIfAnimationWasStarted(
                 source.value,
-                transaction: context.transaction,
-                frameTime: context.currentFrameTime
+                transaction: tx.transaction,
+                frameTime: tx.currentFrameTime
             )
-            updateValue(&context)
+            updateValue(&tx)
         }
 
-        func progressAnimation(_ context: inout _TransactionContext) {
-            animatedValue.progressToTime(context.currentFrameTime)
+        func progressAnimation(_ tx: inout _TransactionContext) {
+            animatedValue.progressToTime(tx.currentFrameTime)
 
-            updateValue(&context)
+            updateValue(&tx)
         }
 
         func unmount(_ context: inout _CommitContext) {
             animatedValue.cancelAnimation()
         }
 
-        private func updateValue(_ context: inout _TransactionContext) {
-            value = animatedValue.nextCSSAnimationValue(frameTime: context.currentFrameTime)
+        private func updateValue(_ tx: inout _TransactionContext) {
+            value = animatedValue.nextCSSAnimationValue(frameTime: tx.currentFrameTime)
             isDirty = true
-            invalidateDependents(&context)
+            invalidateDependents(&tx)
         }
     }
 }
@@ -158,8 +158,8 @@ struct AnyCSSAnimatedValueInstance<CSSProperty: CSSPropertyValue>: CSSAnimatedVa
         self._unmount = { value.unmount(&$0) }
     }
 
-    func progressAnimation(_ context: inout _TransactionContext) {
-        _progressAnimation(&context)
+    func progressAnimation(_ tx: inout _TransactionContext) {
+        _progressAnimation(&tx)
     }
 
     var value: CSSAnimatedValue<CSSProperty> {

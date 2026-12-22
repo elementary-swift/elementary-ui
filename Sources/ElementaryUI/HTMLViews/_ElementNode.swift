@@ -38,14 +38,14 @@ public struct _ElementNode:
         }
 
         var childContext = copy context
-        if childContext.modifiers[AttributeModifier.key] != nil {
+        if childContext.elementModifiers[AttributeModifier.key] != nil {
             let modifier = AttributeModifier(
                 value: attributes,
-                upstream: childContext.modifiers,
+                upstream: childContext.elementModifiers,
                 ctx: &ctx
             )
             self.attributes = .mountModifier(modifier)
-            childContext.modifiers[AttributeModifier.key] = modifier
+            childContext.elementModifiers[AttributeModifier.key] = modifier
         } else {
             self.attributes = .mountInline(
                 attributes,
@@ -54,7 +54,7 @@ public struct _ElementNode:
             )
         }
 
-        let modifiers = childContext.takeModifiers()
+        let modifiers = childContext.takeElementModifiers()
         let layoutObservers = childContext.takeLayoutObservers()
 
         var childCtx = ctx.childContext()
@@ -81,7 +81,7 @@ public struct _ElementNode:
 
 private extension _ViewContext {
     var hasNoUpstreamModifiers: Bool {
-        modifiers.isEmpty && layoutObservers.isEmpty
+        elementModifiers.isEmpty && layoutObservers.isEmpty
     }
 }
 

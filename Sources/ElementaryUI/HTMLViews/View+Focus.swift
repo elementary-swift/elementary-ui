@@ -42,7 +42,7 @@ public extension View {
     /// - Parameter binding: A boolean focus binding, typically from `@FocusState`.
     /// - Returns: A view that reads and updates focus through the binding.
     consuming func focused(_ binding: FocusState<Bool>.Binding) -> some View<Tag> {
-        effect(FocusModifier<Bool>.self, .init(storage: binding.storage))
+        elementModifier(FocusModifier<Bool>.self, .init(storage: binding.storage))
     }
 
     /// Binds this view's focus to a keyed ``FocusState`` binding.
@@ -100,6 +100,6 @@ public extension View {
         _ binding: FocusState<Key?>.Binding,
         equals value: Key
     ) -> some View<Tag> {
-        effect(FocusModifier<Key?>.self, .init(storage: binding.storage, value: value))
+        elementModifier(FocusModifier<Key?>.self, .init(storage: binding.storage, value: value))
     }
 }

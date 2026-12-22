@@ -21,7 +21,7 @@ public extension View {
     /// - Parameter action: A closure to execute after the view appears.
     /// - Returns: A view that performs the action on mount.
     func onAppear(_ action: @escaping () -> Void) -> some View<Tag> {
-        _LifecycleEventView(wrapped: self, listener: .onAppear(action))
+        _LifecycleEventView(wrapped: self, hook: .onAppear(action))
     }
 
     /// Adds an action to perform when this view disappears.
@@ -46,7 +46,7 @@ public extension View {
     /// - Parameter action: A closure to execute before the view disappears.
     /// - Returns: A view that performs the action on unmount.
     func onDisappear(_ action: @escaping () -> Void) -> some View<Tag> {
-        _LifecycleEventView(wrapped: self, listener: .onDisappear(action))
+        _LifecycleEventView(wrapped: self, hook: .onDisappear(action))
     }
 
 }
@@ -57,12 +57,12 @@ enum LifecycleHook {
     case onAppearReturningCancelFunction(() -> () -> Void)
 }
 
-struct _LifecycleEventView<Wrapped: View>: View, _Mountable {
+struct _LifecycleEventView<Wrapped: View>: View {
     typealias Tag = Wrapped.Tag
     typealias _MountedNode = _StatefulNode<LifecycleState, Wrapped._MountedNode>
 
     let wrapped: Wrapped
-    let listener: LifecycleHook
+    let hook: LifecycleHook
 
     final class LifecycleState: Unmountable {
         var onUnmount: (() -> Void)?
@@ -95,7 +95,7 @@ struct _LifecycleEventView<Wrapped: View>: View, _Mountable {
         context: borrowing _ViewContext,
         ctx: inout _MountContext
     ) -> _MountedNode {
-        let state = LifecycleState(hook: view.listener, scheduler: ctx.scheduler)
+        let state = LifecycleState(hook: view.hook, scheduler: ctx.scheduler)
         let child = Wrapped._makeNode(view.wrapped, context: context, ctx: &ctx)
 
         return _StatefulNode(registering: state, child: child, ctx: &ctx)
@@ -106,7 +106,7 @@ struct _LifecycleEventView<Wrapped: View>: View, _Mountable {
         node: inout _MountedNode,
         tx: inout _TransactionContext
     ) {
-        switch view.listener {
+        switch view.hook {
         case .onDisappear(let callback):
             // unmount is the only lifecycle hook that can be patched
             node.state.onUnmount = callback

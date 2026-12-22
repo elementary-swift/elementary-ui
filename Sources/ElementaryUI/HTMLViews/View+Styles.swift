@@ -23,7 +23,7 @@ extension View {
     ///
     /// - Note: Changes to opacity are automatically animated when done in an animated transaction.
     public func opacity(_ value: Double) -> some View<Self.Tag> {
-        effect(OpacityModifier.self, CSSOpacity(value: value))
+        elementModifier(OpacityModifier.self, CSSOpacity(value: value))
     }
 
     /// Rotates the view by the specified angle.
@@ -53,7 +53,7 @@ extension View {
     ///
     /// - Note: Changes to rotation are automatically animated when done in an animated transaction.
     public func rotationEffect(_ angle: Angle, anchor: UnitPoint = .center) -> some View<Self.Tag> {
-        effect(TransformModifier.self, .rotation(CSSTransform.Rotation(angle: angle, anchor: anchor)))
+        elementModifier(TransformModifier.self, .rotation(CSSTransform.Rotation(angle: angle, anchor: anchor)))
     }
 
     /// Offsets the view by the specified horizontal and vertical distances.
@@ -82,13 +82,13 @@ extension View {
     ///
     /// - Note: Changes to offset are automatically animated when done in an animated transaction.
     public func offset(x: Double = 0, y: Double = 0) -> some View<Self.Tag> {
-        effect(TransformModifier.self, .translation(CSSTransform.Translation(x: x, y: y)))
+        elementModifier(TransformModifier.self, .translation(CSSTransform.Translation(x: x, y: y)))
     }
 
     @available(*, deprecated, message: "Use offset(x: Double, y: Double) instead")
     @_disfavoredOverload
     public func offset(x: Float = 0, y: Float = 0) -> some View<Self.Tag> {
-        effect(TransformModifier.self, .translation(CSSTransform.Translation(x: Double(x), y: Double(y))))
+        elementModifier(TransformModifier.self, .translation(CSSTransform.Translation(x: Double(x), y: Double(y))))
     }
 
     /// Scales the view uniformly by the specified factor.
@@ -118,7 +118,7 @@ extension View {
     ///
     /// - Note: Changes to scale are automatically animated when done in an animated transaction.
     public func scaleEffect(_ scale: Double, anchor: UnitPoint = .center) -> some View<Self.Tag> {
-        effect(TransformModifier.self, .scale(CSSTransform.Scale(x: scale, y: scale, anchor: anchor)))
+        elementModifier(TransformModifier.self, .scale(CSSTransform.Scale(x: scale, y: scale, anchor: anchor)))
     }
 
     /// Scales the view by the specified horizontal and vertical factors.
@@ -150,7 +150,7 @@ extension View {
     ///
     /// - Note: Changes to scale are automatically animated when done in an animated transaction.
     public func scaleEffect(x: Double = 1, y: Double = 1, anchor: UnitPoint = .center) -> some View<Self.Tag> {
-        effect(TransformModifier.self, .scale(CSSTransform.Scale(x: x, y: y, anchor: anchor)))
+        elementModifier(TransformModifier.self, .scale(CSSTransform.Scale(x: x, y: y, anchor: anchor)))
     }
 
     /// Applies a Gaussian blur effect to the view.
@@ -176,7 +176,7 @@ extension View {
     ///
     /// - Note: Changes to blur are automatically animated when done in an animated transaction.
     public func blur(radius: Double) -> some View<Self.Tag> {
-        effect(FilterModifier.self, .blur(CSSFilter.Blur(radius: radius)))
+        elementModifier(FilterModifier.self, .blur(CSSFilter.Blur(radius: radius)))
     }
 
     /// Adjusts the color saturation of the view.
@@ -202,7 +202,7 @@ extension View {
     ///
     /// - Note: Changes to saturation are automatically animated when done in an animated transaction.
     public func saturation(_ amount: Double) -> some View<Self.Tag> {
-        effect(FilterModifier.self, .saturation(CSSFilter.Saturation(amount: amount)))
+        elementModifier(FilterModifier.self, .saturation(CSSFilter.Saturation(amount: amount)))
     }
 
     /// Adjusts the brightness of the view.
@@ -228,6 +228,6 @@ extension View {
     ///
     /// - Note: Changes to brightness are automatically animated when done in an animated transaction.
     public func brightness(_ amount: Double) -> some View<Self.Tag> {
-        effect(FilterModifier.self, .brightness(CSSFilter.Brightness(amount: amount)))
+        elementModifier(FilterModifier.self, .brightness(CSSFilter.Brightness(amount: amount)))
     }
 }

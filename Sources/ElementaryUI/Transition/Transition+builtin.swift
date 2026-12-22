@@ -195,6 +195,6 @@ private extension View {
             case .bottom: CSSTransform.RelativeTranslation(x: 0, y: fraction)
             case .trailing: CSSTransform.RelativeTranslation(x: fraction, y: 0)
             }
-        return effect(TransformModifier.self, .relativeTranslation(translation))
+        return elementModifier(TransformModifier.self, .relativeTranslation(translation))
     }
 }

@@ -35,9 +35,9 @@ struct UnmountOrderTests {
             Group {
                 if state.visible {
                     div {
-                        p {}.effect(LoggingModifier.self, LoggingModifier.Value(log: log, name: "p.modifier"))
+                        p {}.elementModifier(LoggingModifier.self, LoggingModifier.Value(log: log, name: "p.modifier"))
                     }
-                    .effect(LoggingModifier.self, LoggingModifier.Value(log: log, name: "div.modifier"))
+                    .elementModifier(LoggingModifier.self, LoggingModifier.Value(log: log, name: "div.modifier"))
                 }
             }
         }
@@ -185,10 +185,10 @@ private final class LoggingModifier: DOMElementModifier, Unmountable {
         self.value = value
     }
 
-    func updateValue(_ value: consuming Value, _ context: inout _TransactionContext) {}
+    func updateValue(_ value: consuming Value, _ tx: inout _TransactionContext) {}
 
-    func mount(_ node: DOM.Node, _ context: inout _MountContext) {
-        context.registerUnmount(self)
+    func mount(_ node: DOM.Node, _ ctx: inout _MountContext) {
+        ctx.registerUnmount(self)
     }
 
     func unmount(_ context: inout _CommitContext) {

@@ -95,7 +95,7 @@ final class _TaskState<ID: Equatable>: Unmountable {
     }
 }
 
-struct _TaskView<Wrapped: View, ID: Equatable>: View, _Mountable {
+struct _TaskView<Wrapped: View, ID: Equatable>: View {
     typealias Tag = Wrapped.Tag
     typealias _MountedNode = _StatefulNode<_TaskState<ID>, Wrapped._MountedNode>
 

@@ -6,7 +6,7 @@ final class FocusModifier<FocusValue: Hashable>: DOMElementModifier, Unmountable
         self.binding = value
     }
 
-    func updateValue(_ value: consuming Binding, _ context: inout _TransactionContext) {
+    func updateValue(_ value: consuming Binding, _ tx: inout _TransactionContext) {
         guard value.storage.registry === self.binding.storage.registry else {
             logWarning("Updating FocusState.Binding is not supported")
             return
@@ -15,7 +15,7 @@ final class FocusModifier<FocusValue: Hashable>: DOMElementModifier, Unmountable
         self.binding = value
     }
 
-    func mount(_ node: DOM.Node, _ context: inout _MountContext) {
+    func mount(_ node: DOM.Node, _ ctx: inout _MountContext) {
         if focusAccessor != nil {
             assertionFailure("FocusModifier can only be mounted on a single element")
             logWarning("FocusModifier can only be mounted on a single element")
@@ -24,7 +24,7 @@ final class FocusModifier<FocusValue: Hashable>: DOMElementModifier, Unmountable
         }
 
         binding.register(focusable: self)
-        self.focusAccessor = context.dom.makeFocusAccessor(node) { [binding] event in
+        self.focusAccessor = ctx.dom.makeFocusAccessor(node) { [binding] event in
             switch event {
             case .focus:
                 binding.reportFocus()
@@ -33,7 +33,7 @@ final class FocusModifier<FocusValue: Hashable>: DOMElementModifier, Unmountable
             }
         }
 
-        context.registerUnmount(self)
+        ctx.registerUnmount(self)
     }
 
     func unmount(_ context: inout _CommitContext) {

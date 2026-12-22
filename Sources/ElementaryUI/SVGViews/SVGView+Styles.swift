@@ -9,7 +9,7 @@ extension SVGView {
     ///
     /// - Note: Changes to opacity are automatically animated when done in an animated transaction.
     public func opacity(_ value: Double) -> some SVGView<Self.Tag> {
-        effect(OpacityModifier.self, CSSOpacity(value: value))
+        elementModifier(OpacityModifier.self, CSSOpacity(value: value))
     }
 
     /// Offsets the content by the specified horizontal and vertical distances.
@@ -21,7 +21,7 @@ extension SVGView {
     ///
     /// - Note: Changes to offset are automatically animated when done in an animated transaction.
     public func offset(x: Double = 0, y: Double = 0) -> some SVGView<Self.Tag> {
-        effect(TransformModifier.self, .translation(CSSTransform.Translation(x: x, y: y)))
+        elementModifier(TransformModifier.self, .translation(CSSTransform.Translation(x: x, y: y)))
     }
 
     /// Rotates the content by the specified angle.
@@ -64,7 +64,7 @@ extension SVGView {
     private func transformed(
         _ function: CSSTransform.AnyFunction
     ) -> some SVGView<Self.Tag> {
-        effect(SVGTransformBoxModifier.self, ()).effect(TransformModifier.self, function)
+        elementModifier(SVGTransformBoxModifier.self, ()).elementModifier(TransformModifier.self, function)
     }
 
     /// Applies a Gaussian blur effect to the content.
@@ -74,7 +74,7 @@ extension SVGView {
     ///
     /// - Note: Changes to blur are automatically animated when done in an animated transaction.
     public func blur(radius: Double) -> some SVGView<Self.Tag> {
-        effect(FilterModifier.self, .blur(CSSFilter.Blur(radius: radius)))
+        elementModifier(FilterModifier.self, .blur(CSSFilter.Blur(radius: radius)))
     }
 
     /// Adjusts the color saturation of the content.
@@ -84,7 +84,7 @@ extension SVGView {
     ///
     /// - Note: Changes to saturation are automatically animated when done in an animated transaction.
     public func saturation(_ amount: Double) -> some SVGView<Self.Tag> {
-        effect(FilterModifier.self, .saturation(CSSFilter.Saturation(amount: amount)))
+        elementModifier(FilterModifier.self, .saturation(CSSFilter.Saturation(amount: amount)))
     }
 
     /// Adjusts the brightness of the content.
@@ -94,6 +94,6 @@ extension SVGView {
     ///
     /// - Note: Changes to brightness are automatically animated when done in an animated transaction.
     public func brightness(_ amount: Double) -> some SVGView<Self.Tag> {
-        effect(FilterModifier.self, .brightness(CSSFilter.Brightness(amount: amount)))
+        elementModifier(FilterModifier.self, .brightness(CSSFilter.Brightness(amount: amount)))
     }
 }

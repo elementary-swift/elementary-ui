@@ -4,7 +4,7 @@ public extension View {
         _ type: Config.Type,
         handler: @escaping (Config.Event) -> Void
     ) -> some View<Tag> {
-        effect(EventHandlerModifier<Config>.self, handler)
+        elementModifier(EventHandlerModifier<Config>.self, handler)
     }
 
     // FIXME EMBEDDED: must be public in 6.3 (crashes compiler) - recheck in 6.4
@@ -12,7 +12,7 @@ public extension View {
         _ type: Config.Type,
         handler: @escaping () -> Void
     ) -> some View<Tag> {
-        effect(EventActionModifier<Config>.self, handler)
+        elementModifier(EventActionModifier<Config>.self, handler)
     }
 
     /// Adds a handler for click events with event details.
