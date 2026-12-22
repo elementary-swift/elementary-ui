@@ -1,44 +1,35 @@
 /// Hands a ``DOMElementModifier`` to the nearest elements of its content.
-struct _DOMEffectModifier<Effect: DOMElementModifier, Tag: MarkupTagDefinition>: _MountableModifier {
-    typealias _ResultTag = Tag
+struct _DOMEffectModifier<Effect: DOMElementModifier>: _ContextModifier {
     typealias _MountedState = Effect
 
     var value: Effect.Value
 
-    static func _makeNode<Content: _Mountable>(
+    static func _apply(
         _ modifier: consuming Self,
-        content: consuming Content,
-        context: borrowing _ViewContext,
+        to context: inout _ViewContext,
         ctx: inout _MountContext
-    ) -> _StatefulNode<Effect, Content._MountedNode> {
+    ) -> _MountedState {
         let effect = Effect(value: modifier.value, upstream: context.modifiers, ctx: &ctx)
 
-        var context = copy context
         context.modifiers[Effect.key] = effect
-
-        return .init(state: effect, child: Content._makeNode(content, context: context, ctx: &ctx))
+        return effect
     }
 
-    static func _patchNode<Content: _Mountable>(
+    static func _update(
         _ modifier: consuming Self,
-        content: consuming Content,
-        node: inout _StatefulNode<Effect, Content._MountedNode>,
+        state: inout _MountedState,
         tx: inout _TransactionContext
     ) {
-        node.state.updateValue(modifier.value, &tx)
-        Content._patchNode(content, node: &node.child, tx: &tx)
+        state.updateValue(modifier.value, &tx)
     }
 }
-
-extension _DOMEffectModifier: ViewModifier where Tag: HTMLTagDefinition {}
-extension _DOMEffectModifier: SVGViewModifier where Tag: SVGTagDefinition {}
 
 extension MarkupContent where Self: _Mountable {
     func effect<Effect: DOMElementModifier>(
         _: Effect.Type,
         _ value: Effect.Value
-    ) -> ModifiedContent<Self, _DOMEffectModifier<Effect, Tag>> {
-        modifier(_DOMEffectModifier(value: value))
+    ) -> _ContextModifiedContent<Self, _DOMEffectModifier<Effect>> {
+        contextModifier(_DOMEffectModifier(value: value))
     }
 }
 

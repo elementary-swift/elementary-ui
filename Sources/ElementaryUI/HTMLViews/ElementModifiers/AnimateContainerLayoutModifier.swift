@@ -1,16 +1,13 @@
-struct _AnimateContainerLayoutModifier<Tag: HTMLTagDefinition>: ViewModifier {
-    typealias _ResultTag = Tag
+struct _AnimateContainerLayoutModifier: _ContextModifier {
     typealias _MountedState = FLIPLayoutObserver
 
     var animateContainerSize: Bool
 
-    static func _makeNode<Content: _Mountable>(
+    static func _apply(
         _ modifier: consuming Self,
-        content: consuming Content,
-        context: borrowing _ViewContext,
+        to context: inout _ViewContext,
         ctx: inout _MountContext
-    ) -> _StatefulNode<FLIPLayoutObserver, Content._MountedNode> {
-
+    ) -> _MountedState {
         // TODO: make this nicer
         let flipScheduler = ctx.scheduler.getOrAddExtension(FLIPScheduler.self) {
             FLIPScheduler(dom: ctx.dom)
@@ -20,21 +17,17 @@ struct _AnimateContainerLayoutModifier<Tag: HTMLTagDefinition>: ViewModifier {
             scheduler: flipScheduler
         )
 
-        var context = copy context
         context.layoutObservers.add(observer)
-
-        let child = Content._makeNode(content, context: context, ctx: &ctx)
-        return _StatefulNode(registering: observer, child: child, ctx: &ctx)
+        ctx.registerUnmount(observer)
+        return observer
     }
 
-    static func _patchNode<Content: _Mountable>(
+    static func _update(
         _ modifier: consuming Self,
-        content: consuming Content,
-        node: inout _StatefulNode<FLIPLayoutObserver, Content._MountedNode>,
+        state: inout _MountedState,
         tx: inout _TransactionContext
     ) {
-        node.state.update(animateContainerSize: modifier.animateContainerSize)
-        Content._patchNode(content, node: &node.child, tx: &tx)
+        state.update(animateContainerSize: modifier.animateContainerSize)
     }
 }
 
@@ -66,6 +59,6 @@ public extension View {
     func animateContainerLayout(
         animateContainerSize: Bool = true
     ) -> some View<Self.Tag> {
-        modifier(_AnimateContainerLayoutModifier<Tag>(animateContainerSize: animateContainerSize))
+        contextModifier(_AnimateContainerLayoutModifier(animateContainerSize: animateContainerSize))
     }
 }
