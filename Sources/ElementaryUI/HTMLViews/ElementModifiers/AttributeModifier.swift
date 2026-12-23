@@ -1,35 +1,31 @@
 import BasicContainers
 import _UTF8Internals
 
-/// Attributes for the elements below it, combined with the attributes of the modifier above.
+/// Attributes for the elements below it.
 ///
-/// An element gets its own modifier on top of the inherited one and mounts only that, so a
-/// mounted modifier belongs to exactly one element. Modifiers that are not mounted only pass
-/// their changes down.
+/// An element adds its own modifier to the ones it takes and mounts only that, so a mounted
+/// modifier belongs to exactly one element. It depends on the others and combines their attributes.
 final class AttributeModifier: DependencyNode, DOMElementModifier {
     typealias Value = _AttributeStorage
 
-    let upstream: AttributeModifier?
-
     private var lastValue: Value
     private var mountedNode: DOM.Node?
+    /// The other attributes of the mounted element, outermost first.
+    private var outer: [AttributeModifier] = []
     private var previousAttributes: _AttributeStorage = .none
     private var isDirty = false
 
-    var value: Value {
+    private var combinedValue: Value {
         var combined = lastValue
-        combined.append(upstream?.value ?? .none)
+        // outer attributes apply after inner ones
+        for modifier in outer.reversed() {
+            combined.append(modifier.lastValue)
+        }
         return combined
     }
 
-    /// Depends on the inherited modifier until the enclosing slot is dropped.
-    init(value: consuming Value, upstream: borrowing DOMElementModifiers, ctx: inout _MountContext) {
+    init(value: consuming Value) {
         self.lastValue = value
-        self.upstream = upstream[AttributeModifier.key]
-        super.init()
-        if let upstream = self.upstream {
-            ctx.addDependency(of: self, on: upstream)
-        }
     }
 
     // inline(never): keeps the change check out of every element patch (code size)
@@ -41,11 +37,17 @@ final class AttributeModifier: DependencyNode, DOMElementModifier {
         }
     }
 
-    func mount(_ node: DOM.Node, _ ctx: inout _MountContext) {
+    func mount(_ node: DOM.Node, in modifiers: borrowing DOMElementModifiers, _ ctx: inout _MountContext) {
         logTrace("mounting attribute modifier")
         precondition(mountedNode == nil, "attribute modifier mounted twice")
         mountedNode = node
-        let initialValue = value
+        outer = modifiers[AttributeModifier.key]
+        // removes this modifier; a slice would still retain it
+        outer.removeLast()
+        for modifier in outer {
+            ctx.addDependency(of: self, on: modifier)
+        }
+        let initialValue = combinedValue
         addHTMLAttributes(initialValue, to: node, using: ctx.dom)
         previousAttributes = initialValue
     }
@@ -60,7 +62,7 @@ final class AttributeModifier: DependencyNode, DOMElementModifier {
 
     private func updateDOMNode(_ context: inout _CommitContext) {
         logTrace("updating attribute modifier")
-        let newValue = value
+        let newValue = combinedValue
         applyHTMLAttributes(from: previousAttributes, to: newValue, on: mountedNode!, using: context.dom)
         previousAttributes = newValue
         isDirty = false

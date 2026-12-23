@@ -6,7 +6,7 @@ import Testing
 
 struct AttributeModifierLifetimeTests {
     @Test
-    func downstreamModifiersLeaveTheirUpstream() {
+    func elementsLeaveTheModifiersTheyDependOn() {
         let model = LifetimeModel()
         let probe = ModifierProbe.Captured()
         let dom = TestDOM()
@@ -63,7 +63,7 @@ private struct ModifierProbe: View {
         context: borrowing _ViewContext,
         ctx: inout _MountContext
     ) -> _MountedNode {
-        view.captured.modifier = context.elementModifiers[AttributeModifier.key]
+        view.captured.modifier = context.elementModifiers[AttributeModifier.key].last
         return _MountedNode()
     }
 

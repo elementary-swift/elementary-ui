@@ -25,7 +25,7 @@ public struct _ElementNode:
 
         ctx.appendStaticElement(domNode)
 
-        guard !context.hasNoUpstreamModifiers else {
+        guard context.hasPendingModifiers else {
             self.attributes = .mountInline(
                 attributes,
                 on: domNode,
@@ -38,14 +38,13 @@ public struct _ElementNode:
         }
 
         var childContext = copy context
-        if childContext.elementModifiers[AttributeModifier.key] != nil {
-            let modifier = AttributeModifier(
-                value: attributes,
-                upstream: childContext.elementModifiers,
-                ctx: &ctx
-            )
+        let pending = childContext.takePendingModifiers()
+        var modifiers = pending.elementModifiers
+
+        if modifiers.contains(AttributeModifier.key) {
+            let modifier = AttributeModifier(value: attributes)
             self.attributes = .mountModifier(modifier)
-            childContext.elementModifiers[AttributeModifier.key] = modifier
+            modifiers.append(modifier)
         } else {
             self.attributes = .mountInline(
                 attributes,
@@ -54,18 +53,12 @@ public struct _ElementNode:
             )
         }
 
-        let modifiers = childContext.takeElementModifiers()
-        let layoutModifier = childContext.takeLayoutModifier()
-
         var childCtx = ctx.childContext()
         self.child = makeChild(childContext, &childCtx)
-        childCtx.mountInDOMNode(domNode, layoutModifier: layoutModifier)
+        childCtx.mountInDOMNode(domNode, layoutModifier: pending.layoutModifier)
 
         // after the children, so the slot unmounts them first
-        let modifierSpan = modifiers.span
-        for index in modifierSpan.indices.reversed() {
-            modifierSpan[index].mount(domNode, &ctx)
-        }
+        modifiers.mount(on: domNode, &ctx)
     }
 
     @inline(never)
@@ -76,12 +69,6 @@ public struct _ElementNode:
     ) {
         self.attributes.patch(attributes, context: &context)
         block(&child, &context)
-    }
-}
-
-private extension _ViewContext {
-    var hasNoUpstreamModifiers: Bool {
-        elementModifiers.isEmpty && layoutModifier == nil
     }
 }
 
