@@ -1,13 +1,10 @@
 final class TransformModifier: DOMElementModifier {
     typealias Value = CSSTransform.AnyFunction
 
-    let upstream: TransformModifier?
-
     var value: CSSTransform.AnyFunction.ValueSource
 
-    init(value: consuming Value, upstream: borrowing DOMElementModifiers, ctx: inout _MountContext) {
+    init(value: consuming Value) {
         self.value = value.makeSource()
-        self.upstream = upstream[TransformModifier.key]
     }
 
     func updateValue(_ value: consuming Value, _ tx: inout _TransactionContext) {
@@ -25,18 +22,12 @@ final class TransformModifier: DOMElementModifier {
         }
     }
 
-    func mount(_ node: DOM.Node, _ ctx: inout _MountContext) {
-        let modifier = MountedStyleModifier(node, makeLayers(&ctx), &ctx)
-        ctx.registerUnmount(modifier)
-    }
-
-    private func makeLayers(_ ctx: inout _MountContext) -> [AnyCSSAnimatedValueInstance<CSSTransform>] {
-        if var layers = upstream.map({ $0.makeLayers(&ctx) }) {
-            layers.append(AnyCSSAnimatedValueInstance(value.makeInstance(&ctx)))
-            return layers
-        } else {
-            return [AnyCSSAnimatedValueInstance(value.makeInstance(&ctx))]
+    func mount(_ node: DOM.Node, in modifiers: borrowing DOMElementModifiers, _ ctx: inout _MountContext) {
+        var layers: [AnyCSSAnimatedValueInstance<CSSTransform>] = []
+        for modifier in modifiers[TransformModifier.key] {
+            layers.append(AnyCSSAnimatedValueInstance(modifier.value.makeInstance(&ctx)))
         }
+        ctx.registerUnmount(MountedStyleModifier(node, layers, &ctx))
     }
 }
 

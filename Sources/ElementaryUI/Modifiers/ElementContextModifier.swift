@@ -9,9 +9,9 @@ struct ElementContextModifier<Modifier: DOMElementModifier>: ContextModifier {
         to context: inout _ViewContext,
         ctx: inout _MountContext
     ) -> MountedState {
-        let elementModifier = Modifier(value: modifier.value, upstream: context.elementModifiers, ctx: &ctx)
+        let elementModifier = Modifier(value: modifier.value)
 
-        context.elementModifiers[Modifier.key] = elementModifier
+        context.elementModifiers.append(elementModifier)
         return elementModifier
     }
 

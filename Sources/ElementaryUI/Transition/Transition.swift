@@ -17,6 +17,8 @@
 /// }
 /// ```
 ///
+/// Modifiers of the transitioned view apply to `content`, not to elements the body adds around it.
+///
 /// ## Applying Transitions
 ///
 /// Apply transitions to views using the `transition` modifier. A transition
