@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797946137036,
+  "lastUpdate": 1798021838815,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -17659,6 +17659,55 @@ window.BENCHMARK_DATA = {
           {
             "name": "KeyedRows",
             "value": 138.73,
+            "unit": "kB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "52261246+sliemeobn@users.noreply.github.com",
+            "name": "Simon Leeb",
+            "username": "sliemeobn"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "64d14d5678737f814e46095fb0eea9010ffb02fb",
+          "message": "fix animateContainerLayout with several containers (#194)",
+          "timestamp": "2026-12-23T11:20:04+01:00",
+          "tree_id": "f2dd6552b772d0f9ffa6852b5c04192e3a5eac58",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/64d14d5678737f814e46095fb0eea9010ffb02fb"
+        },
+        "date": 1798021838146,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Animations",
+            "value": 171.84,
+            "unit": "kB"
+          },
+          {
+            "name": "Counter",
+            "value": 99.17,
+            "unit": "kB"
+          },
+          {
+            "name": "HelloWorld",
+            "value": 84.38,
+            "unit": "kB"
+          },
+          {
+            "name": "Inputs",
+            "value": 129.59,
+            "unit": "kB"
+          },
+          {
+            "name": "KeyedRows",
+            "value": 137.66,
             "unit": "kB"
           }
         ]
