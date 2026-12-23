@@ -1,22 +1,38 @@
+final class FLIPLayoutModifier: DOMLayoutModifier {
+    var animateContainerSize: Bool
+
+    init(animateContainerSize: Bool) {
+        self.animateContainerSize = animateContainerSize
+        super.init()
+    }
+
+    override func mount(_ node: DOM.Node, _ ctx: inout _MountContext) -> DOMLayoutObserver {
+        let scheduler = ctx.scheduler.getOrAddExtension(FLIPScheduler.self) {
+            FLIPScheduler(dom: ctx.dom)
+        }
+        let observer = FLIPLayoutObserver(node, modifier: self, scheduler: scheduler)
+        ctx.registerUnmount(observer)
+        return observer
+    }
+}
+
 final class FLIPLayoutObserver: DOMLayoutObserver, Unmountable {
+    private let container: DOM.Node
     private var activeChildNodes: [DOM.Node] = []
     private var outOfBandLeavingNodes: [DOM.Node] = []
-    private var animateContainerSize: Bool
+    private let modifier: FLIPLayoutModifier
     private let scheduler: FLIPScheduler
 
-    init(animateContainerSize: Bool, scheduler: FLIPScheduler) {
-        self.animateContainerSize = animateContainerSize
+    init(_ container: DOM.Node, modifier: FLIPLayoutModifier, scheduler: FLIPScheduler) {
+        self.container = container
+        self.modifier = modifier
         self.scheduler = scheduler
         super.init()
     }
 
-    func update(animateContainerSize: Bool) {
-        self.animateContainerSize = animateContainerSize
-    }
-
-    override func willLayoutChildren(parent: DOM.Node, context: inout _TransactionContext) {
+    override func willLayoutChildren(context: inout _TransactionContext) {
         guard !context.transaction.shouldSkipFLIP else {
-            logTrace("skipping FLIP for children of parent \(parent) because transaction should skip FLIP")
+            logTrace("skipping FLIP for children of \(container) because transaction should skip FLIP")
             return
         }
 
@@ -28,10 +44,10 @@ final class FLIPLayoutObserver: DOMLayoutObserver, Unmountable {
             }
         }
 
-        scheduler.scheduleAnimationOf(scheduledNodes, inParent: parent, context: &context)
+        scheduler.scheduleAnimationOf(scheduledNodes, inParent: container, context: &context)
 
-        if animateContainerSize {
-            scheduler.scheduleAnimationOf(parent, context: &context)
+        if modifier.animateContainerSize {
+            scheduler.scheduleAnimationOf(container, context: &context)
         }
     }
 
@@ -48,7 +64,7 @@ final class FLIPLayoutObserver: DOMLayoutObserver, Unmountable {
         }
     }
 
-    override func didLayoutChildren(parent: DOM.Node, entries: borrowing Span<LayoutPass.Entry>, context: inout _CommitContext) {
+    override func didLayoutChildren(entries: borrowing Span<LayoutPass.Entry>, context: inout _CommitContext) {
         activeChildNodes.removeAll(keepingCapacity: true)
         activeChildNodes.reserveCapacity(entries.count)
 

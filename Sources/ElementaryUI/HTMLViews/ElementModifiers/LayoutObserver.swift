@@ -1,29 +1,20 @@
-// Intentionally a base class: protocol witness tables keep the FLIP implementation
+// Intentionally base classes: protocol witness tables keep the FLIP implementation
 // reachable in minimal Wasm builds, while subclass overrides strip when FLIP is unused.
+
+/// Pending in the context until the nearest elements take it. Each of them mounts its own observer.
+class DOMLayoutModifier {
+    /// Mounts an observer for the children of `node`, registering any unmount work on `ctx`.
+    func mount(_ node: DOM.Node, _ ctx: inout _MountContext) -> DOMLayoutObserver {
+        DOMLayoutObserver()
+    }
+}
+
+/// Observes the layout of one element's children.
 class DOMLayoutObserver {
-    func willLayoutChildren(parent: DOM.Node, context: inout _TransactionContext) {}
+    func willLayoutChildren(context: inout _TransactionContext) {}
     func setLeaveStatus(_ node: DOM.Node, isLeaving: Bool, context: inout _TransactionContext) {}
     func didLayoutChildren(
-        parent: DOM.Node,
         entries: borrowing Span<LayoutPass.Entry>,
         context: inout _CommitContext
     ) {}
-}
-
-struct DOMLayoutObservers {
-    private var storage: [DOMLayoutObserver] = []
-
-    var isEmpty: Bool {
-        storage.isEmpty
-    }
-
-    mutating func add(_ observer: DOMLayoutObserver) {
-        storage.append(observer)
-    }
-
-    mutating func take() -> [DOMLayoutObserver] {
-        let observers = storage
-        storage.removeAll(keepingCapacity: true)
-        return observers
-    }
 }

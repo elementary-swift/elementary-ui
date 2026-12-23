@@ -146,7 +146,7 @@ public struct _MountContext: ~Copyable, ~Escapable {
 
     /// Mounts the root's layout into `domNode` and hands over its registrations.
     mutating func mountRoot(in domNode: DOM.Node) -> SlotRegistrations {
-        mountLayout(in: domNode, observers: [], ownsAllChildren: false)
+        mountLayout(in: domNode, layoutModifier: nil, ownsAllChildren: false)
         return takeSlotRegistrations()
     }
 
@@ -154,15 +154,15 @@ public struct _MountContext: ~Copyable, ~Escapable {
     /// the enclosing slot.
     consuming func mountInDOMNode(
         _ domNode: DOM.Node,
-        observers: [DOMLayoutObserver] = []
+        layoutModifier: DOMLayoutModifier? = nil
     ) {
-        mountLayout(in: domNode, observers: observers, ownsAllChildren: true)
+        mountLayout(in: domNode, layoutModifier: layoutModifier, ownsAllChildren: true)
         registrations.passToParent()
     }
 
     private mutating func mountLayout(
         in domNode: DOM.Node,
-        observers: [DOMLayoutObserver],
+        layoutModifier: DOMLayoutModifier?,
         ownsAllChildren: Bool
     ) {
         if isStatic {
@@ -179,7 +179,7 @@ public struct _MountContext: ~Copyable, ~Escapable {
             domNode: domNode,
             scheduler: scheduler,
             layoutNodes: layoutNodes.take(),
-            layoutObservers: observers,
+            layoutObserver: layoutModifier?.mount(domNode, &self),
             ownsAllChildren: ownsAllChildren
         )
 

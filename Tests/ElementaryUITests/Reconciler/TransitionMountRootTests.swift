@@ -1,7 +1,7 @@
 import Reactivity
 import Testing
 
-@testable import ElementaryUI
+@testable @_spi(Benchmarking) import ElementaryUI
 
 @Suite(.serialized)
 struct TransitionMountRootTests {
@@ -726,6 +726,149 @@ struct TransitionMountRootTests {
 
         #expect(dom.canceledAnimationCount == 2)
         #expect(dom.rafCallbacks.isEmpty)
+    }
+
+    @Test
+    func animateContainerLayoutAnimatesEachOfSeveralContainers() {
+        let first = StringItemsState(["A", "B"])
+        let second = StringItemsState(["C", "D", "E"])
+        let dom = TestDOM()
+
+        dom.mount {
+            Group {
+                ul { ForEach(first.items, id: \.self) { item in li { item } } }
+                ul { ForEach(second.items, id: \.self) { item in li { item } } }
+            }
+            .animateContainerLayout()
+        }
+        dom.runNextFrame()
+        dom.useChildIndexBoundingRects()
+
+        withAnimation(.linear(duration: 0.35)) {
+            first.items = ["B", "A"]
+        }
+        dom.flushMicrotasks()
+        #expect(dom.startedAnimationCount == 2)
+
+        dom.finishAnimations()
+        dom.flushMicrotasks()
+
+        withAnimation(.linear(duration: 0.35)) {
+            second.items = ["E", "D", "C"]
+        }
+        dom.flushMicrotasks()
+        #expect(dom.startedAnimationCount == 4)
+    }
+
+    @Test
+    func animateContainerLayoutLeavesAndReentersInOneOfSeveralContainers() {
+        let first = StringItemsState(["A"])
+        let second = StringItemsState(["B", "C"])
+        let dom = TestDOM()
+
+        dom.mount {
+            Group {
+                ul { ForEach(first.items, id: \.self) { item in p { item }.transition(.opacity) } }
+                ul { ForEach(second.items, id: \.self) { item in li { item } } }
+            }
+            .animateContainerLayout()
+        }
+        dom.runNextFrame()
+        dom.clearOps()
+
+        withAnimation(.linear(duration: 0.35)) {
+            first.items = []
+        }
+        dom.flushMicrotasks()
+        #expect(dom.ops.contains(.setStyle(node: "<p>", name: "position", value: "absolute")))
+
+        // the sibling's layout must not measure the leaving item
+        var measuredLeavingItem = false
+        dom.boundingRectProvider = { node in
+            if dom.tag(of: node) == "p" { measuredLeavingItem = true }
+            return DOM.Rect(x: 0, y: 0, width: 10, height: 10)
+        }
+        withAnimation(.linear(duration: 0.35)) {
+            second.items = ["C", "B"]
+        }
+        dom.flushMicrotasks()
+        #expect(!measuredLeavingItem)
+        dom.clearOps()
+
+        withAnimation(.linear(duration: 0.35)) {
+            first.items = ["A"]
+        }
+        dom.flushMicrotasks()
+        #expect(!dom.ops.contains(.createElement("p")))
+        #expect(dom.ops.contains(.setStyle(node: "<p>", name: "position", value: "")))
+    }
+
+    @Test
+    func animateContainerLayoutUnmountsOneOfSeveralContainers() {
+        let isFirstVisible = VisibilityState(true)
+        let first = StringItemsState(["A", "B"])
+        let second = StringItemsState(["C", "D"])
+        let dom = TestDOM()
+
+        dom.mount {
+            Group {
+                if isFirstVisible.value {
+                    ul { ForEach(first.items, id: \.self) { item in li { item } } }
+                }
+                ul { ForEach(second.items, id: \.self) { item in li { item } } }
+            }
+            .animateContainerLayout()
+        }
+        dom.runNextFrame()
+        dom.useChildIndexBoundingRects()
+
+        withAnimation(.linear(duration: 0.35)) {
+            first.items = ["B", "A"]
+        }
+        dom.flushMicrotasks()
+        #expect(dom.startedAnimationCount == 2)
+
+        isFirstVisible.value = false
+        dom.flushMicrotasks()
+        #expect(dom.canceledAnimationCount == 2)
+
+        withAnimation(.linear(duration: 0.35)) {
+            second.items = ["D", "C"]
+        }
+        dom.flushMicrotasks()
+        #expect(dom.startedAnimationCount == 4)
+
+        isFirstVisible.value = true
+        dom.flushMicrotasks()
+        withAnimation(.linear(duration: 0.35)) {
+            first.items = ["A", "B"]
+        }
+        dom.flushMicrotasks()
+        #expect(dom.startedAnimationCount == 6)
+    }
+
+    @Test(arguments: [true, false])
+    func innermostAnimateContainerLayoutWins(animatesSize: Bool) {
+        let state = StringItemsState(["A"])
+        let dom = TestDOM()
+
+        dom.mount {
+            ul { ForEach(state.items, id: \.self) { item in li { item } } }
+                .animateContainerLayout(animateContainerSize: animatesSize)
+                .animateContainerLayout(animateContainerSize: !animatesSize)
+        }
+        dom.runNextFrame()
+        dom.clearOps()
+        dom.boundingRectProvider = { node in
+            let isGrownList = dom.tag(of: node) == "ul" && dom.ops.contains(.addChild(parent: "<ul>", child: "<li>"))
+            return DOM.Rect(x: 0, y: 0, width: 10, height: isGrownList ? 40 : 20)
+        }
+
+        withAnimation(.linear(duration: 0.35)) {
+            state.items = ["A", "B"]
+        }
+        dom.flushMicrotasks()
+        #expect(dom.startedAnimationCount == (animatesSize ? 1 : 0))
     }
 
     @Test

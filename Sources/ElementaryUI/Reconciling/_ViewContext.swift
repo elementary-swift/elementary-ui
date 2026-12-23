@@ -9,15 +9,15 @@ public struct _ViewContext {
 
     // element-pending
     var elementModifiers: DOMElementModifiers = .init()
-    var layoutObservers: DOMLayoutObservers = .init()
+    var layoutModifier: DOMLayoutModifier?
     var transition: _TransitionState?
 
     mutating func takeElementModifiers() -> [any DOMElementModifier] {
         elementModifiers.take()
     }
 
-    mutating func takeLayoutObservers() -> [DOMLayoutObserver] {
-        layoutObservers.take()
+    mutating func takeLayoutModifier() -> DOMLayoutModifier? {
+        layoutModifier.take()
     }
 
     public static var empty: Self {
