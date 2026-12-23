@@ -5,7 +5,7 @@ import SpanPreview
 final class LayoutContainer {
     let domNode: DOM.Node
     private let layoutNodes: RigidArray<LayoutNode>
-    private let layoutObservers: [DOMLayoutObserver]
+    private let layoutObserver: DOMLayoutObserver?
     private let ownsAllChildren: Bool
     private var isDirty: Bool = false
 
@@ -13,12 +13,12 @@ final class LayoutContainer {
         domNode: DOM.Node,
         scheduler: Scheduler,
         layoutNodes: consuming RigidArray<LayoutNode>,
-        layoutObservers: [DOMLayoutObserver],
+        layoutObserver: DOMLayoutObserver?,
         ownsAllChildren: Bool
     ) {
         self.domNode = domNode
         self.layoutNodes = consume layoutNodes
-        self.layoutObservers = layoutObservers
+        self.layoutObserver = layoutObserver
         self.ownsAllChildren = ownsAllChildren
     }
 
@@ -31,9 +31,7 @@ final class LayoutContainer {
                 for index in entries.indices {
                     context.dom.appendChild(entries[unchecked: index].reference, to: domNode)
                 }
-                for observer in layoutObservers {
-                    observer.didLayoutChildren(parent: domNode, entries: entries.span, context: &context)
-                }
+                layoutObserver?.didLayoutChildren(entries: entries.span, context: &context)
             }
         }
     }
@@ -43,21 +41,15 @@ final class LayoutContainer {
 
         isDirty = true
         tx.scheduler.addCommitAction(.patchLayout(container: self))
-        for observer in layoutObservers {
-            observer.willLayoutChildren(parent: domNode, context: &tx)
-        }
+        layoutObserver?.willLayoutChildren(context: &tx)
     }
 
     private func reportLeavingElement(_ node: DOM.Node, _ tx: inout _TransactionContext) {
-        for observer in layoutObservers {
-            observer.setLeaveStatus(node, isLeaving: true, context: &tx)
-        }
+        layoutObserver?.setLeaveStatus(node, isLeaving: true, context: &tx)
     }
 
     private func reportReenteringElement(_ node: DOM.Node, _ tx: inout _TransactionContext) {
-        for observer in layoutObservers {
-            observer.setLeaveStatus(node, isLeaving: false, context: &tx)
-        }
+        layoutObserver?.setLeaveStatus(node, isLeaving: false, context: &tx)
     }
 
     func performLayout(_ context: inout _CommitContext) {
@@ -112,9 +104,7 @@ final class LayoutContainer {
             }
         }
 
-        for observer in layoutObservers {
-            observer.didLayoutChildren(parent: domNode, entries: entries, context: &context)
-        }
+        layoutObserver?.didLayoutChildren(entries: entries, context: &context)
     }
 
     struct Handle {

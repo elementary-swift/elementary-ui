@@ -296,6 +296,11 @@ final class TestDOM: DOM.Interactor {
         }
     }
 
+    func tag(of node: DOM.Node) -> String? {
+        guard case let .element(data) = node.value.kind else { return nil }
+        return data.tag
+    }
+
     func useChildIndexBoundingRects() {
         boundingRectProvider = { node in
             guard

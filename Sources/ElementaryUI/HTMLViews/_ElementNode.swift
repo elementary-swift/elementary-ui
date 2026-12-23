@@ -55,11 +55,11 @@ public struct _ElementNode:
         }
 
         let modifiers = childContext.takeElementModifiers()
-        let layoutObservers = childContext.takeLayoutObservers()
+        let layoutModifier = childContext.takeLayoutModifier()
 
         var childCtx = ctx.childContext()
         self.child = makeChild(childContext, &childCtx)
-        childCtx.mountInDOMNode(domNode, observers: layoutObservers)
+        childCtx.mountInDOMNode(domNode, layoutModifier: layoutModifier)
 
         // after the children, so the slot unmounts them first
         let modifierSpan = modifiers.span
@@ -81,7 +81,7 @@ public struct _ElementNode:
 
 private extension _ViewContext {
     var hasNoUpstreamModifiers: Bool {
-        elementModifiers.isEmpty && layoutObservers.isEmpty
+        elementModifiers.isEmpty && layoutModifier == nil
     }
 }
 
