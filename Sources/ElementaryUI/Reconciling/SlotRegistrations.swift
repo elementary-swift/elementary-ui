@@ -12,6 +12,11 @@ protocol Unmountable: AnyObject {
     func unmount(_ context: inout _CommitContext)
 }
 
+/// An element that can take focus while its slot is active.
+protocol FocusTarget: Unmountable {
+    func setLeaveStatus(isLeaving: Bool)
+}
+
 /// Something registered with the slot that owns it while the slot mounts.
 enum SlotRegistration: ~Copyable {
     /// Runs when the slot is dropped.
@@ -23,6 +28,7 @@ enum SlotRegistration: ~Copyable {
     case dependency(Dependency)
     case function(SchedulableNode)
     case container(MountContainer)
+    case focusTarget(any FocusTarget)
 }
 
 /// Nodes register after mounting their children, so running the registrations
@@ -62,6 +68,7 @@ enum SlotRegistrations: ~Copyable {
             switch registration {
             case .function(let node): node.setLeaveStatus(isLeaving: isLeaving, tx: &tx)
             case .container(let container): container.setLeaveStatus(isLeaving: isLeaving, tx: &tx)
+            case .focusTarget(let target): target.setLeaveStatus(isLeaving: isLeaving)
             default: break
             }
         }
@@ -96,6 +103,8 @@ private extension SlotRegistration {
             node.unmount(&context)
         case .container(let container):
             container.unmount(&context)
+        case .focusTarget(let target):
+            target.unmount(&context)
         }
     }
 }

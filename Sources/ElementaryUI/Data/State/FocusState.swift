@@ -37,7 +37,8 @@ public struct FocusState<Value: Hashable> {
     /// The current focus value.
     ///
     /// Reading returns the currently focused value.
-    /// Writing updates focus on the view with the matching value (if any).
+    /// Writing moves focus to the view with the matching value. If there is none, it takes
+    /// focus when it is added, unless this state's focus is moved or cleared before that.
     public var wrappedValue: Value {
         get {
             guard let storage else {
@@ -106,13 +107,22 @@ struct FocusStateSlot<Value: Hashable> {
     }
 }
 
-/// The focusable elements of one `@FocusState`, by focus value.
 final class FocusRegistry<Value: Hashable> {
     let noneValue: Value
-    var focusables: [Value: any Focusable] = [:]
+    /// The elements that can take focus, by focus value. Leaving ones can't.
+    var targets: [Value: FocusModifier<Value>.MountedInstance] = [:]
+    /// Follows the browser's focus and blur events.
+    var focused: FocusModifier<Value>.MountedInstance?
+    /// Assigned, but not settled yet.
+    var request: Value?
 
     init(noneValue: Value) {
         self.noneValue = noneValue
+    }
+
+    func target(for value: Value) -> FocusModifier<Value>.MountedInstance? {
+        if let focused, !focused.isLeaving, focused.value == value { return focused }
+        return targets[value]
     }
 }
 
@@ -133,69 +143,68 @@ struct FocusStateStorage<Value: Hashable> {
         self.init(StateAccessor(storage: _ViewStateStorage(FocusStateSlot(noneValue: noneValue)), index: 0))
     }
 
-    private var noneValue: Value { registry.noneValue }
-
-    private(set) var value: Value {
-        get { accessor.storage[accessor.index, as: FocusStateSlot<Value>.self].value }
-        nonmutating set { accessor.storage[accessor.index, as: FocusStateSlot<Value>.self].value = newValue }
+    var value: Value {
+        accessor.storage[accessor.index, as: FocusStateSlot<Value>.self].value
     }
 
     func tryFocus(value: Value) {
-        if value == noneValue {
-            guard let currentFocusable = registry.focusables[self.value] else {
-                self.value = noneValue
-                return
-            }
-            currentFocusable.blur()
-        } else {
-            guard let focusable = registry.focusables[value] else {
-                logWarning("No element found for focus value \(value)")
-                return
-            }
-
-            focusable.focus()
-        }
-    }
-
-    func reportFocus(value: Value) {
-        // NOTE: this will cause a reactive update if anyone is observing the value
-        self.value = value
-    }
-
-    func reportBlur(value: Value) {
-        // NOTE: there should be no case where this is a problem, if another view
-        // using this binding is focused it will happen "in transaction" (ie: before first read of the value)
-        self.value = noneValue
-    }
-
-    func register(_ focusable: any Focusable, for value: Value) {
-        assert(value != noneValue, "Cannot register focusable for none value")
-
-        guard !registry.focusables.keys.contains(value) else {
-            logWarning("Multiple views registered for focus value \(value)")
+        guard value != registry.noneValue else {
+            registry.request = nil
+            registry.focused?.blur()
             return
         }
 
-        registry.focusables[value] = focusable
+        let target = registry.target(for: value)
+        // right away, as browsers can require a user event for it
+        target?.focus()
+        // only now, as focusing any element ends the previous request
+        registry.request = value
+        if let target { settleRequest(target.scheduler) }
     }
 
-    func unregister(_ focusable: any Focusable, for value: Value) {
-        guard let index = registry.focusables.index(forKey: value) else { return }
-
-        // NOTE: written like this to avoid an Embedded compiler crash (I guess it needs the type here)
-        let currentFocusable: any Focusable = registry.focusables.values[index]
-        guard currentFocusable === focusable else { return }
-
-        registry.focusables.remove(at: index)
-
-        // clean up focus if this element was currently focused
-        if value == self.value {
-            self.value = noneValue
+    /// Focuses the element that has the requested value once the pending update is committed.
+    private func settleRequest(_ scheduler: Scheduler) {
+        scheduler.addEffect { [registry] in
+            guard let value = registry.request, let target = registry.target(for: value) else { return }
+            registry.request = nil
+            target.focus()
         }
     }
-}
 
-protocol Focusable: AnyObject {
-    func focus()
-    func blur()
+    func addTarget(_ instance: FocusModifier<Value>.MountedInstance) {
+        let value = instance.value
+        assert(value != registry.noneValue, "Cannot register instance for none value")
+
+        if let other = registry.targets[value], other !== instance {
+            logWarning("Multiple views registered for focus value \(value)")
+        } else {
+            registry.targets[value] = instance
+        }
+
+        if registry.focused === instance { publishFocus() }
+        if registry.request == value { settleRequest(instance.scheduler) }
+    }
+
+    func removeTarget(_ instance: FocusModifier<Value>.MountedInstance) {
+        guard registry.targets[instance.value] === instance else { return }
+        registry.targets[instance.value] = nil
+    }
+
+    func didFocus(_ instance: FocusModifier<Value>.MountedInstance) {
+        registry.request = nil
+        registry.focused = instance
+        publishFocus()
+    }
+
+    func didBlur(_ instance: FocusModifier<Value>.MountedInstance) {
+        guard registry.focused === instance else { return }
+        registry.focused = nil
+        publishFocus()
+    }
+
+    private func publishFocus() {
+        let newValue = registry.focused?.value ?? registry.noneValue
+        guard accessor.storage[untracked: accessor.index, as: FocusStateSlot<Value>.self].value != newValue else { return }
+        accessor.storage[accessor.index, as: FocusStateSlot<Value>.self].value = newValue
+    }
 }

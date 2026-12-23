@@ -30,7 +30,15 @@ extension DOM {
             _blur()
         }
 
-        consuming func unmount() {}
+        /// Removing a focused element fires `blur` after the sinks are released, so stop listening first.
+        consuming func unmount(_ node: Node, dom: DOMInteractor) {
+            if let focusSink = focusSink.take() {
+                dom.removeEventListener(node, event: "focus", sink: focusSink)
+            }
+            if let blurSink = blurSink.take() {
+                dom.removeEventListener(node, event: "blur", sink: blurSink)
+            }
+        }
 
         deinit {
             // nothing to do I think

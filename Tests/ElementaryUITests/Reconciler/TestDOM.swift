@@ -203,7 +203,74 @@ final class TestDOM: DOM.Interactor {
     }
 
     func makeFocusAccessor(_ node: DOM.Node, onEvent: @escaping (DOM.FocusEvent) -> Void) -> DOM.FocusAccessor {
-        fatalError("Not implemented")
+        let id = ObjectIdentifier(node.value)
+        focusHandlers[id] = onEvent
+        return .init(
+            focus: { [self] in
+                guard activeElement !== node.value, isAttached(node.value), !isInert(node.value), !hasAttribute(node, name: "disabled")
+                else { return }
+                blurActiveElement()
+                activeElement = node.value
+                focusHandlers[id]?(.focus)
+            },
+            blur: { [self] in
+                if activeElement === node.value { blurActiveElement() }
+            },
+            focusSink: makeEventSink {},
+            blurSink: makeEventSink {}
+        )
+    }
+
+    private(set) var activeElement: NodeRef?
+    private var focusHandlers: [ObjectIdentifier: (DOM.FocusEvent) -> Void] = [:]
+
+    var focusedID: String? {
+        guard case let .element(data) = activeElement?.kind else { return nil }
+        return data.attributes["id"] ?? nil
+    }
+
+    /// What a click on the element does.
+    func focus(id: String) {
+        func find(_ node: NodeRef) -> NodeRef? {
+            if case let .element(data) = node.kind, data.attributes["id"] == .some(.some(id)) { return node }
+            return node.children.lazy.compactMap(find).first
+        }
+        guard let node = find(root.value), activeElement !== node else { return }
+        blurActiveElement()
+        activeElement = node
+        focusHandlers[ObjectIdentifier(node)]?(.focus)
+    }
+
+    private func blurActiveElement() {
+        guard let node = activeElement else { return }
+        activeElement = nil
+        focusHandlers[ObjectIdentifier(node)]?(.blur)
+    }
+
+    private func isAttached(_ node: NodeRef) -> Bool {
+        var current: NodeRef? = node
+        while let next = current {
+            if next === root.value { return true }
+            current = next.parent
+        }
+        return false
+    }
+
+    private func isInert(_ node: NodeRef) -> Bool {
+        var current: NodeRef? = node
+        while let next = current {
+            if case let .element(data) = next.kind, data.attributes["inert"] != nil { return true }
+            current = next.parent
+        }
+        return false
+    }
+
+    private func blurIfFocused(within node: NodeRef) {
+        var current = activeElement
+        while let next = current {
+            if next === node { return blurActiveElement() }
+            current = next.parent
+        }
     }
 
     func setStyleProperty(_ node: DOM.Node, name: String, value: String) {
@@ -323,6 +390,7 @@ final class TestDOM: DOM.Interactor {
     func removeEventListener(_ node: DOM.Node, event: String, sink: borrowing DOM.EventSink) {
         guard case let .element(data) = node.value.kind else { return }
         data.listeners.remove(event)
+        if event == "blur" { focusHandlers[ObjectIdentifier(node.value)] = nil }
         ops.append(.removeListener(node: label(node), event: event))
     }
 
@@ -355,6 +423,8 @@ final class TestDOM: DOM.Interactor {
 
     func removeChild(_ child: DOM.Node, from parent: DOM.Node) {
         if case let .element(data) = parent.value.kind, let index = data.children.firstIndex(where: { $0 === child.value }) {
+            blurIfFocused(within: child.value)
+            child.value.parent = nil
             data.children.remove(at: index)
             ops.append(.removeChild(parent: label(parent), child: label(child)))
         }
@@ -363,6 +433,7 @@ final class TestDOM: DOM.Interactor {
     func clearChildren(in parent: DOM.Node) {
         guard case let .element(data) = parent.value.kind else { return }
         for child in data.children {
+            blurIfFocused(within: child)
             child.parent = nil
         }
         data.children.removeAll(keepingCapacity: false)
@@ -428,10 +499,15 @@ final class TestDOM: DOM.Interactor {
 
     func runNextFrame() {
         runAllScheduledWork()
-        guard let callback = rafCallbacks.first else { return }
-        rafCallbacks.removeFirst()
-        callback(currentTime * 1000)
+        if !rafCallbacks.isEmpty { rafCallbacks.removeFirst()(currentTime * 1000) }
+        // like browsers, which do this as they render
+        if let activeElement, isInert(activeElement) { blurActiveElement() }
         runAllScheduledWork()
+    }
+
+    /// Makes the running update look slow.
+    func passTime(_ seconds: Double) {
+        currentTime += seconds
     }
 
     func finishAnimations(after seconds: Double = 10) {
