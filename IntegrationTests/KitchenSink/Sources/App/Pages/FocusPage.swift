@@ -8,6 +8,8 @@ struct FocusPage {
                 DemoCase("focus-enum", label: "@FocusState with an enum") { FocusEnumDemo() }
                 DemoCase("focus-bool", label: "@FocusState Bool") { FocusBoolDemo() }
                 DemoCase("focus-inserted", label: "focus a field as it is inserted") { FocusInsertedDemo() }
+                DemoCase("focus-enabled", label: "focus a field as it is enabled") { FocusEnabledDemo() }
+                DemoCase("focus-swapped", label: "keep focus as fields swap") { FocusSwappedDemo() }
             }
         }
     }
@@ -66,7 +68,7 @@ struct FocusEnumDemo {
 
             if showDoubleBind {
                 p {
-                    "Also bound to .first (warns): "
+                    "Also bound to .first: "
                     input(.type(.text))
                         .bindValue($firstText)
                         .focused($focusedField, equals: .first)
@@ -107,6 +109,45 @@ struct FocusInsertedDemo {
                 }
             if isEditing {
                 input(.type(.text)).focused($isFocused)
+            }
+        }
+    }
+}
+
+@View
+struct FocusEnabledDemo {
+    @State var text = ""
+    @FocusState var isFocused: Bool
+
+    var body: some View {
+        div(.class("column")) {
+            p { "Typing three characters disables the field." }
+            input(.type(.text)).attributes(.disabled, when: text.utf8.count >= 3).bindValue($text).focused($isFocused)
+            button(.class("again")) { "Again" }
+                .onClick {
+                    text = ""
+                    isFocused = true
+                }
+        }
+    }
+}
+
+@View
+struct FocusSwappedDemo {
+    @State var isSecond = false
+    @FocusState var isFocused: Bool
+
+    var body: some View {
+        div(.class("column")) {
+            button(.class("swap")) { "Swap" }
+                .onClick {
+                    withAnimation(.linear(duration: 1)) { isSecond.toggle() }
+                    isFocused = true
+                }
+            if isSecond {
+                input(.type(.text), .class("second")).focused($isFocused).transition(.opacity)
+            } else {
+                input(.type(.text), .class("first")).focused($isFocused).transition(.opacity)
             }
         }
     }

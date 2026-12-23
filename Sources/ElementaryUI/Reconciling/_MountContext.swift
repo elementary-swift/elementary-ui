@@ -88,6 +88,10 @@ public struct _MountContext: ~Copyable, ~Escapable {
         registrations.append(.container(container))
     }
 
+    mutating func registerFocusTarget(_ target: any FocusTarget) {
+        registrations.append(.focusTarget(target))
+    }
+
     mutating func registerTransition(_ element: _TransitionElement) {
         precondition(acceptsTransitions)
         registrations.append(.transition(element))
