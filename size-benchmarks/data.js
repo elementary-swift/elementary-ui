@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798117971637,
+  "lastUpdate": 1798203877777,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -17851,6 +17851,53 @@ window.BENCHMARK_DATA = {
           {
             "name": "KeyedRows",
             "value": 138.2,
+            "unit": "kB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Simon Leeb",
+            "username": "sliemeobn",
+            "email": "52261246+sliemeobn@users.noreply.github.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "cb2175ee9218ce3d24c8872c2227a55dfee403c7",
+          "message": "fix focusing inserted elements (#193)",
+          "timestamp": "2026-12-23T19:29:14Z",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/cb2175ee9218ce3d24c8872c2227a55dfee403c7"
+        },
+        "date": 1798203876767,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Animations",
+            "value": 172.33,
+            "unit": "kB"
+          },
+          {
+            "name": "Counter",
+            "value": 99.64,
+            "unit": "kB"
+          },
+          {
+            "name": "HelloWorld",
+            "value": 84.93,
+            "unit": "kB"
+          },
+          {
+            "name": "Inputs",
+            "value": 130.57,
+            "unit": "kB"
+          },
+          {
+            "name": "KeyedRows",
+            "value": 138.21,
             "unit": "kB"
           }
         ]
