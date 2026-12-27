@@ -8,7 +8,7 @@ public struct _ViewContext {
     var functionDepth: Int = 0
 
     // element-pending
-    var elementModifiers: DOMElementModifiers = .init()
+    var elementModifiers: DOMElementModifiers = .none
     var layoutModifier: DOMLayoutModifier?
     var transition: _TransitionState?
 
@@ -16,12 +16,9 @@ public struct _ViewContext {
         !elementModifiers.isEmpty || layoutModifier != nil
     }
 
-    /// Takes what is pending for the nearest elements, other than the transition.
-    mutating func takePendingModifiers() -> _PendingModifiers {
-        let pending = _PendingModifiers(elementModifiers: elementModifiers, layoutModifier: layoutModifier)
-        elementModifiers = .init()
-        layoutModifier = nil
-        return pending
+    /// What is pending for the nearest elements, other than the transition.
+    var pendingModifiers: _PendingModifiers {
+        _PendingModifiers(elementModifiers: elementModifiers, layoutModifier: layoutModifier)
     }
 
     public static var empty: Self {
@@ -38,6 +35,14 @@ extension _ViewContext {
         return context
     }
 
+    /// The context for content below whatever takes the `pendingModifiers`.
+    func withoutPendingModifiers() -> _ViewContext {
+        var context = self
+        context.elementModifiers = .none
+        context.layoutModifier = nil
+        return context
+    }
+
     /// Adds modifiers from further out than the ones already pending.
     func prepending(_ outer: _PendingModifiers) -> _ViewContext {
         var context = self
@@ -49,7 +54,7 @@ extension _ViewContext {
 
 /// The element-pending modifiers of a view, set aside to mount with its content elsewhere.
 struct _PendingModifiers {
-    var elementModifiers: DOMElementModifiers = .init()
+    var elementModifiers: DOMElementModifiers = .none
     var layoutModifier: DOMLayoutModifier?
 
     var isEmpty: Bool {

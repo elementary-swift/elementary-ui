@@ -28,7 +28,19 @@ extension DOMElementModifier {
 }
 
 /// The modifiers of an element, outermost first.
-struct DOMElementModifiers {
+///
+/// Every context copies this list, so it holds a single reference. Most hold no more than one
+/// modifier, which needs no allocation.
+enum DOMElementModifiers {
+    case none
+    case one(Entry)
+    case many([Entry])
+
+    struct Entry {
+        let typeID: ObjectIdentifier
+        let modifier: any DOMElementModifier
+    }
+
     struct Key<Modifier: DOMElementModifier> {
         let typeID: ObjectIdentifier
 
@@ -37,52 +49,97 @@ struct DOMElementModifiers {
         }
     }
 
-    // Modifier counts are typically small (0-5), so linear search probably outperforms hashing anyway.
-    private var keys: [ObjectIdentifier] = []
-    private var values: [any DOMElementModifier] = []
-
     var isEmpty: Bool {
-        keys.isEmpty
+        switch self {
+        case .none: true
+        default: false
+        }
     }
 
-    /// All modifiers of one type, outermost first.
-    subscript<Modifier: DOMElementModifier>(_ key: Key<Modifier>) -> [Modifier] {
-        var result: [Modifier] = []
-        for index in keys.indices where keys[index] == key.typeID {
-            // The key identifies the type, so no dynamic cast is needed.
-            result.append(unsafeDowncast(values[index], to: Modifier.self))
+    var indices: Range<Int> {
+        switch self {
+        case .none: 0..<0
+        case .one: 0..<1
+        case .many(let entries): entries.indices
         }
-        return result
+    }
+
+    private subscript(index: Int) -> Entry {
+        switch self {
+        case .none: preconditionFailure("no modifiers")
+        case .one(let entry): entry
+        case .many(let entries): entries[index]
+        }
+    }
+
+    /// The modifier at `index` if it is of the key's type.
+    subscript<Modifier: DOMElementModifier>(index: Int, as key: Key<Modifier>) -> Modifier? {
+        let entry = self[index]
+        guard entry.typeID == key.typeID else { return nil }
+        // The key identifies the type, so no dynamic cast is needed.
+        return unsafeDowncast(entry.modifier, to: Modifier.self)
     }
 
     func contains<Modifier: DOMElementModifier>(_ key: Key<Modifier>) -> Bool {
-        keys.contains(key.typeID)
+        firstIndex(of: key.typeID) != nil
     }
 
     mutating func append<Modifier: DOMElementModifier>(_ modifier: Modifier) {
-        append(modifier, typeID: Modifier.key.typeID)
+        append(Entry(typeID: Modifier.key.typeID, modifier: modifier))
     }
 
     // inline(never): one copy instead of one in every modified view (code size)
     @inline(never)
-    private mutating func append(_ modifier: any DOMElementModifier, typeID: ObjectIdentifier) {
-        keys.append(typeID)
-        values.append(modifier)
+    private mutating func append(_ entry: Entry) {
+        switch self {
+        case .none:
+            self = .one(entry)
+        case .one(let outer):
+            self = .many([outer, entry])
+        case .many(var entries):
+            self = .none
+            entries.append(entry)
+            self = .many(entries)
+        }
     }
 
     mutating func prepend(_ outer: DOMElementModifiers) {
-        // appending avoids another array specialization (code size)
         var combined = outer
-        for index in keys.indices {
-            combined.append(values[index], typeID: keys[index])
+        for index in indices {
+            combined.append(self[index])
         }
         self = combined
     }
 
     /// Mounts each type once, in reverse order of first appearance.
-    func mount(on node: DOM.Node, _ ctx: inout _MountContext) {
-        for index in keys.indices.reversed() where keys.firstIndex(of: keys[index]) == index {
-            values[keys.lastIndex(of: keys[index])!].mount(node, in: self, &ctx)
+    ///
+    /// `attributes` is the element's own modifier, which mounts in place of the ones it combines with.
+    func mount(on node: DOM.Node, attributes: AttributeModifier?, _ ctx: inout _MountContext) {
+        for index in indices.reversed() {
+            let typeID = self[index].typeID
+            guard firstIndex(of: typeID) == index else { continue }
+
+            if let attributes, typeID == AttributeModifier.key.typeID {
+                attributes.mount(node, in: self, &ctx)
+            } else {
+                self[lastIndex(of: typeID)].modifier.mount(node, in: self, &ctx)
+            }
         }
+    }
+
+    private func firstIndex(of typeID: ObjectIdentifier) -> Int? {
+        for index in indices where self[index].typeID == typeID {
+            return index
+        }
+        return nil
+    }
+
+    /// The index of the innermost modifier of a type that is in the list.
+    private func lastIndex(of typeID: ObjectIdentifier) -> Int {
+        var index = indices.upperBound - 1
+        while self[index].typeID != typeID {
+            index -= 1
+        }
+        return index
     }
 }

@@ -37,14 +37,11 @@ public struct _ElementNode:
             return
         }
 
-        var childContext = copy context
-        let pending = childContext.takePendingModifiers()
-        var modifiers = pending.elementModifiers
-
-        if modifiers.contains(AttributeModifier.key) {
+        var attributeModifier: AttributeModifier?
+        if context.elementModifiers.contains(AttributeModifier.key) {
             let modifier = AttributeModifier(value: attributes)
+            attributeModifier = modifier
             self.attributes = .mountModifier(modifier)
-            modifiers.append(modifier)
         } else {
             self.attributes = .mountInline(
                 attributes,
@@ -54,11 +51,11 @@ public struct _ElementNode:
         }
 
         var childCtx = ctx.childContext()
-        self.child = makeChild(childContext, &childCtx)
-        childCtx.mountInDOMNode(domNode, layoutModifier: pending.layoutModifier)
+        self.child = makeChild(context.withoutPendingModifiers(), &childCtx)
+        childCtx.mountInDOMNode(domNode, layoutModifier: context.layoutModifier)
 
         // after the children, so the slot unmounts them first
-        modifiers.mount(on: domNode, &ctx)
+        context.elementModifiers.mount(on: domNode, attributes: attributeModifier, &ctx)
     }
 
     @inline(never)

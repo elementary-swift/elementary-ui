@@ -3,23 +3,25 @@ import _UTF8Internals
 
 /// Attributes for the elements below it.
 ///
-/// An element adds its own modifier to the ones it takes and mounts only that, so a mounted
-/// modifier belongs to exactly one element. It depends on the others and combines their attributes.
+/// An element creates its own modifier and mounts only that, so a mounted modifier belongs to
+/// exactly one element. It depends on the others and combines their attributes.
 final class AttributeModifier: DependencyNode, DOMElementModifier {
     typealias Value = _AttributeStorage
 
     private var lastValue: Value
     private var mountedNode: DOM.Node?
-    /// The other attributes of the mounted element, outermost first.
-    private var outer: [AttributeModifier] = []
+    /// The modifiers of the mounted element, which do not include this one.
+    private var outer = DOMElementModifiers.none
     private var previousAttributes: _AttributeStorage = .none
     private var isDirty = false
 
     private var combinedValue: Value {
         var combined = lastValue
         // outer attributes apply after inner ones
-        for modifier in outer.reversed() {
-            combined.append(modifier.lastValue)
+        for index in outer.indices.reversed() {
+            if let modifier = outer[index, as: AttributeModifier.key] {
+                combined.append(modifier.lastValue)
+            }
         }
         return combined
     }
@@ -41,11 +43,11 @@ final class AttributeModifier: DependencyNode, DOMElementModifier {
         logTrace("mounting attribute modifier")
         precondition(mountedNode == nil, "attribute modifier mounted twice")
         mountedNode = node
-        outer = modifiers[AttributeModifier.key]
-        // removes this modifier; a slice would still retain it
-        outer.removeLast()
-        for modifier in outer {
-            ctx.addDependency(of: self, on: modifier)
+        outer = copy modifiers
+        for index in outer.indices {
+            if let modifier = outer[index, as: AttributeModifier.key] {
+                ctx.addDependency(of: self, on: modifier)
+            }
         }
         let initialValue = combinedValue
         addHTMLAttributes(initialValue, to: node, using: ctx.dom)
