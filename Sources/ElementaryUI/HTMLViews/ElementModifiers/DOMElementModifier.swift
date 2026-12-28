@@ -56,32 +56,34 @@ enum DOMElementModifiers {
         }
     }
 
-    var indices: Range<Int> {
-        switch self {
-        case .none: 0..<0
-        case .one: 0..<1
-        case .many(let entries): entries.indices
-        }
-    }
-
-    private subscript(index: Int) -> Entry {
-        switch self {
-        case .none: preconditionFailure("no modifiers")
-        case .one(let entry): entry
-        case .many(let entries): entries[index]
-        }
-    }
-
-    /// The modifier at `index` if it is of the key's type.
-    subscript<Modifier: DOMElementModifier>(index: Int, as key: Key<Modifier>) -> Modifier? {
-        let entry = self[index]
-        guard entry.typeID == key.typeID else { return nil }
-        // The key identifies the type, so no dynamic cast is needed.
-        return unsafeDowncast(entry.modifier, to: Modifier.self)
-    }
-
     func contains<Modifier: DOMElementModifier>(_ key: Key<Modifier>) -> Bool {
-        firstIndex(of: key.typeID) != nil
+        withEntries { $0.firstIndex(of: key.typeID) != nil }
+    }
+
+    /// Visits the modifiers of one type, outermost first.
+    @inline(__always)
+    func forEach<Modifier: DOMElementModifier>(_ key: Key<Modifier>, _ body: (Modifier) -> Void) {
+        // The key identifies the type, so no dynamic cast is needed.
+        forEach(key.typeID, reversed: false) { body(unsafeDowncast($0, to: Modifier.self)) }
+    }
+
+    /// Visits the modifiers of one type, innermost first.
+    @inline(__always)
+    func forEachReversed<Modifier: DOMElementModifier>(_ key: Key<Modifier>, _ body: (Modifier) -> Void) {
+        forEach(key.typeID, reversed: true) { body(unsafeDowncast($0, to: Modifier.self)) }
+    }
+
+    // inline(never): one copy for all modifier types (code size)
+    @inline(never)
+    private func forEach(_ typeID: ObjectIdentifier, reversed: Bool, _ body: (any DOMElementModifier) -> Void) {
+        withEntries { entries in
+            for offset in entries.indices {
+                let index = reversed ? entries.count - 1 - offset : offset
+                if entries[unchecked: index].typeID == typeID {
+                    body(entries[unchecked: index].modifier)
+                }
+            }
+        }
     }
 
     mutating func append<Modifier: DOMElementModifier>(_ modifier: Modifier) {
@@ -105,8 +107,10 @@ enum DOMElementModifiers {
 
     mutating func prepend(_ outer: DOMElementModifiers) {
         var combined = outer
-        for index in indices {
-            combined.append(self[index])
+        withEntries { entries in
+            for index in entries.indices {
+                combined.append(entries[unchecked: index])
+            }
         }
         self = combined
     }
@@ -115,31 +119,45 @@ enum DOMElementModifiers {
     ///
     /// `attributes` is the element's own modifier, which mounts in place of the ones it combines with.
     func mount(on node: DOM.Node, attributes: AttributeModifier?, _ ctx: inout _MountContext) {
-        for index in indices.reversed() {
-            let typeID = self[index].typeID
-            guard firstIndex(of: typeID) == index else { continue }
+        withEntries { entries in
+            for index in entries.indices.reversed() {
+                let typeID = entries[unchecked: index].typeID
+                guard entries.firstIndex(of: typeID) == index else { continue }
 
-            if let attributes, typeID == AttributeModifier.key.typeID {
-                attributes.mount(node, in: self, &ctx)
-            } else {
-                self[lastIndex(of: typeID)].modifier.mount(node, in: self, &ctx)
+                if let attributes, typeID == AttributeModifier.key.typeID {
+                    attributes.mount(node, in: self, &ctx)
+                } else {
+                    entries.last(of: typeID).mount(node, in: self, &ctx)
+                }
             }
         }
     }
 
-    private func firstIndex(of typeID: ObjectIdentifier) -> Int? {
-        for index in indices where self[index].typeID == typeID {
+    // inline(never): inlined, `body` is repeated for every case (code size)
+    @inline(never)
+    private func withEntries<Result>(_ body: (Span<Entry>) -> Result) -> Result {
+        switch self {
+        case .none: body(Span())
+        case .one(let entry): body(CollectionOfOne(entry).span)
+        case .many(let entries): body(entries.span)
+        }
+    }
+}
+
+private extension Span<DOMElementModifiers.Entry> {
+    func firstIndex(of typeID: ObjectIdentifier) -> Int? {
+        for index in indices where self[unchecked: index].typeID == typeID {
             return index
         }
         return nil
     }
 
-    /// The index of the innermost modifier of a type that is in the list.
-    private func lastIndex(of typeID: ObjectIdentifier) -> Int {
-        var index = indices.upperBound - 1
+    /// The innermost modifier of a type that is in the list.
+    func last(of typeID: ObjectIdentifier) -> any DOMElementModifier {
+        var index = count - 1
         while self[index].typeID != typeID {
             index -= 1
         }
-        return index
+        return self[index].modifier
     }
 }

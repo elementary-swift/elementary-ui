@@ -18,11 +18,7 @@ final class AttributeModifier: DependencyNode, DOMElementModifier {
     private var combinedValue: Value {
         var combined = lastValue
         // outer attributes apply after inner ones
-        for index in outer.indices.reversed() {
-            if let modifier = outer[index, as: AttributeModifier.key] {
-                combined.append(modifier.lastValue)
-            }
-        }
+        outer.forEachReversed(AttributeModifier.key) { combined.append($0.lastValue) }
         return combined
     }
 
@@ -44,11 +40,7 @@ final class AttributeModifier: DependencyNode, DOMElementModifier {
         precondition(mountedNode == nil, "attribute modifier mounted twice")
         mountedNode = node
         outer = copy modifiers
-        for index in outer.indices {
-            if let modifier = outer[index, as: AttributeModifier.key] {
-                ctx.addDependency(of: self, on: modifier)
-            }
-        }
+        outer.forEach(AttributeModifier.key) { ctx.addDependency(of: self, on: $0) }
         let initialValue = combinedValue
         addHTMLAttributes(initialValue, to: node, using: ctx.dom)
         previousAttributes = initialValue

@@ -13,8 +13,7 @@ final class OpacityModifier: DOMElementModifier {
 
     func mount(_ node: DOM.Node, in modifiers: borrowing DOMElementModifiers, _ ctx: inout _MountContext) {
         var layers: [CSSValueSource<CSSOpacity>.Instance] = []
-        for index in modifiers.indices {
-            guard let modifier = modifiers[index, as: OpacityModifier.key] else { continue }
+        modifiers.forEach(OpacityModifier.key) { modifier in
             layers.append(modifier.value.makeInstance(&ctx))
         }
         ctx.registerUnmount(MountedStyleModifier(node, layers, &ctx))

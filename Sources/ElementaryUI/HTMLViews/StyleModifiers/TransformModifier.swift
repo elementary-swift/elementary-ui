@@ -24,8 +24,7 @@ final class TransformModifier: DOMElementModifier {
 
     func mount(_ node: DOM.Node, in modifiers: borrowing DOMElementModifiers, _ ctx: inout _MountContext) {
         var layers: [AnyCSSAnimatedValueInstance<CSSTransform>] = []
-        for index in modifiers.indices {
-            guard let modifier = modifiers[index, as: TransformModifier.key] else { continue }
+        modifiers.forEach(TransformModifier.key) { modifier in
             layers.append(AnyCSSAnimatedValueInstance(modifier.value.makeInstance(&ctx)))
         }
         ctx.registerUnmount(MountedStyleModifier(node, layers, &ctx))

@@ -31,9 +31,7 @@ final class EventHandlerModifier<Config: _DOMEventHandlerConfig>: DOMElementModi
             return
         }
 
-        for index in modifiers.indices.reversed() {
-            modifiers[index, as: EventHandlerModifier.key]?.value(event)
-        }
+        modifiers.forEachReversed(EventHandlerModifier.key) { $0.value(event) }
     }
 }
 
@@ -85,9 +83,7 @@ extension EventActionModifier {
 
         init(_ node: DOM.Node, _ modifiers: DOMElementModifiers, _ ctx: inout _MountContext) {
             let sink = ctx.dom.makeEventSink {
-                for index in modifiers.indices.reversed() {
-                    modifiers[index, as: EventActionModifier.key]?.value()
-                }
+                modifiers.forEachReversed(EventActionModifier.key) { $0.value() }
             }
 
             ctx.dom.addEventListener(node, event: Config.name, sink: sink)

@@ -63,7 +63,7 @@ private struct ModifierProbe: View {
         context: borrowing _ViewContext,
         ctx: inout _MountContext
     ) -> _MountedNode {
-        view.captured.modifier = context.elementModifiers[0, as: AttributeModifier.key]
+        context.elementModifiers.forEach(AttributeModifier.key) { view.captured.modifier = $0 }
         return _MountedNode()
     }
 
