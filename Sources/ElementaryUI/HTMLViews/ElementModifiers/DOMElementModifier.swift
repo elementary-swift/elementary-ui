@@ -116,19 +116,13 @@ enum DOMElementModifiers {
     }
 
     /// Mounts each type once, in reverse order of first appearance.
-    ///
-    /// `attributes` is the element's own modifier, which mounts in place of the ones it combines with.
-    func mount(on node: DOM.Node, attributes: AttributeModifier?, _ ctx: inout _MountContext) {
+    func mount(on node: DOM.Node, _ ctx: inout _MountContext) {
         withEntries { entries in
             for index in entries.indices.reversed() {
                 let typeID = entries[unchecked: index].typeID
                 guard entries.firstIndex(of: typeID) == index else { continue }
 
-                if let attributes, typeID == AttributeModifier.key.typeID {
-                    attributes.mount(node, in: self, &ctx)
-                } else {
-                    entries.last(of: typeID).mount(node, in: self, &ctx)
-                }
+                entries.last(of: typeID).mount(node, in: self, &ctx)
             }
         }
     }
