@@ -11,7 +11,7 @@ struct ElementContextModifier<Modifier: DOMElementModifier>: ContextModifier {
     ) -> MountedState {
         let elementModifier = Modifier(value: modifier.value)
 
-        context.elementModifiers.append(elementModifier)
+        context.elementModifiers.addInnermost(elementModifier)
         return elementModifier
     }
 

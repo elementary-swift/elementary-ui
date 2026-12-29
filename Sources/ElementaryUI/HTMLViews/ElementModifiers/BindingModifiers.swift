@@ -14,10 +14,8 @@ final class BindingModifier<Configuration>: DependencyNode, DOMElementModifier w
         invalidateDependents(&tx)
     }
 
-    func mount(_ node: DOM.Node, in modifiers: borrowing DOMElementModifiers, _ ctx: inout _MountContext) {
-        let instance = MountedInstance(node, self, &ctx)
-        ctx.addDependency(of: instance, on: self)
-        ctx.registerUnmount(instance)
+    static func mount(_ modifiers: ModifierStack<BindingModifier>, on node: DOM.Node, _ ctx: inout _MountContext) {
+        ctx.registerUnmount(MountedInstance(on: node, modifier: modifiers.innermost, &ctx))
     }
 
     static func serverAttributes(for value: Value) -> _AttributeStorage {
@@ -35,11 +33,12 @@ extension BindingModifier {
         private var lastValue: Configuration.Value
         private var isDirty = true
 
-        init(_ node: DOM.Node, _ modifier: BindingModifier, _ ctx: inout _MountContext) {
+        init(on node: DOM.Node, modifier: BindingModifier, _ ctx: inout _MountContext) {
             self.modifier = modifier
             self.accessor = ctx.dom.makePropertyAccessor(node, name: Configuration.propertyName)
             self.lastValue = modifier.binding.wrappedValue
             super.init()
+            ctx.addDependency(of: self, on: modifier)
 
             let sink = ctx.dom.makeEventSink { [self] in readElement() }
             ctx.dom.addEventListener(node, event: Configuration.eventName, sink: sink)

@@ -11,11 +11,11 @@ final class OpacityModifier: DOMElementModifier {
         self.value.updateValue(value, &tx)
     }
 
-    func mount(_ node: DOM.Node, in modifiers: borrowing DOMElementModifiers, _ ctx: inout _MountContext) {
+    static func mount(_ modifiers: ModifierStack<OpacityModifier>, on node: DOM.Node, _ ctx: inout _MountContext) {
         var layers: [CSSValueSource<CSSOpacity>.Instance] = []
-        modifiers.forEach(OpacityModifier.key) { modifier in
+        modifiers.forEach(.fromOutermost) { modifier in
             layers.append(modifier.value.makeInstance(&ctx))
         }
-        ctx.registerUnmount(MountedStyleModifier(node, layers, &ctx))
+        ctx.registerUnmount(MountedStyleModifier(on: node, layers: layers, &ctx))
     }
 }

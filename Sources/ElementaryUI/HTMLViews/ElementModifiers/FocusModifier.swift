@@ -15,10 +15,8 @@ final class FocusModifier<FocusValue: Hashable>: DependencyNode, DOMElementModif
         invalidateDependents(&tx)
     }
 
-    func mount(_ node: DOM.Node, in modifiers: borrowing DOMElementModifiers, _ ctx: inout _MountContext) {
-        let instance = MountedInstance(node, self, &ctx)
-        ctx.addDependency(of: instance, on: self)
-        ctx.registerFocusTarget(instance)
+    static func mount(_ modifiers: ModifierStack<FocusModifier>, on node: DOM.Node, _ ctx: inout _MountContext) {
+        ctx.registerFocusTarget(MountedInstance(on: node, modifier: modifiers.innermost, &ctx))
     }
 }
 
@@ -50,13 +48,15 @@ extension FocusModifier {
         private let node: DOM.Node
         private var accessor: DOM.FocusAccessor?
 
-        init(_ node: DOM.Node, _ modifier: FocusModifier, _ ctx: inout _MountContext) {
+        init(on node: DOM.Node, modifier: FocusModifier, _ ctx: inout _MountContext) {
             self.modifier = modifier
             self.value = modifier.binding.value
             self.storage = modifier.binding.storage
             self.node = node
             self.scheduler = ctx.scheduler
             super.init()
+            ctx.addDependency(of: self, on: modifier)
+
             // the cycle through the accessor is broken in unmount
             self.accessor = ctx.dom.makeFocusAccessor(node) { [self] event in
                 switch event {

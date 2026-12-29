@@ -16,13 +16,13 @@ final class AttributeModifier: DependencyNode, DOMElementModifier {
     }
 
     /// Nothing to do: the element combines these with its own attributes, see ``MountedAttributes``.
-    func mount(_ node: DOM.Node, in modifiers: borrowing DOMElementModifiers, _ ctx: inout _MountContext) {}
+    static func mount(_ modifiers: ModifierStack<AttributeModifier>, on node: DOM.Node, _ ctx: inout _MountContext) {}
 }
 
 /// The attributes of an element combined with those of its modifiers.
 final class MountedAttributes: DependencyNode {
     private let node: DOM.Node
-    private let modifiers: DOMElementModifiers
+    private let modifiers: ModifierStack<AttributeModifier>
     private var value: _AttributeStorage
     private var lastApplied: _AttributeStorage = .none
     private var isDirty = false
@@ -30,17 +30,17 @@ final class MountedAttributes: DependencyNode {
     private var combinedValue: _AttributeStorage {
         var combined = value
         // outer attributes apply after inner ones
-        modifiers.forEachReversed(AttributeModifier.key) { combined.append($0.value) }
+        modifiers.forEach(.fromInnermost) { combined.append($0.value) }
         return combined
     }
 
-    init(_ value: _AttributeStorage, on node: DOM.Node, modifiers: DOMElementModifiers, _ ctx: inout _MountContext) {
+    init(_ value: _AttributeStorage, on node: DOM.Node, modifiers: ModifierStack<AttributeModifier>, _ ctx: inout _MountContext) {
         self.node = node
         self.modifiers = modifiers
         self.value = value
         super.init()
 
-        modifiers.forEach(AttributeModifier.key) { ctx.addDependency(of: self, on: $0) }
+        modifiers.forEach(.fromOutermost) { ctx.addDependency(of: self, on: $0) }
         lastApplied = combinedValue
         addHTMLAttributes(lastApplied, to: node, using: ctx.dom)
     }

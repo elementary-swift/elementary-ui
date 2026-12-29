@@ -1,16 +1,14 @@
 protocol DOMElementModifier: AnyObject {
     associatedtype Value
 
-    static var key: DOMElementModifiers.Key<Self> { get }
-
     init(value: consuming Value)
     func updateValue(_ value: consuming Value, _ tx: inout _TransactionContext)
 
-    /// Mounts on `node`, registering any unmount work on `ctx`.
-    ///
-    /// Called once per type, on the innermost modifier. It finds the others of its type in `modifiers`
-    /// and either combines with them or, like bindings and focus, replaces them.
-    func mount(_ node: DOM.Node, in modifiers: borrowing DOMElementModifiers, _ ctx: inout _MountContext)
+    /// Mounts all modifiers of this type on `node`, registering any unmount work on `ctx`.
+    static func mount(_ modifiers: ModifierStack<Self>, on node: DOM.Node, _ ctx: inout _MountContext)
+
+    /// Calls the static `mount`, which the type-erased list cannot do itself.
+    func mountStack(from modifiers: DOMElementModifiers, on node: DOM.Node, _ ctx: inout _MountContext)
 
     /// The attributes this modifier adds to its element when rendered on the server.
     /// TODO: this will ideally be replaced once we have an upstream Elementary element modifier API.
@@ -22,8 +20,30 @@ extension DOMElementModifier {
 }
 
 extension DOMElementModifier {
-    static var key: DOMElementModifiers.Key<Self> {
-        DOMElementModifiers.Key(Self.self)
+    func mountStack(from modifiers: DOMElementModifiers, on node: DOM.Node, _ ctx: inout _MountContext) {
+        Self.mount(ModifierStack(modifiers), on: node, &ctx)
+    }
+}
+
+/// The modifiers of one type on an element. Has at least one.
+struct ModifierStack<Modifier: DOMElementModifier> {
+    enum Direction { case fromInnermost, fromOutermost }
+
+    private let modifiers: DOMElementModifiers
+
+    fileprivate init(_ modifiers: DOMElementModifiers) {
+        self.modifiers = modifiers
+    }
+
+    var innermost: Modifier {
+        unsafeDowncast(modifiers.innermost(of: ObjectIdentifier(Modifier.self)), to: Modifier.self)
+    }
+
+    @inline(__always)
+    func forEach(_ direction: Direction, _ body: (Modifier) -> Void) {
+        modifiers.forEach(ObjectIdentifier(Modifier.self), reversed: direction == .fromInnermost) {
+            body(unsafeDowncast($0, to: Modifier.self))
+        }
     }
 }
 
@@ -41,14 +61,6 @@ enum DOMElementModifiers {
         let modifier: any DOMElementModifier
     }
 
-    struct Key<Modifier: DOMElementModifier> {
-        let typeID: ObjectIdentifier
-
-        init(_: Modifier.Type) {
-            typeID = ObjectIdentifier(Modifier.self)
-        }
-    }
-
     var isEmpty: Bool {
         switch self {
         case .none: true
@@ -56,26 +68,22 @@ enum DOMElementModifiers {
         }
     }
 
-    func contains<Modifier: DOMElementModifier>(_ key: Key<Modifier>) -> Bool {
-        withEntries { $0.firstIndex(of: key.typeID) != nil }
+    /// The modifiers of one type, or nil if there are none.
+    func stack<Modifier: DOMElementModifier>(of type: Modifier.Type) -> ModifierStack<Modifier>? {
+        contains(ObjectIdentifier(type)) ? ModifierStack(self) : nil
     }
 
-    /// Visits the modifiers of one type, outermost first.
-    @inline(__always)
-    func forEach<Modifier: DOMElementModifier>(_ key: Key<Modifier>, _ body: (Modifier) -> Void) {
-        // The key identifies the type, so no dynamic cast is needed.
-        forEach(key.typeID, reversed: false) { body(unsafeDowncast($0, to: Modifier.self)) }
+    private func contains(_ typeID: ObjectIdentifier) -> Bool {
+        withEntries { $0.firstIndex(of: typeID) != nil }
     }
 
-    /// Visits the modifiers of one type, innermost first.
-    @inline(__always)
-    func forEachReversed<Modifier: DOMElementModifier>(_ key: Key<Modifier>, _ body: (Modifier) -> Void) {
-        forEach(key.typeID, reversed: true) { body(unsafeDowncast($0, to: Modifier.self)) }
+    fileprivate func innermost(of typeID: ObjectIdentifier) -> any DOMElementModifier {
+        withEntries { $0.innermost(of: typeID) }
     }
 
     // inline(never): one copy for all modifier types (code size)
     @inline(never)
-    private func forEach(_ typeID: ObjectIdentifier, reversed: Bool, _ body: (any DOMElementModifier) -> Void) {
+    fileprivate func forEach(_ typeID: ObjectIdentifier, reversed: Bool, _ body: (any DOMElementModifier) -> Void) {
         withEntries { entries in
             for offset in entries.indices {
                 let index = reversed ? entries.count - 1 - offset : offset
@@ -86,13 +94,13 @@ enum DOMElementModifiers {
         }
     }
 
-    mutating func append<Modifier: DOMElementModifier>(_ modifier: Modifier) {
-        append(Entry(typeID: Modifier.key.typeID, modifier: modifier))
+    mutating func addInnermost<Modifier: DOMElementModifier>(_ modifier: Modifier) {
+        addInnermost(Entry(typeID: ObjectIdentifier(Modifier.self), modifier: modifier))
     }
 
     // inline(never): one copy instead of one in every modified view (code size)
     @inline(never)
-    private mutating func append(_ entry: Entry) {
+    private mutating func addInnermost(_ entry: Entry) {
         switch self {
         case .none:
             self = .one(entry)
@@ -105,11 +113,11 @@ enum DOMElementModifiers {
         }
     }
 
-    mutating func prepend(_ outer: DOMElementModifiers) {
+    mutating func addOutermost(contentsOf outer: DOMElementModifiers) {
         var combined = outer
         withEntries { entries in
             for index in entries.indices {
-                combined.append(entries[unchecked: index])
+                combined.addInnermost(entries[unchecked: index])
             }
         }
         self = combined
@@ -122,7 +130,7 @@ enum DOMElementModifiers {
                 let typeID = entries[unchecked: index].typeID
                 guard entries.firstIndex(of: typeID) == index else { continue }
 
-                entries.last(of: typeID).mount(node, in: self, &ctx)
+                entries[unchecked: index].modifier.mountStack(from: self, on: node, &ctx)
             }
         }
     }
@@ -147,7 +155,7 @@ private extension Span<DOMElementModifiers.Entry> {
     }
 
     /// The innermost modifier of a type that is in the list.
-    func last(of typeID: ObjectIdentifier) -> any DOMElementModifier {
+    func innermost(of typeID: ObjectIdentifier) -> any DOMElementModifier {
         var index = count - 1
         while self[index].typeID != typeID {
             index -= 1

@@ -183,7 +183,7 @@ public struct _MountContext: ~Copyable, ~Escapable {
             domNode: domNode,
             scheduler: scheduler,
             layoutNodes: layoutNodes.take(),
-            layoutObserver: layoutModifier?.mount(domNode, &self),
+            layoutObserver: layoutModifier?.mount(on: domNode, &self),
             ownsAllChildren: ownsAllChildren
         )
 

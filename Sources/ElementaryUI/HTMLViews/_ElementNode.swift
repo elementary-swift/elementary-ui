@@ -71,7 +71,7 @@ struct _ElementAttributes {
         modifiers: DOMElementModifiers,
         _ ctx: inout _MountContext
     ) -> Self {
-        if modifiers.contains(AttributeModifier.key) {
+        if let modifiers = modifiers.stack(of: AttributeModifier.self) {
             return Self(storage: .combined(MountedAttributes(attributes, on: node, modifiers: modifiers, &ctx)))
         }
         addHTMLAttributes(attributes, to: node, using: ctx.dom)

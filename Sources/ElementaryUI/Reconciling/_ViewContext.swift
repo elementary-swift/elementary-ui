@@ -43,10 +43,9 @@ extension _ViewContext {
         return context
     }
 
-    /// Adds modifiers from further out than the ones already pending.
-    func prepending(_ outer: _PendingModifiers) -> _ViewContext {
+    func addingOuterModifiers(_ outer: _PendingModifiers) -> _ViewContext {
         var context = self
-        context.elementModifiers.prepend(outer.elementModifiers)
+        context.elementModifiers.addOutermost(contentsOf: outer.elementModifiers)
         context.layoutModifier = context.layoutModifier ?? outer.layoutModifier
         return context
     }

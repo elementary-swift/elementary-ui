@@ -11,7 +11,7 @@ extension _AttributedContent: _Mountable where Content: _Mountable {
         let attributeModifier = AttributeModifier(value: view._attributes)
 
         var context = copy context
-        context.elementModifiers.append(attributeModifier)
+        context.elementModifiers.addInnermost(attributeModifier)
 
         let child = Content._makeNode(view.content, context: context, ctx: &ctx)
         return _MountedNode(state: _AttributedContentState(modifier: attributeModifier), child: child)

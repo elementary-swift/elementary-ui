@@ -20,12 +20,12 @@ final class FilterModifier: DOMElementModifier {
         }
     }
 
-    func mount(_ node: DOM.Node, in modifiers: borrowing DOMElementModifiers, _ ctx: inout _MountContext) {
+    static func mount(_ modifiers: ModifierStack<FilterModifier>, on node: DOM.Node, _ ctx: inout _MountContext) {
         var layers: [AnyCSSAnimatedValueInstance<CSSFilter>] = []
-        modifiers.forEach(FilterModifier.key) { modifier in
-            layers.append(AnyCSSAnimatedValueInstance(modifier.value.makeInstance(&ctx)))
+        modifiers.forEach(.fromOutermost) { modifier in
+            layers.append(modifier.value.makeInstance(&ctx))
         }
-        ctx.registerUnmount(MountedStyleModifier(node, layers, &ctx))
+        ctx.registerUnmount(MountedStyleModifier(on: node, layers: layers, &ctx))
     }
 }
 

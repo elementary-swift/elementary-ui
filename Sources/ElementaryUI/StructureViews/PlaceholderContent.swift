@@ -10,7 +10,7 @@ class PlaceholderContent: Unmountable {
     private static let inlineID: InstanceID = -1
 
     /// Mounts with every instance, around the modifiers applied to the placeholder.
-    final var pendingModifiers = _PendingModifiers()
+    final var outerModifiers = _PendingModifiers()
 
     final private var inlineInstance: UniqueAny?
     // Slot indices are the instance IDs; unmounted slots are reused.
@@ -45,9 +45,9 @@ class PlaceholderContent: Unmountable {
 
     final func mountInstance(context: borrowing _ViewContext, ctx: inout _MountContext) {
         let instance =
-            pendingModifiers.isEmpty
+            outerModifiers.isEmpty
             ? makeInstance(context: context, ctx: &ctx)
-            : makeInstance(context: context.prepending(pendingModifiers), ctx: &ctx)
+            : makeInstance(context: context.addingOuterModifiers(outerModifiers), ctx: &ctx)
 
         if inlineInstance == nil {
             inlineInstance = .some(instance)

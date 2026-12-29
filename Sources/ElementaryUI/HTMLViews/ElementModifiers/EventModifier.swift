@@ -19,19 +19,19 @@ final class EventHandlerModifier<Config: _DOMEventHandlerConfig>: DOMElementModi
         self.value = value
     }
 
-    func mount(_ node: DOM.Node, in modifiers: borrowing DOMElementModifiers, _ ctx: inout _MountContext) {
+    static func mount(_ modifiers: ModifierStack<EventHandlerModifier>, on node: DOM.Node, _ ctx: inout _MountContext) {
         logTrace("mounting event modifier")
-        let instance = MountedInstance(node, copy modifiers, &ctx)
+        let instance = MountedInstance(on: node, modifiers: modifiers, &ctx)
         ctx.registerUnmount(instance)
     }
 
-    private static func handleEvent(_ event: DOM.Event, _ modifiers: DOMElementModifiers) {
+    private static func handleEvent(_ event: DOM.Event, modifiers: ModifierStack<EventHandlerModifier>) {
         guard let event = Config.Event(raw: event) else {
             logWarning("Unexpected event type for \(Config.name)")
             return
         }
 
-        modifiers.forEachReversed(EventHandlerModifier.key) { $0.value(event) }
+        modifiers.forEach(.fromInnermost) { $0.value(event) }
     }
 }
 
@@ -39,9 +39,9 @@ extension EventHandlerModifier {
     final class MountedInstance: Unmountable {
         private var sink: DOM.EventSink?
 
-        init(_ node: DOM.Node, _ modifiers: DOMElementModifiers, _ ctx: inout _MountContext) {
+        init(on node: DOM.Node, modifiers: ModifierStack<EventHandlerModifier>, _ ctx: inout _MountContext) {
             let sink = ctx.dom.makeEventSink { event in
-                EventHandlerModifier.handleEvent(event, modifiers)
+                EventHandlerModifier.handleEvent(event, modifiers: modifiers)
             }
 
             ctx.dom.addEventListener(node, event: Config.name, sink: sink)
@@ -70,9 +70,9 @@ final class EventActionModifier<Config: _DOMEventConfig>: DOMElementModifier {
         self.value = value
     }
 
-    func mount(_ node: DOM.Node, in modifiers: borrowing DOMElementModifiers, _ ctx: inout _MountContext) {
+    static func mount(_ modifiers: ModifierStack<EventActionModifier>, on node: DOM.Node, _ ctx: inout _MountContext) {
         logTrace("mounting event action modifier")
-        let instance = MountedInstance(node, copy modifiers, &ctx)
+        let instance = MountedInstance(on: node, modifiers: modifiers, &ctx)
         ctx.registerUnmount(instance)
     }
 }
@@ -81,9 +81,9 @@ extension EventActionModifier {
     final class MountedInstance: Unmountable {
         private var sink: DOM.EventSink?
 
-        init(_ node: DOM.Node, _ modifiers: DOMElementModifiers, _ ctx: inout _MountContext) {
+        init(on node: DOM.Node, modifiers: ModifierStack<EventActionModifier>, _ ctx: inout _MountContext) {
             let sink = ctx.dom.makeEventSink {
-                modifiers.forEachReversed(EventActionModifier.key) { $0.value() }
+                modifiers.forEach(.fromInnermost) { $0.value() }
             }
 
             ctx.dom.addEventListener(node, event: Config.name, sink: sink)
