@@ -112,6 +112,10 @@ jobs:
           cache-dependency-path: IntegrationTests/pnpm-lock.yaml
       - name: Install Swift WASM SDK
         run: swift sdk install ${{ env.WASM_SDK_URL }} --checksum ${{ env.WASM_SDK_CHECKSUM }}
+      - name: Install wasm-opt
+        uses: phi-ag/setup-binaryen@v1
+        with:
+          version: "123"
       - name: Install dependencies
         working-directory: IntegrationTests
         run: pnpm install --frozen-lockfile
