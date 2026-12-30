@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798054708391,
+  "lastUpdate": 1798628352079,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -7845,6 +7845,90 @@ window.BENCHMARK_DATA = {
           {
             "name": "09_clear1k_x8",
             "value": 29.59,
+            "unit": "ms"
+          },
+          {
+            "name": "21_ready-memory",
+            "value": 1.04,
+            "unit": "MB"
+          },
+          {
+            "name": "22_run-memory",
+            "value": 1.85,
+            "unit": "MB"
+          },
+          {
+            "name": "25_run-clear-memory",
+            "value": 1.35,
+            "unit": "MB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "52261246+sliemeobn@users.noreply.github.com",
+            "name": "Simon Leeb",
+            "username": "sliemeobn"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "2e65994a2da596dd1d3bdb378222c75dba77ceb7",
+          "message": "Fix modifiers on views whose transition adds elements (#195)\n\n* fix modifiers attaching to transition wrapper elements\n\n* make element modifier lists leaner\n\n* walk element modifiers through spans\n\n* let elements own their combined attributes\n\n* mount element modifiers as typed stacks\n\n* let placeholder content hold transition modifiers",
+          "timestamp": "2026-12-30T11:47:50+01:00",
+          "tree_id": "6696affabbab4f93f9e301df3e096d4f58bdc2b6",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/2e65994a2da596dd1d3bdb378222c75dba77ceb7"
+        },
+        "date": 1798628351205,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "01_run1k",
+            "value": 98.26,
+            "unit": "ms"
+          },
+          {
+            "name": "02_replace1k",
+            "value": 113.8,
+            "unit": "ms"
+          },
+          {
+            "name": "03_update10th1k_x16",
+            "value": 207.39,
+            "unit": "ms"
+          },
+          {
+            "name": "04_select1k",
+            "value": 11.81,
+            "unit": "ms"
+          },
+          {
+            "name": "05_swap1k",
+            "value": 56.52,
+            "unit": "ms"
+          },
+          {
+            "name": "06_remove-one-1k",
+            "value": 40.48,
+            "unit": "ms"
+          },
+          {
+            "name": "07_create10k",
+            "value": 1099.31,
+            "unit": "ms"
+          },
+          {
+            "name": "08_create1k-after1k_x2",
+            "value": 115.55,
+            "unit": "ms"
+          },
+          {
+            "name": "09_clear1k_x8",
+            "value": 57.7,
             "unit": "ms"
           },
           {
