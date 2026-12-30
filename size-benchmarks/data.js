@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798554740797,
+  "lastUpdate": 1798628148869,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -18086,6 +18086,55 @@ window.BENCHMARK_DATA = {
           {
             "name": "KeyedRows",
             "value": 138.21,
+            "unit": "kB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "52261246+sliemeobn@users.noreply.github.com",
+            "name": "Simon Leeb",
+            "username": "sliemeobn"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "2e65994a2da596dd1d3bdb378222c75dba77ceb7",
+          "message": "Fix modifiers on views whose transition adds elements (#195)\n\n* fix modifiers attaching to transition wrapper elements\n\n* make element modifier lists leaner\n\n* walk element modifiers through spans\n\n* let elements own their combined attributes\n\n* mount element modifiers as typed stacks\n\n* let placeholder content hold transition modifiers",
+          "timestamp": "2026-12-30T11:47:50+01:00",
+          "tree_id": "6696affabbab4f93f9e301df3e096d4f58bdc2b6",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/2e65994a2da596dd1d3bdb378222c75dba77ceb7"
+        },
+        "date": 1798628148288,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Animations",
+            "value": 170.5,
+            "unit": "kB"
+          },
+          {
+            "name": "Counter",
+            "value": 98.18,
+            "unit": "kB"
+          },
+          {
+            "name": "HelloWorld",
+            "value": 83.16,
+            "unit": "kB"
+          },
+          {
+            "name": "Inputs",
+            "value": 128.66,
+            "unit": "kB"
+          },
+          {
+            "name": "KeyedRows",
+            "value": 136.51,
             "unit": "kB"
           }
         ]
