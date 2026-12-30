@@ -9,6 +9,10 @@ class PlaceholderContent: Unmountable {
 
     private static let inlineID: InstanceID = -1
 
+    // Mount with every instance, around the modifiers applied to the placeholder.
+    final private var heldElementModifiers: DOMElementModifiers = .none
+    final private var heldLayoutModifier: DOMLayoutModifier?
+
     final private var inlineInstance: UniqueAny?
     // Slot indices are the instance IDs; unmounted slots are reused.
     final private var additionalInstances = UniqueArray<UniqueAny?>()
@@ -40,8 +44,27 @@ class PlaceholderContent: Unmountable {
     }
     #endif
 
+    /// Holds the pending modifiers of `context` for the content, wherever it mounts.
+    /// Returns the context for the body around it.
+    final func holdModifiers(from context: borrowing _ViewContext) -> _ViewContext {
+        heldElementModifiers = context.elementModifiers
+        heldLayoutModifier = context.layoutModifier
+        return context.withoutPendingModifiers()
+    }
+
+    private final func addingHeldModifiers(to context: borrowing _ViewContext) -> _ViewContext {
+        var context = copy context
+        context.elementModifiers.addOutermost(contentsOf: heldElementModifiers)
+        context.layoutModifier = context.layoutModifier ?? heldLayoutModifier
+        return context
+    }
+
     final func mountInstance(context: borrowing _ViewContext, ctx: inout _MountContext) {
-        let instance = makeInstance(context: context, ctx: &ctx)
+        let instance =
+            heldElementModifiers.isEmpty && heldLayoutModifier == nil
+            ? makeInstance(context: context, ctx: &ctx)
+            : makeInstance(context: addingHeldModifiers(to: context), ctx: &ctx)
+
         if inlineInstance == nil {
             inlineInstance = .some(instance)
             ctx.registerUnmount(self)

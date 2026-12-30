@@ -114,7 +114,16 @@ final class _MountedTransitionElement: _TransitionElement {
         let phase: TransitionPhase = ctx.transaction.disablesAnimation ? .identity : .willAppear
         self.transition = transition
         self.phase = phase
-        self.body = _AnyTransitionNode(transition.value, phase: phase, content: content, context: context, ctx: &ctx)
+
+        // The modifiers belong to the content, not to elements the body adds.
+        let bodyContext = content.holdModifiers(from: context)
+        self.body = _AnyTransitionNode(
+            transition.value,
+            phase: phase,
+            content: content,
+            context: bodyContext,
+            ctx: &ctx
+        )
         super.init(content: content)
         ctx.registerTransition(self)
 

@@ -1,13 +1,10 @@
 final class FilterModifier: DOMElementModifier {
     typealias Value = CSSFilter.AnyFunction
 
-    let upstream: FilterModifier?
-
     var value: CSSFilter.AnyFunction.ValueSource
 
-    init(value: consuming Value, upstream: borrowing DOMElementModifiers, ctx: inout _MountContext) {
+    init(value: consuming Value) {
         self.value = value.makeSource()
-        self.upstream = upstream[FilterModifier.key]
     }
 
     func updateValue(_ value: consuming Value, _ tx: inout _TransactionContext) {
@@ -23,18 +20,12 @@ final class FilterModifier: DOMElementModifier {
         }
     }
 
-    func mount(_ node: DOM.Node, _ ctx: inout _MountContext) {
-        let modifier = MountedStyleModifier(node, makeLayers(&ctx), &ctx)
-        ctx.registerUnmount(modifier)
-    }
-
-    private func makeLayers(_ ctx: inout _MountContext) -> [AnyCSSAnimatedValueInstance<CSSFilter>] {
-        if var layers = upstream.map({ $0.makeLayers(&ctx) }) {
-            layers.append(AnyCSSAnimatedValueInstance(value.makeInstance(&ctx)))
-            return layers
-        } else {
-            return [AnyCSSAnimatedValueInstance(value.makeInstance(&ctx))]
+    static func mount(_ modifiers: ModifierStack<FilterModifier>, on node: DOM.Node, _ ctx: inout _MountContext) {
+        var layers: [AnyCSSAnimatedValueInstance<CSSFilter>] = []
+        modifiers.forEach(.fromOutermost) { modifier in
+            layers.append(modifier.value.makeInstance(&ctx))
         }
+        ctx.registerUnmount(MountedStyleModifier(on: node, layers: layers, &ctx))
     }
 }
 

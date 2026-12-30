@@ -16,7 +16,7 @@ final class MountedStyleModifier<Instance: CSSAnimatedValueInstance>: MountedSty
 
     var isDirty: Bool = false
 
-    init(_ node: DOM.Node, _ layers: [Instance], _ ctx: inout _MountContext) {
+    init(on node: DOM.Node, layers: [Instance], _ ctx: inout _MountContext) {
         self.node = node
         self.accessor = ctx.dom.makeStyleAccessor(node, cssName: Instance.CSSValue.styleKey)
         self.values = layers

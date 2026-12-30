@@ -181,14 +181,14 @@ private final class LoggingModifier: DOMElementModifier, Unmountable {
 
     private let value: Value
 
-    init(value: consuming Value, upstream: borrowing DOMElementModifiers, ctx: inout _MountContext) {
+    init(value: consuming Value) {
         self.value = value
     }
 
     func updateValue(_ value: consuming Value, _ tx: inout _TransactionContext) {}
 
-    func mount(_ node: DOM.Node, _ ctx: inout _MountContext) {
-        ctx.registerUnmount(self)
+    static func mount(_ modifiers: ModifierStack<LoggingModifier>, on node: DOM.Node, _ ctx: inout _MountContext) {
+        ctx.registerUnmount(modifiers.innermost)
     }
 
     func unmount(_ context: inout _CommitContext) {

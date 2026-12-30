@@ -1,8 +1,7 @@
-final class FocusModifier<FocusValue: Hashable>: DOMElementModifier {
+final class FocusModifier<FocusValue: Hashable>: DependencyNode, DOMElementModifier {
     private var binding: Binding
-    private var instance: MountedInstance?
 
-    init(value: consuming Binding, upstream: borrowing DOMElementModifiers, ctx: inout _MountContext) {
+    init(value: consuming Binding) {
         self.binding = value
     }
 
@@ -13,13 +12,11 @@ final class FocusModifier<FocusValue: Hashable>: DOMElementModifier {
         }
 
         self.binding = value
-        instance?.updateValue(binding.value)
+        invalidateDependents(&tx)
     }
 
-    func mount(_ node: DOM.Node, _ ctx: inout _MountContext) {
-        let instance = MountedInstance(node, binding, &ctx)
-        self.instance = instance
-        ctx.registerFocusTarget(instance)
+    static func mount(_ modifiers: ModifierStack<FocusModifier>, on node: DOM.Node, _ ctx: inout _MountContext) {
+        ctx.registerFocusTarget(MountedInstance(on: node, modifier: modifiers.innermost, &ctx))
     }
 }
 
@@ -42,7 +39,8 @@ extension FocusModifier {
 
 extension FocusModifier {
     /// A target of its `FocusState` while its slot is active.
-    final class MountedInstance: FocusTarget {
+    final class MountedInstance: DependencyNode, FocusTarget {
+        private let modifier: FocusModifier
         private(set) var value: FocusValue
         private(set) var isLeaving = false
         let scheduler: Scheduler
@@ -50,11 +48,15 @@ extension FocusModifier {
         private let node: DOM.Node
         private var accessor: DOM.FocusAccessor?
 
-        init(_ node: DOM.Node, _ binding: Binding, _ ctx: inout _MountContext) {
-            self.value = binding.value
-            self.storage = binding.storage
+        init(on node: DOM.Node, modifier: FocusModifier, _ ctx: inout _MountContext) {
+            self.modifier = modifier
+            self.value = modifier.binding.value
+            self.storage = modifier.binding.storage
             self.node = node
             self.scheduler = ctx.scheduler
+            super.init()
+            ctx.addDependency(of: self, on: modifier)
+
             // the cycle through the accessor is broken in unmount
             self.accessor = ctx.dom.makeFocusAccessor(node) { [self] event in
                 switch event {
@@ -68,7 +70,8 @@ extension FocusModifier {
         func focus() { accessor?.focus() }
         func blur() { accessor?.blur() }
 
-        func updateValue(_ newValue: FocusValue) {
+        override func invalidate(_ tx: inout _TransactionContext) {
+            let newValue = modifier.binding.value
             guard value != newValue else { return }
             storage.removeTarget(self)
             value = newValue

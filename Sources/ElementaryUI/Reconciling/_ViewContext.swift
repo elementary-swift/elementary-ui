@@ -8,16 +8,12 @@ public struct _ViewContext {
     var functionDepth: Int = 0
 
     // element-pending
-    var elementModifiers: DOMElementModifiers = .init()
+    var elementModifiers: DOMElementModifiers = .none
     var layoutModifier: DOMLayoutModifier?
     var transition: _TransitionState?
 
-    mutating func takeElementModifiers() -> [any DOMElementModifier] {
-        elementModifiers.take()
-    }
-
-    mutating func takeLayoutModifier() -> DOMLayoutModifier? {
-        layoutModifier.take()
+    var hasPendingModifiers: Bool {
+        !elementModifiers.isEmpty || layoutModifier != nil
     }
 
     public static var empty: Self {
@@ -31,6 +27,14 @@ extension _ViewContext {
     func withoutTransition() -> _ViewContext {
         var context = self
         context.transition = nil
+        return context
+    }
+
+    /// The context for content below whatever takes the pending modifiers.
+    func withoutPendingModifiers() -> _ViewContext {
+        var context = self
+        context.elementModifiers = .none
+        context.layoutModifier = nil
         return context
     }
 }

@@ -4,7 +4,7 @@
 /// Pending in the context until the nearest elements take it. Each of them mounts its own observer.
 class DOMLayoutModifier {
     /// Mounts an observer for the children of `node`, registering any unmount work on `ctx`.
-    func mount(_ node: DOM.Node, _ ctx: inout _MountContext) -> DOMLayoutObserver {
+    func mount(on node: DOM.Node, _ ctx: inout _MountContext) -> DOMLayoutObserver {
         DOMLayoutObserver()
     }
 }

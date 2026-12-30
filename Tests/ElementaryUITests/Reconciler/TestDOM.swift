@@ -72,6 +72,7 @@ final class TestDOM: DOM.Interactor {
         var attributes: [String: String?] = [:]
         var inlineStyles: [String: String] = [:]
         var listeners: Set<String> = []
+        var properties: [String: DOM.PropertyValue] = [:]
         var sink: EventSink?
 
         init(tag: String) {
@@ -178,7 +179,11 @@ final class TestDOM: DOM.Interactor {
     }
 
     func makePropertyAccessor(_ node: DOM.Node, name: String) -> DOM.PropertyAccessor {
-        fatalError("Not implemented")
+        guard case let .element(data) = node.value.kind else { fatalError("not an element") }
+        return DOM.PropertyAccessor(
+            get: { data.properties[name] },
+            set: { data.properties[name] = $0 }
+        )
     }
 
     func makeStyleAccessor(_ node: DOM.Node, cssName: String) -> DOM.StyleAccessor {
@@ -205,6 +210,7 @@ final class TestDOM: DOM.Interactor {
     func makeFocusAccessor(_ node: DOM.Node, onEvent: @escaping (DOM.FocusEvent) -> Void) -> DOM.FocusAccessor {
         let id = ObjectIdentifier(node.value)
         focusHandlers[id] = onEvent
+        if case let .element(data) = node.value.kind { data.listeners.formUnion(["focus", "blur"]) }
         return .init(
             focus: { [self] in
                 guard activeElement !== node.value, isAttached(node.value), !isInert(node.value), !hasAttribute(node, name: "disabled")
@@ -229,13 +235,17 @@ final class TestDOM: DOM.Interactor {
         return data.attributes["id"] ?? nil
     }
 
-    /// What a click on the element does.
     func focus(id: String) {
         func find(_ node: NodeRef) -> NodeRef? {
             if case let .element(data) = node.kind, data.attributes["id"] == .some(.some(id)) { return node }
             return node.children.lazy.compactMap(find).first
         }
-        guard let node = find(root.value), activeElement !== node else { return }
+        if let node = find(root.value) { focus(node) }
+    }
+
+    /// What a click on the element does.
+    func focus(_ node: NodeRef) {
+        guard activeElement !== node else { return }
         blurActiveElement()
         activeElement = node
         focusHandlers[ObjectIdentifier(node)]?(.focus)

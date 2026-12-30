@@ -1,68 +1,66 @@
 import BasicContainers
 import _UTF8Internals
 
-/// Attributes for the elements below it, combined with the attributes of the modifier above.
-///
-/// An element gets its own modifier on top of the inherited one and mounts only that, so a
-/// mounted modifier belongs to exactly one element. Modifiers that are not mounted only pass
-/// their changes down.
+/// Attributes for the elements below it.
 final class AttributeModifier: DependencyNode, DOMElementModifier {
-    typealias Value = _AttributeStorage
+    private(set) var value: _AttributeStorage
 
-    let upstream: AttributeModifier?
+    init(value: consuming _AttributeStorage) {
+        self.value = value
+    }
 
-    private var lastValue: Value
-    private var mountedNode: DOM.Node?
-    private var previousAttributes: _AttributeStorage = .none
+    func updateValue(_ value: consuming _AttributeStorage, _ tx: inout _TransactionContext) {
+        guard value != self.value else { return }
+        self.value = value
+        invalidateDependents(&tx)
+    }
+
+    /// Nothing to do: the element combines these with its own attributes, see ``MountedAttributes``.
+    static func mount(_ modifiers: ModifierStack<AttributeModifier>, on node: DOM.Node, _ ctx: inout _MountContext) {}
+}
+
+/// The attributes of an element combined with those of its modifiers.
+final class MountedAttributes: DependencyNode {
+    private let node: DOM.Node
+    private let modifiers: ModifierStack<AttributeModifier>
+    private var value: _AttributeStorage
+    private var lastApplied: _AttributeStorage = .none
     private var isDirty = false
 
-    var value: Value {
-        var combined = lastValue
-        combined.append(upstream?.value ?? .none)
+    private var combinedValue: _AttributeStorage {
+        var combined = value
+        // outer attributes apply after inner ones
+        modifiers.forEach(.fromInnermost) { combined.append($0.value) }
         return combined
     }
 
-    /// Depends on the inherited modifier until the enclosing slot is dropped.
-    init(value: consuming Value, upstream: borrowing DOMElementModifiers, ctx: inout _MountContext) {
-        self.lastValue = value
-        self.upstream = upstream[AttributeModifier.key]
+    init(_ value: _AttributeStorage, on node: DOM.Node, modifiers: ModifierStack<AttributeModifier>, _ ctx: inout _MountContext) {
+        self.node = node
+        self.modifiers = modifiers
+        self.value = value
         super.init()
-        if let upstream = self.upstream {
-            ctx.addDependency(of: self, on: upstream)
-        }
+
+        modifiers.forEach(.fromOutermost) { ctx.addDependency(of: self, on: $0) }
+        lastApplied = combinedValue
+        addHTMLAttributes(lastApplied, to: node, using: ctx.dom)
     }
 
-    // inline(never): keeps the change check out of every element patch (code size)
-    @inline(never)
-    func updateValue(_ value: consuming Value, _ tx: inout _TransactionContext) {
-        if value != lastValue {
-            lastValue = value
-            invalidate(&tx)
-        }
-    }
-
-    func mount(_ node: DOM.Node, _ ctx: inout _MountContext) {
-        logTrace("mounting attribute modifier")
-        precondition(mountedNode == nil, "attribute modifier mounted twice")
-        mountedNode = node
-        let initialValue = value
-        addHTMLAttributes(initialValue, to: node, using: ctx.dom)
-        previousAttributes = initialValue
+    func updateValue(_ value: consuming _AttributeStorage, _ tx: inout _TransactionContext) {
+        guard value != self.value else { return }
+        self.value = value
+        invalidate(&tx)
     }
 
     override func invalidate(_ tx: inout _TransactionContext) {
-        invalidateDependents(&tx)
-        guard mountedNode != nil, !isDirty else { return }
-        logTrace("invalidating attribute modifier")
+        guard !isDirty else { return }
         isDirty = true
         tx.scheduler.addCommitAction(updateDOMNode(_:))
     }
 
     private func updateDOMNode(_ context: inout _CommitContext) {
-        logTrace("updating attribute modifier")
-        let newValue = value
-        applyHTMLAttributes(from: previousAttributes, to: newValue, on: mountedNode!, using: context.dom)
-        previousAttributes = newValue
+        let newValue = combinedValue
+        applyHTMLAttributes(from: lastApplied, to: newValue, on: node, using: context.dom)
+        lastApplied = newValue
         isDirty = false
     }
 }

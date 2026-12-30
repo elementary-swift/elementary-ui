@@ -6,7 +6,7 @@ final class FLIPLayoutModifier: DOMLayoutModifier {
         super.init()
     }
 
-    override func mount(_ node: DOM.Node, _ ctx: inout _MountContext) -> DOMLayoutObserver {
+    override func mount(on node: DOM.Node, _ ctx: inout _MountContext) -> DOMLayoutObserver {
         let scheduler = ctx.scheduler.getOrAddExtension(FLIPScheduler.self) {
             FLIPScheduler(dom: ctx.dom)
         }
