@@ -199,7 +199,7 @@ extension JSCompositeOperation: _BridgedSwiftEnumNoPayload, _BridgedSwiftRawValu
 }
 
 extension JSRect: _BridgedSwiftStruct {
-    @_spi(BridgeJS) @_transparent public static func bridgeJSStackPop() -> JSRect {
+    @_spi(BridgeJS) public static func bridgeJSStackPop() -> JSRect {
         let height = Double.bridgeJSStackPop()
         let width = Double.bridgeJSStackPop()
         let y = Double.bridgeJSStackPop()
@@ -207,7 +207,7 @@ extension JSRect: _BridgedSwiftStruct {
         return JSRect(x: x, y: y, width: width, height: height)
     }
 
-    @_spi(BridgeJS) @_transparent public consuming func bridgeJSStackPush() {
+    @_spi(BridgeJS) public consuming func bridgeJSStackPush() {
         self.x.bridgeJSStackPush()
         self.y.bridgeJSStackPush()
         self.width.bridgeJSStackPush()
