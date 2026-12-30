@@ -16,11 +16,6 @@ public struct _ViewContext {
         !elementModifiers.isEmpty || layoutModifier != nil
     }
 
-    /// What is pending for the nearest elements, other than the transition.
-    var pendingModifiers: _PendingModifiers {
-        _PendingModifiers(elementModifiers: elementModifiers, layoutModifier: layoutModifier)
-    }
-
     public static var empty: Self {
         .init()
     }
@@ -35,28 +30,11 @@ extension _ViewContext {
         return context
     }
 
-    /// The context for content below whatever takes the `pendingModifiers`.
+    /// The context for content below whatever takes the pending modifiers.
     func withoutPendingModifiers() -> _ViewContext {
         var context = self
         context.elementModifiers = .none
         context.layoutModifier = nil
         return context
-    }
-
-    func addingOuterModifiers(_ outer: _PendingModifiers) -> _ViewContext {
-        var context = self
-        context.elementModifiers.addOutermost(contentsOf: outer.elementModifiers)
-        context.layoutModifier = context.layoutModifier ?? outer.layoutModifier
-        return context
-    }
-}
-
-/// The element-pending modifiers of a view, set aside to mount with its content elsewhere.
-struct _PendingModifiers {
-    var elementModifiers: DOMElementModifiers = .none
-    var layoutModifier: DOMLayoutModifier?
-
-    var isEmpty: Bool {
-        elementModifiers.isEmpty && layoutModifier == nil
     }
 }

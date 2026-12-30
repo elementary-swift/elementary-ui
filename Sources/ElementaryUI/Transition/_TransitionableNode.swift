@@ -116,12 +116,12 @@ final class _MountedTransitionElement: _TransitionElement {
         self.phase = phase
 
         // The modifiers belong to the content, not to elements the body adds.
-        content.outerModifiers = context.pendingModifiers
+        let bodyContext = content.holdModifiers(from: context)
         self.body = _AnyTransitionNode(
             transition.value,
             phase: phase,
             content: content,
-            context: context.withoutPendingModifiers(),
+            context: bodyContext,
             ctx: &ctx
         )
         super.init(content: content)
