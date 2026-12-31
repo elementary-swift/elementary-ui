@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 // Builds each benchmark target via `vite build`, parses the output for .wasm
-// file sizes (raw + gzip), and outputs JSON in github-action-benchmark's
+// and .js file sizes (raw + gzip), and outputs JSON in github-action-benchmark's
 // "customSmallerIsBetter" format.
 //
 // Usage: node scripts/measure-sizes.mjs
@@ -36,7 +36,7 @@ const targets = process.argv.length > 2 ? process.argv.slice(2) : discoverTarget
 // Numbers may contain commas as thousands separators.
 // Match either the Unicode box-drawing │ (U+2502, used in TTY) or plain ASCII | (used in CI).
 const SIZE_LINE_RE =
-  /(\S+\.wasm)\s+([\d,]+(?:\.\d+)?)\s+(kB|B)\s+[│|]\s+gzip:\s+([\d,]+(?:\.\d+)?)\s+(kB|B)/;
+  /(\S+\.(?:wasm|js))\s+([\d,]+(?:\.\d+)?)\s+(kB|B)\s+[│|]\s+gzip:\s+([\d,]+(?:\.\d+)?)\s+(kB|B)/;
 
 // Strip ANSI escape codes (colors, bold, etc.) that Vite may emit.
 function stripAnsi(str) {
@@ -78,20 +78,28 @@ function buildAndMeasure(product) {
   // on the environment (TTY vs pipe), so search both. Strip ANSI codes
   // that break regex matching in CI.
   const combined = stripAnsi(`${result.stdout}\n${result.stderr}`);
+  let wasm;
+  const js = { name: `${product} (JS)`, rawBytes: 0, gzipBytes: 0 };
   for (const line of combined.split("\n")) {
     const m = line.match(SIZE_LINE_RE);
     if (!m) continue;
 
     const [, filePath, rawValue, rawUnit, gzipValue, gzipUnit] = m;
-    const name = extractProductName(filePath);
     const rawBytes = parseSize(rawValue, rawUnit);
     const gzipBytes = parseSize(gzipValue, gzipUnit);
 
-    return { name, rawBytes, gzipBytes };
+    if (filePath.endsWith(".js")) {
+      js.rawBytes += rawBytes;
+      js.gzipBytes += gzipBytes;
+    } else {
+      wasm ??= { name: extractProductName(filePath), rawBytes, gzipBytes };
+    }
   }
 
+  if (wasm && js.rawBytes > 0) return [wasm, js];
+
   throw new Error(
-    `No .wasm file found in vite build output for ${product}.\n` +
+    `No .wasm and .js files found in vite build output for ${product}.\n` +
       `stdout: ${result.stdout.slice(-500)}\n` +
       `stderr: ${result.stderr.slice(-500)}`,
   );
@@ -108,7 +116,7 @@ function pad(str, len) {
 // Build each target sequentially and collect results
 const measurements = [];
 for (const target of targets) {
-  measurements.push(buildAndMeasure(target));
+  measurements.push(...buildAndMeasure(target));
 }
 
 // Human-readable summary to stderr
@@ -119,7 +127,7 @@ const rawWidth = Math.max(...rawStrs.map((s) => s.length), 3);
 const gzipWidth = Math.max(...gzipStrs.map((s) => s.length), 4);
 
 console.error("");
-console.error("  WASM Size Benchmark Results");
+console.error("  Size Benchmark Results");
 console.error("");
 console.error(
   `  ${"Target".padEnd(nameWidth)}   ${pad("Raw", rawWidth)}   ${pad(

@@ -6,7 +6,6 @@
     "measure": "node scripts/measure-perf.mjs"
   },
   "dependencies": {
-    "uwasi": "^1.6.0",
     "bootstrap": "^3.4.1"
   },
   "devDependencies": {

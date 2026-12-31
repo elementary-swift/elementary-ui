@@ -7,10 +7,6 @@ settings:
 importers:
 
   .:
-    dependencies:
-      uwasi:
-        specifier: ^1.6.0
-        version: 1.6.0
     devDependencies:
       '@elementary-swift/vite-plugin-swift-wasm':
         specifier: ~0.3.0
@@ -400,9 +396,6 @@ packages:
     resolution: {integrity: sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==}
     engines: {node: '>=12.0.0'}
 
-  uwasi@1.6.0:
-    resolution: {integrity: sha512-vrTiyc04gR/DSiv6Qk9BaH+DTVQHeltjE/baJioRJJYup69ZYvF6zFjQllz0ku2ZUH+YJyEWnids/qF0J2OaJQ==}
-
   vite@8.2.2:
     resolution: {integrity: sha512-cFKLV/PRgAUlIRm5WjMjJ86jrftzpqcgH+Us+DS8mI3CDNiH30Whrz8uHL3+MOLPAgqbMBAqWdAHAphOAM+z/Q==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -707,8 +700,6 @@ snapshots:
     dependencies:
       fdir: 6.5.0(picomatch@4.0.5)
       picomatch: 4.0.5
-
-  uwasi@1.6.0: {}
 
   vite@8.2.2(esbuild@0.27.2):
     dependencies:

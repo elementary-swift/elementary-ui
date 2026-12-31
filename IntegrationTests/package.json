@@ -11,9 +11,6 @@
     "preview:web-components": "cd WebComponents && vite preview --host 127.0.0.1 --port 4174 --strictPort",
     "test": "pnpm build && playwright test"
   },
-  "dependencies": {
-    "uwasi": "^1.6.0"
-  },
   "devDependencies": {
     "@elementary-swift/vite-plugin-swift-wasm": "~0.3.0",
     "@playwright/test": "^1.55.0",

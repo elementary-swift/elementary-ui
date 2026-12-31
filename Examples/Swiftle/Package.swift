@@ -15,6 +15,7 @@ let package = Package(
             dependencies: [
                 .product(name: "ElementaryUI", package: "elementary-ui"),
                 .product(name: "ElementaryFlow", package: "elementary-flow"),
+                .product(name: "WASIShim", package: "JavaScriptKit"),
             ]
         )
     ],
