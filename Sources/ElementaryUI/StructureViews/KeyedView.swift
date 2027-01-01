@@ -82,16 +82,19 @@ public extension View {
     }
 }
 
+// Disfavored so that `<svg>`, which is both a View and an SVGView, keeps using View's.
 public extension SVGView {
     /// Binds the identity of this view to the given value.
     ///
     /// When the id changes, the view is treated as a new view: its state is reset and it is
     /// mounted again, running its transitions.
+    @_disfavoredOverload
     func id<ID: Hashable>(_ id: ID) -> some SVGView<Tag> {
         _KeyedView(key: _ViewKey(id), value: self)
     }
 
     @available(*, deprecated, renamed: "id(_:)")
+    @_disfavoredOverload
     func key<K: LosslessStringConvertible>(_ key: K) -> some SVGView<Tag> {
         _KeyedView(key: _ViewKey(_UTF8Key(key)), value: self)
     }
