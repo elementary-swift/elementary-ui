@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798640723011,
+  "lastUpdate": 1798822054843,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -8028,6 +8028,90 @@ window.BENCHMARK_DATA = {
           {
             "name": "25_run-clear-memory",
             "value": 1.33,
+            "unit": "MB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "52261246+sliemeobn@users.noreply.github.com",
+            "name": "Simon Leeb",
+            "username": "sliemeobn"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "8e2cc05b5f398839d3159a56b02b19f3100ca68e",
+          "message": "update JavaScriptKit to 0.67.0 (#198)",
+          "timestamp": "2027-01-01T17:36:52+01:00",
+          "tree_id": "301e8eb82dd5d0f8679405fc625a46fc050f430f",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/8e2cc05b5f398839d3159a56b02b19f3100ca68e"
+        },
+        "date": 1798822053872,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "01_run1k",
+            "value": 63.91,
+            "unit": "ms"
+          },
+          {
+            "name": "02_replace1k",
+            "value": 78.37,
+            "unit": "ms"
+          },
+          {
+            "name": "03_update10th1k_x16",
+            "value": 143.41,
+            "unit": "ms"
+          },
+          {
+            "name": "04_select1k",
+            "value": 8.04,
+            "unit": "ms"
+          },
+          {
+            "name": "05_swap1k",
+            "value": 32.86,
+            "unit": "ms"
+          },
+          {
+            "name": "06_remove-one-1k",
+            "value": 22.16,
+            "unit": "ms"
+          },
+          {
+            "name": "07_create10k",
+            "value": 657.92,
+            "unit": "ms"
+          },
+          {
+            "name": "08_create1k-after1k_x2",
+            "value": 82.87,
+            "unit": "ms"
+          },
+          {
+            "name": "09_clear1k_x8",
+            "value": 29.07,
+            "unit": "ms"
+          },
+          {
+            "name": "21_ready-memory",
+            "value": 1.02,
+            "unit": "MB"
+          },
+          {
+            "name": "22_run-memory",
+            "value": 1.84,
+            "unit": "MB"
+          },
+          {
+            "name": "25_run-clear-memory",
+            "value": 1.34,
             "unit": "MB"
           }
         ]
