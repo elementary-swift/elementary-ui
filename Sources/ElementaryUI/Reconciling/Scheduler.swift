@@ -1,4 +1,5 @@
 import BasicContainers
+import SpanPreview
 
 enum AnimationProgressResult {
     case stillRunning
@@ -11,8 +12,8 @@ enum CommitAction {
     case patchLayout(container: LayoutContainer)
     case closure((inout _CommitContext) -> Void)
 
-    func apply(context: inout _CommitContext) {
-        switch self {
+    consuming func apply(context: inout _CommitContext) {
+        switch consume self {
         case let .patchText(node, text):
             context.dom.patchText(node, with: text)
         case let .patchAttributes(node, previousAttributes, newAttributes):
@@ -291,8 +292,10 @@ final class Scheduler {
             if !pendingCommitActions.isEmpty {
                 var actions: UniqueArray<CommitAction> = .init()
                 swap(&actions, &pendingCommitActions)
-                for index in actions.indices {
-                    actions[index].apply(context: &context)
+                actions.consumeAll { span in
+                    while let action = span.popFirst() {
+                        action.apply(context: &context)
+                    }
                 }
             }
         }

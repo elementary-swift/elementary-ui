@@ -27,19 +27,7 @@ public struct _ElementNode:
 
         self.attributes = .mount(attributes, on: domNode, modifiers: context.elementModifiers, &ctx)
 
-        guard context.hasPendingModifiers else {
-            var childCtx = ctx.childContext()
-            self.child = makeChild(context, &childCtx)
-            childCtx.mountInDOMNode(domNode)
-            return
-        }
-
-        var childCtx = ctx.childContext()
-        self.child = makeChild(context.withoutPendingModifiers(), &childCtx)
-        childCtx.mountInDOMNode(domNode, layoutModifier: context.layoutModifier)
-
-        // after the children, so the slot unmounts them first
-        context.elementModifiers.mount(on: domNode, &ctx)
+        self.child = ctx.mountElement(domNode, context: context, makeNode: makeChild)
     }
 
     @inline(never)

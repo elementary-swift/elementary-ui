@@ -30,7 +30,8 @@ struct ScratchBuffer<Element: ~Copyable>: ~Copyable {
 /// its scope, past where the parent appends again.
 struct ScratchFrame<Element: ~Copyable>: ~Copyable, ~Escapable {
     private var buffer: _MutableRef<UniqueArray<Element>>
-    private var start: Int
+    /// Where the frame starts in the buffer. Moving it to `end` and back nests a frame in place.
+    var start: Int
 
     @_lifetime(&buffer)
     fileprivate init(_ buffer: inout UniqueArray<Element>) {
@@ -38,7 +39,8 @@ struct ScratchFrame<Element: ~Copyable>: ~Copyable, ~Escapable {
         self.buffer = _MutableRef(&buffer)
     }
 
-    var count: Int { buffer.value.count - start }
+    var end: Int { buffer.value.count }
+    var count: Int { end - start }
     var isEmpty: Bool { count == 0 }
 
     @inline(__always)

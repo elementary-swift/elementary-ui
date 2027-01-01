@@ -12,7 +12,7 @@ public struct _MountContext: ~Copyable, ~Escapable {
 
     /// Only a slot's top level may hold transition elements: a slot is what
     /// defers its removal while they play.
-    let acceptsTransitions: Bool
+    private(set) var acceptsTransitions: Bool
     private(set) var isStatic: Bool = true
 
     let scheduler: Scheduler
@@ -97,12 +97,28 @@ public struct _MountContext: ~Copyable, ~Escapable {
         registrations.append(.transition(element))
     }
 
-    // MARK: nested contexts
+    // MARK: nested mounts
 
-    /// A context for an element's children. Finish it with `mountInDOMNode`.
-    @_lifetime(&self)
-    mutating func childContext() -> _MountContext {
-        nested(acceptsTransitions: false)
+    /// Mounts an element's content into `domNode`, then the modifiers pending for the element.
+    ///
+    /// Registrations stay with the enclosing slot, which unmounts the content first.
+    // inline(never): keeps layout mounting out of every element (code size)
+    @inline(never)
+    mutating func mountElement(
+        _ domNode: DOM.Node,
+        context: borrowing _ViewContext,
+        makeNode: (borrowing _ViewContext, inout _MountContext) -> UniqueAny
+    ) -> UniqueAny {
+        let node = withNestedMount(acceptsTransitions: false) { ctx in
+            let node =
+                context.hasPendingModifiers
+                ? makeNode(context.withoutPendingModifiers(), &ctx)
+                : makeNode(context, &ctx)
+            ctx.mountLayout(in: domNode, layoutModifier: context.layoutModifier, ownsAllChildren: true)
+            return node
+        }
+        context.elementModifiers.mount(on: domNode, &self)
+        return node
     }
 
     /// Mounts one structural slot and packages its node, layout nodes, and
@@ -115,53 +131,46 @@ public struct _MountContext: ~Copyable, ~Escapable {
         env: borrowing _ViewContext,
         makeNode: (Int, borrowing _ViewContext, inout _MountContext) -> UniqueAny
     ) -> MountContainer.Slot {
-        var slotCtx = nested(acceptsTransitions: true)
-        let node = makeNode(newKeyIndex, env, &slotCtx)
-        return slotCtx.finishSlot(key: key, node: node)
+        withNestedMount(acceptsTransitions: true) { ctx in
+            let node = makeNode(newKeyIndex, env, &ctx)
+            let layoutNodes = ctx.takeSlotLayoutNodes()
+            return MountContainer.Slot(
+                key: key,
+                node: node,
+                layoutNodes: layoutNodes,
+                registrations: ctx.takeSlotRegistrations()
+            )
+        }
     }
 
-    @_lifetime(&self)
-    private mutating func nested(acceptsTransitions: Bool) -> _MountContext {
-        _MountContext(
-            layoutNodes: layoutNodes.nested(),
-            registrations: registrations.nested(),
-            acceptsTransitions: acceptsTransitions,
-            dom: dom,
-            scheduler: scheduler,
-            currentFrameTime: currentFrameTime,
-            transaction: transaction
-        )
+    /// Runs `body` with empty frames. It must take the layout nodes; registrations
+    /// it leaves go to the enclosing mount.
+    ///
+    /// Reuses this context, as a nested one would retain everything it refers to.
+    @inline(__always)
+    private mutating func withNestedMount<R: ~Copyable>(
+        acceptsTransitions: Bool,
+        _ body: (inout _MountContext) -> R
+    ) -> R {
+        let outer = (self.acceptsTransitions, isStatic, layoutNodes.start, registrations.start)
+        self.acceptsTransitions = acceptsTransitions
+        isStatic = true
+        layoutNodes.start = layoutNodes.end
+        registrations.start = registrations.end
+
+        let result = body(&self)
+
+        assert(layoutNodes.isEmpty, "nested mount left layout nodes")
+        (self.acceptsTransitions, isStatic, layoutNodes.start, registrations.start) = outer
+        return result
     }
 
     // MARK: finishing
-    //
-    // Finishing a nested context consumes it: a context with a deinit lives
-    // until the end of its scope otherwise, past where its parent appends again.
-
-    private consuming func finishSlot(key: _ViewKey, node: consuming UniqueAny) -> MountContainer.Slot {
-        let layoutNodes = takeSlotLayoutNodes()
-        return MountContainer.Slot(
-            key: key,
-            node: node,
-            layoutNodes: layoutNodes,
-            registrations: takeSlotRegistrations()
-        )
-    }
 
     /// Mounts the root's layout into `domNode` and hands over its registrations.
     mutating func mountRoot(in domNode: DOM.Node) -> SlotRegistrations {
         mountLayout(in: domNode, layoutModifier: nil, ownsAllChildren: false)
         return takeSlotRegistrations()
-    }
-
-    /// Mounts an element's children into `domNode`. Their registrations stay with
-    /// the enclosing slot.
-    consuming func mountInDOMNode(
-        _ domNode: DOM.Node,
-        layoutModifier: DOMLayoutModifier? = nil
-    ) {
-        mountLayout(in: domNode, layoutModifier: layoutModifier, ownsAllChildren: true)
-        registrations.passToParent()
     }
 
     private mutating func mountLayout(
