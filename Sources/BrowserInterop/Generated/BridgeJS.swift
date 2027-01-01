@@ -227,7 +227,7 @@ extension JSRect: _BridgedSwiftStruct {
 }
 
 #if arch(wasm32)
-@_extern(wasm, module: "bjs", name: "swift_js_struct_lower_JSRect")
+@_extern(wasm, module: "bjs", name: "swift_js_struct_lower_14BrowserInterop_JSRect")
 fileprivate func _bjs_struct_lower_JSRect_extern(_ objectId: Int32) -> Void
 #else
 fileprivate func _bjs_struct_lower_JSRect_extern(_ objectId: Int32) -> Void {
@@ -239,7 +239,7 @@ fileprivate func _bjs_struct_lower_JSRect_extern(_ objectId: Int32) -> Void {
 }
 
 #if arch(wasm32)
-@_extern(wasm, module: "bjs", name: "swift_js_struct_lift_JSRect")
+@_extern(wasm, module: "bjs", name: "swift_js_struct_lift_14BrowserInterop_JSRect")
 fileprivate func _bjs_struct_lift_JSRect_extern() -> Int32
 #else
 fileprivate func _bjs_struct_lift_JSRect_extern() -> Int32 {

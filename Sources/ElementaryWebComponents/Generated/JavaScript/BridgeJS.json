@@ -8,7 +8,7 @@
         "isFinal" : true,
         "methods" : [
           {
-            "abiName" : "bjs_CustomElementBridge_connect",
+            "abiName" : "bjs_23ElementaryWebComponents_CustomElementBridge_connect",
             "effects" : {
               "isAsync" : false,
               "isStatic" : false,
@@ -45,7 +45,7 @@
             }
           },
           {
-            "abiName" : "bjs_CustomElementBridge_disconnect",
+            "abiName" : "bjs_23ElementaryWebComponents_CustomElementBridge_disconnect",
             "effects" : {
               "isAsync" : false,
               "isStatic" : false,
@@ -73,7 +73,7 @@
             }
           },
           {
-            "abiName" : "bjs_CustomElementBridge_setAttribute",
+            "abiName" : "bjs_23ElementaryWebComponents_CustomElementBridge_setAttribute",
             "effects" : {
               "isAsync" : false,
               "isStatic" : false,
@@ -129,6 +129,7 @@
           {
             "isReadonly" : false,
             "isStatic" : false,
+            "moduleName" : "ElementaryWebComponents",
             "name" : "observedAttributes",
             "type" : {
               "array" : {
@@ -164,6 +165,7 @@
           {
             "isReadonly" : true,
             "isStatic" : false,
+            "moduleName" : "ElementaryWebComponents",
             "name" : "mode",
             "type" : {
               "string" : {

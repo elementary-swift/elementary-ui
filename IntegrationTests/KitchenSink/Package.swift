@@ -12,7 +12,7 @@ let package = Package(
             path: "../../",
             traits: traceLogs ? ["ExperimentalRouter", "TraceLogs"] : ["ExperimentalRouter"]
         ),
-        .package(url: "https://github.com/swiftwasm/JavaScriptKit", from: "0.66.0"),
+        .package(url: "https://github.com/swiftwasm/JavaScriptKit", from: "0.67.0"),
     ],
     targets: [
         .executableTarget(
