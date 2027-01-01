@@ -60,6 +60,7 @@
           {
             "isReadonly" : true,
             "isStatic" : false,
+            "moduleName" : "BrowserInterop",
             "name" : "x",
             "type" : {
               "double" : {
@@ -70,6 +71,7 @@
           {
             "isReadonly" : true,
             "isStatic" : false,
+            "moduleName" : "BrowserInterop",
             "name" : "y",
             "type" : {
               "double" : {
@@ -80,6 +82,7 @@
           {
             "isReadonly" : true,
             "isStatic" : false,
+            "moduleName" : "BrowserInterop",
             "name" : "width",
             "type" : {
               "double" : {
@@ -90,6 +93,7 @@
           {
             "isReadonly" : true,
             "isStatic" : false,
+            "moduleName" : "BrowserInterop",
             "name" : "height",
             "type" : {
               "double" : {

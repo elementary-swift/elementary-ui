@@ -9,7 +9,7 @@
         "isFinal" : true,
         "methods" : [
           {
-            "abiName" : "bjs_RouterBridge_navigate",
+            "abiName" : "bjs_16ElementaryRouter_RouterBridge_navigate",
             "documentation" : "A same-origin link was clicked. Returns whether the router handles it.",
             "effects" : {
               "isAsync" : false,
@@ -35,7 +35,7 @@
             }
           },
           {
-            "abiName" : "bjs_RouterBridge_traverse",
+            "abiName" : "bjs_16ElementaryRouter_RouterBridge_traverse",
             "documentation" : "The browser moved through the history (back\/forward).",
             "effects" : {
               "isAsync" : false,

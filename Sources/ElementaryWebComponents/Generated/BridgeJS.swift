@@ -31,7 +31,7 @@ extension JSShadowRootInit: _BridgedSwiftStruct {
 }
 
 #if arch(wasm32)
-@_extern(wasm, module: "bjs", name: "swift_js_struct_lower_JSShadowRootInit")
+@_extern(wasm, module: "bjs", name: "swift_js_struct_lower_23ElementaryWebComponents_JSShadowRootInit")
 fileprivate func _bjs_struct_lower_JSShadowRootInit_extern(_ objectId: Int32) -> Void
 #else
 fileprivate func _bjs_struct_lower_JSShadowRootInit_extern(_ objectId: Int32) -> Void {
@@ -43,7 +43,7 @@ fileprivate func _bjs_struct_lower_JSShadowRootInit_extern(_ objectId: Int32) ->
 }
 
 #if arch(wasm32)
-@_extern(wasm, module: "bjs", name: "swift_js_struct_lift_JSShadowRootInit")
+@_extern(wasm, module: "bjs", name: "swift_js_struct_lift_23ElementaryWebComponents_JSShadowRootInit")
 fileprivate func _bjs_struct_lift_JSShadowRootInit_extern() -> Int32
 #else
 fileprivate func _bjs_struct_lift_JSShadowRootInit_extern() -> Int32 {
@@ -54,9 +54,9 @@ fileprivate func _bjs_struct_lift_JSShadowRootInit_extern() -> Int32 {
     return _bjs_struct_lift_JSShadowRootInit_extern()
 }
 
-@_expose(wasm, "bjs_CustomElementBridge_connect")
-@_cdecl("bjs_CustomElementBridge_connect")
-public func _bjs_CustomElementBridge_connect(_ _self: UnsafeMutableRawPointer, _ id: Int32, _ element: Int32) -> Void {
+@_expose(wasm, "bjs_23ElementaryWebComponents_CustomElementBridge_connect")
+@_cdecl("bjs_23ElementaryWebComponents_CustomElementBridge_connect")
+public func _bjs_23ElementaryWebComponents_CustomElementBridge_connect(_ _self: UnsafeMutableRawPointer, _ id: Int32, _ element: Int32) -> Void {
     #if arch(wasm32)
     let element = JSHTMLElement.bridgeJSLiftParameter(element)
     let id = Int.bridgeJSLiftParameter(id)
@@ -81,9 +81,9 @@ public func _bjs_CustomElementBridge_connect(_ _self: UnsafeMutableRawPointer, _
     #endif
 }
 
-@_expose(wasm, "bjs_CustomElementBridge_disconnect")
-@_cdecl("bjs_CustomElementBridge_disconnect")
-public func _bjs_CustomElementBridge_disconnect(_ _self: UnsafeMutableRawPointer, _ id: Int32) -> Void {
+@_expose(wasm, "bjs_23ElementaryWebComponents_CustomElementBridge_disconnect")
+@_cdecl("bjs_23ElementaryWebComponents_CustomElementBridge_disconnect")
+public func _bjs_23ElementaryWebComponents_CustomElementBridge_disconnect(_ _self: UnsafeMutableRawPointer, _ id: Int32) -> Void {
     #if arch(wasm32)
     let id = Int.bridgeJSLiftParameter(id)
     let _self = CustomElementBridge.bridgeJSLiftParameter(_self)
@@ -93,9 +93,9 @@ public func _bjs_CustomElementBridge_disconnect(_ _self: UnsafeMutableRawPointer
     #endif
 }
 
-@_expose(wasm, "bjs_CustomElementBridge_setAttribute")
-@_cdecl("bjs_CustomElementBridge_setAttribute")
-public func _bjs_CustomElementBridge_setAttribute(_ _self: UnsafeMutableRawPointer, _ id: Int32, _ nameBytes: Int32, _ nameLength: Int32, _ valueIsSome: Int32, _ valueBytes: Int32, _ valueLength: Int32) -> Void {
+@_expose(wasm, "bjs_23ElementaryWebComponents_CustomElementBridge_setAttribute")
+@_cdecl("bjs_23ElementaryWebComponents_CustomElementBridge_setAttribute")
+public func _bjs_23ElementaryWebComponents_CustomElementBridge_setAttribute(_ _self: UnsafeMutableRawPointer, _ id: Int32, _ nameBytes: Int32, _ nameLength: Int32, _ valueIsSome: Int32, _ valueBytes: Int32, _ valueLength: Int32) -> Void {
     #if arch(wasm32)
     let value = Optional<String>.bridgeJSLiftParameter(valueIsSome, valueBytes, valueLength)
     let name = String.bridgeJSLiftParameter(nameBytes, nameLength)
@@ -107,9 +107,9 @@ public func _bjs_CustomElementBridge_setAttribute(_ _self: UnsafeMutableRawPoint
     #endif
 }
 
-@_expose(wasm, "bjs_CustomElementBridge_observedAttributes_get")
-@_cdecl("bjs_CustomElementBridge_observedAttributes_get")
-public func _bjs_CustomElementBridge_observedAttributes_get(_ _self: UnsafeMutableRawPointer) -> Void {
+@_expose(wasm, "bjs_23ElementaryWebComponents_CustomElementBridge_observedAttributes_get")
+@_cdecl("bjs_23ElementaryWebComponents_CustomElementBridge_observedAttributes_get")
+public func _bjs_23ElementaryWebComponents_CustomElementBridge_observedAttributes_get(_ _self: UnsafeMutableRawPointer) -> Void {
     #if arch(wasm32)
     let _self = CustomElementBridge.bridgeJSLiftParameter(_self)
     let ret = _self.observedAttributes
@@ -119,9 +119,9 @@ public func _bjs_CustomElementBridge_observedAttributes_get(_ _self: UnsafeMutab
     #endif
 }
 
-@_expose(wasm, "bjs_CustomElementBridge_observedAttributes_set")
-@_cdecl("bjs_CustomElementBridge_observedAttributes_set")
-public func _bjs_CustomElementBridge_observedAttributes_set(_ _self: UnsafeMutableRawPointer) -> Void {
+@_expose(wasm, "bjs_23ElementaryWebComponents_CustomElementBridge_observedAttributes_set")
+@_cdecl("bjs_23ElementaryWebComponents_CustomElementBridge_observedAttributes_set")
+public func _bjs_23ElementaryWebComponents_CustomElementBridge_observedAttributes_set(_ _self: UnsafeMutableRawPointer) -> Void {
     #if arch(wasm32)
     let value = [String].bridgeJSStackPop()
     let _self = CustomElementBridge.bridgeJSLiftParameter(_self)
@@ -131,9 +131,9 @@ public func _bjs_CustomElementBridge_observedAttributes_set(_ _self: UnsafeMutab
     #endif
 }
 
-@_expose(wasm, "bjs_CustomElementBridge_deinit")
-@_cdecl("bjs_CustomElementBridge_deinit")
-public func _bjs_CustomElementBridge_deinit(_ pointer: UnsafeMutableRawPointer) -> Void {
+@_expose(wasm, "bjs_23ElementaryWebComponents_CustomElementBridge_deinit")
+@_cdecl("bjs_23ElementaryWebComponents_CustomElementBridge_deinit")
+public func _bjs_23ElementaryWebComponents_CustomElementBridge_deinit(_ pointer: UnsafeMutableRawPointer) -> Void {
     #if arch(wasm32)
     Unmanaged<CustomElementBridge>.fromOpaque(pointer).release()
     #else

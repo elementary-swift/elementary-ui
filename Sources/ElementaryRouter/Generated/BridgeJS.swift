@@ -8,9 +8,9 @@
 
 @_spi(BridgeJS) import JavaScriptKit
 
-@_expose(wasm, "bjs_RouterBridge_navigate")
-@_cdecl("bjs_RouterBridge_navigate")
-public func _bjs_RouterBridge_navigate(_ _self: UnsafeMutableRawPointer, _ urlBytes: Int32, _ urlLength: Int32) -> Int32 {
+@_expose(wasm, "bjs_16ElementaryRouter_RouterBridge_navigate")
+@_cdecl("bjs_16ElementaryRouter_RouterBridge_navigate")
+public func _bjs_16ElementaryRouter_RouterBridge_navigate(_ _self: UnsafeMutableRawPointer, _ urlBytes: Int32, _ urlLength: Int32) -> Int32 {
     #if arch(wasm32)
     let url = String.bridgeJSLiftParameter(urlBytes, urlLength)
     let _self = RouterBridge.bridgeJSLiftParameter(_self)
@@ -21,9 +21,9 @@ public func _bjs_RouterBridge_navigate(_ _self: UnsafeMutableRawPointer, _ urlBy
     #endif
 }
 
-@_expose(wasm, "bjs_RouterBridge_traverse")
-@_cdecl("bjs_RouterBridge_traverse")
-public func _bjs_RouterBridge_traverse(_ _self: UnsafeMutableRawPointer, _ urlBytes: Int32, _ urlLength: Int32, _ index: Int32) -> Void {
+@_expose(wasm, "bjs_16ElementaryRouter_RouterBridge_traverse")
+@_cdecl("bjs_16ElementaryRouter_RouterBridge_traverse")
+public func _bjs_16ElementaryRouter_RouterBridge_traverse(_ _self: UnsafeMutableRawPointer, _ urlBytes: Int32, _ urlLength: Int32, _ index: Int32) -> Void {
     #if arch(wasm32)
     let index = Int.bridgeJSLiftParameter(index)
     let url = String.bridgeJSLiftParameter(urlBytes, urlLength)
@@ -34,9 +34,9 @@ public func _bjs_RouterBridge_traverse(_ _self: UnsafeMutableRawPointer, _ urlBy
     #endif
 }
 
-@_expose(wasm, "bjs_RouterBridge_deinit")
-@_cdecl("bjs_RouterBridge_deinit")
-public func _bjs_RouterBridge_deinit(_ pointer: UnsafeMutableRawPointer) -> Void {
+@_expose(wasm, "bjs_16ElementaryRouter_RouterBridge_deinit")
+@_cdecl("bjs_16ElementaryRouter_RouterBridge_deinit")
+public func _bjs_16ElementaryRouter_RouterBridge_deinit(_ pointer: UnsafeMutableRawPointer) -> Void {
     #if arch(wasm32)
     Unmanaged<RouterBridge>.fromOpaque(pointer).release()
     #else
