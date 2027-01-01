@@ -1,43 +1,56 @@
 import BasicContainers
 import SpanPreview
 
-/// Collects what a mount produces into scratch frames, then hands it to its
+/// Collects what a mount produces into scratch buffers, then hands it to its
 /// owner: an element takes its children's layout nodes, a slot takes its
 /// layout nodes and registrations, the root takes both.
 ///
 /// An element's children pass their registrations on to the enclosing slot.
 public struct _MountContext: ~Copyable, ~Escapable {
-    private var layoutNodes: ScratchFrame<LayoutNode>
-    private var registrations: ScratchFrame<SlotRegistration>
+    /// What differs between a mount and the mounts nested in it.
+    private struct Scope {
+        let acceptsTransitions: Bool
+        /// Where this mount's elements start in the buffers; those before belong to the
+        /// mounts around it.
+        let firstLayoutNode: Int
+        let firstRegistration: Int
+        var isStatic = true
 
-    /// Only a slot's top level may hold transition elements: a slot is what
-    /// defers its removal while they play.
-    private(set) var acceptsTransitions: Bool
-    private(set) var isStatic: Bool = true
+        /// A scope for what is collected from now on.
+        init(acceptsTransitions: Bool, startingIn buffers: borrowing MountBuffers) {
+            self.acceptsTransitions = acceptsTransitions
+            firstLayoutNode = buffers.layoutNodes.count
+            firstRegistration = buffers.registrations.count
+        }
+    }
+
+    private var buffers: _MutableRef<MountBuffers>
+    private var scope: Scope
 
     let scheduler: Scheduler
     let dom: DOMInteractor
     let currentFrameTime: Double
     let transaction: Transaction
 
-    @_lifetime(copy layoutNodes, copy registrations)
+    @_lifetime(&buffers)
     init(
-        layoutNodes: consuming ScratchFrame<LayoutNode>,
-        registrations: consuming ScratchFrame<SlotRegistration>,
-        acceptsTransitions: Bool = false,
+        buffers: inout MountBuffers,
         dom: DOMInteractor,
         scheduler: Scheduler,
         currentFrameTime: Double,
         transaction: Transaction
     ) {
-        self.layoutNodes = layoutNodes
-        self.registrations = registrations
-        self.acceptsTransitions = acceptsTransitions
+        self.scope = Scope(acceptsTransitions: false, startingIn: buffers)
+        self.buffers = _MutableRef(&buffers)
         self.dom = dom
         self.scheduler = scheduler
         self.currentFrameTime = currentFrameTime
         self.transaction = transaction
     }
+
+    /// Only a slot's top level may hold transition elements: a slot is what
+    /// defers its removal while they play.
+    var acceptsTransitions: Bool { scope.acceptsTransitions }
 
     mutating func appendStaticElement(_ node: DOM.Node) {
         appendLayoutNode(.elementNode(node))
@@ -54,12 +67,12 @@ public struct _MountContext: ~Copyable, ~Escapable {
     /// Registers unmount work with the enclosing slot. Register after mounting
     /// children so the slot unmounts children first.
     mutating func registerUnmount(_ entry: any Unmountable) {
-        registrations.append(.unmountable(entry))
+        register(.unmountable(entry))
     }
 
     /// Makes `dependent` depend on `source` until the enclosing slot is dropped.
     mutating func addDependency(of dependent: DependencyNode, on source: DependencyNode) {
-        registrations.addDependency(of: dependent, on: source)
+        register(.dependency(dependent.addDependency(on: source)))
     }
 
     /// Call before registering `dependent`, so its slot removes the dependencies first.
@@ -71,30 +84,28 @@ public struct _MountContext: ~Copyable, ~Escapable {
         var dynamicContext = _DynamicPropertyContext(
             environment: context.environment,
             dependent: dependent,
-            registrations: registrations.nested()
+            registrations: &buffers.value.registrations
         )
-        let result = body(&dynamicContext)
-        dynamicContext.finish()
-        return result
+        return body(&dynamicContext)
     }
 
     /// Register after mounting its body.
     mutating func registerFunction(_ node: SchedulableNode) {
-        registrations.append(.function(node))
+        register(.function(node))
     }
 
     /// Register after mounting its slots.
     mutating func registerContainer(_ container: MountContainer) {
-        registrations.append(.container(container))
+        register(.container(container))
     }
 
     mutating func registerFocusTarget(_ target: any FocusTarget) {
-        registrations.append(.focusTarget(target))
+        register(.focusTarget(target))
     }
 
     mutating func registerTransition(_ element: _TransitionElement) {
         precondition(acceptsTransitions)
-        registrations.append(.transition(element))
+        register(.transition(element))
     }
 
     // MARK: nested mounts
@@ -143,26 +154,22 @@ public struct _MountContext: ~Copyable, ~Escapable {
         }
     }
 
-    /// Runs `body` with empty frames. It must take the layout nodes; registrations
-    /// it leaves go to the enclosing mount.
+    /// Runs `body` as a nested mount, which has to take the layout nodes it collects.
+    /// Registrations it does not take belong to this mount afterwards.
     ///
-    /// Reuses this context, as a nested one would retain everything it refers to.
+    /// Switches the scope of this context, as a second one would retain all it refers to.
     @inline(__always)
     private mutating func withNestedMount<R: ~Copyable>(
         acceptsTransitions: Bool,
         _ body: (inout _MountContext) -> R
     ) -> R {
-        let outer = (self.acceptsTransitions, isStatic, layoutNodes.start, registrations.start)
-        self.acceptsTransitions = acceptsTransitions
-        isStatic = true
-        layoutNodes.start = layoutNodes.end
-        registrations.start = registrations.end
-
-        let result = body(&self)
-
-        assert(layoutNodes.isEmpty, "nested mount left layout nodes")
-        (self.acceptsTransitions, isStatic, layoutNodes.start, registrations.start) = outer
-        return result
+        let enclosing = scope
+        scope = Scope(acceptsTransitions: acceptsTransitions, startingIn: buffers.value)
+        defer {
+            assert(layoutNodeCount == 0, "nested mount left layout nodes")
+            scope = enclosing
+        }
+        return body(&self)
     }
 
     // MARK: finishing
@@ -178,9 +185,9 @@ public struct _MountContext: ~Copyable, ~Escapable {
         layoutModifier: DOMLayoutModifier?,
         ownsAllChildren: Bool
     ) {
-        if isStatic {
+        if scope.isStatic {
             let dom = dom
-            layoutNodes.drain { nodes in
+            buffers.value.layoutNodes.drain(from: scope.firstLayoutNode) { nodes in
                 for index in nodes.indices {
                     dom.appendChild(nodes[unchecked: index].staticDOMNode, to: domNode)
                 }
@@ -191,7 +198,7 @@ public struct _MountContext: ~Copyable, ~Escapable {
         let container = LayoutContainer(
             domNode: domNode,
             scheduler: scheduler,
-            layoutNodes: layoutNodes.take(),
+            layoutNodes: buffers.value.layoutNodes.take(from: scope.firstLayoutNode),
             layoutObserver: layoutModifier?.mount(on: domNode, &self),
             ownsAllChildren: ownsAllChildren
         )
@@ -206,21 +213,30 @@ public struct _MountContext: ~Copyable, ~Escapable {
     }
 
     private mutating func takeSlotRegistrations() -> SlotRegistrations {
-        switch registrations.count {
+        switch buffers.value.registrations.count - scope.firstRegistration {
         case 0: .none
-        case 1: .one(registrations.popLast()!)
-        default: .many(registrations.take())
+        case 1: .one(buffers.value.registrations.removeLast())
+        default: .many(buffers.value.registrations.take(from: scope.firstRegistration))
         }
     }
 
     private mutating func takeSlotLayoutNodes() -> SlotLayoutNodes {
-        guard layoutNodes.count == 1 else { return .many(layoutNodes.take()) }
-        return .one(layoutNodes.popLast()!)
+        layoutNodeCount == 1
+            ? .one(buffers.value.layoutNodes.removeLast())
+            : .many(buffers.value.layoutNodes.take(from: scope.firstLayoutNode))
     }
 
+    // MARK: collecting
+
+    private var layoutNodeCount: Int { buffers.value.layoutNodes.count - scope.firstLayoutNode }
+
     private mutating func appendLayoutNode(_ node: LayoutNode) {
-        isStatic = isStatic && node.isStatic
-        layoutNodes.append(node)
+        scope.isStatic = scope.isStatic && node.isStatic
+        buffers.value.layoutNodes.append(node)
+    }
+
+    private mutating func register(_ registration: consuming SlotRegistration) {
+        buffers.value.registrations.append(registration)
     }
 }
 

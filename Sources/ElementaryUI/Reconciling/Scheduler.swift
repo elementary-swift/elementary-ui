@@ -141,10 +141,9 @@ final class Scheduler {
     ) -> R {
         let currentFrameTime = tx.currentFrameTime
         let transaction = tx.transaction
-        return scratch.withMountFrames { layoutNodes, registrations in
+        return scratch.withMountBuffers { buffers in
             var ctx = _MountContext(
-                layoutNodes: layoutNodes,
-                registrations: registrations,
+                buffers: &buffers,
                 dom: dom,
                 scheduler: self,
                 currentFrameTime: currentFrameTime,

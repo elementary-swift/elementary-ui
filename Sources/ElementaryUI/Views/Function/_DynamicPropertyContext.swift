@@ -5,27 +5,23 @@ public struct _DynamicPropertyContext: ~Copyable, ~Escapable {
     // FIXME: borrow through `Ref` once the minimum toolchain emits debug info for `Builtin.Borrow` in Embedded (crashes in 6.4.2).
     let environment: EnvironmentValues
     private let dependent: DependencyNode?
-    private var registrations: ScratchFrame<SlotRegistration>
+    private var registrations: _MutableRef<ScratchBuffer<SlotRegistration>>
 
-    @_lifetime(copy registrations)
+    @_lifetime(&registrations)
     init(
         environment: EnvironmentValues,
         dependent: DependencyNode?,
-        registrations: consuming ScratchFrame<SlotRegistration>
+        registrations: inout ScratchBuffer<SlotRegistration>
     ) {
         self.environment = environment
         self.dependent = dependent
-        self.registrations = registrations
+        self.registrations = _MutableRef(&registrations)
     }
 
     /// Makes the view depend on `slot` until the enclosing slot is dropped.
     mutating func addDependency(on slot: EnvironmentSlot) {
         guard let dependent else { return }
-        registrations.addDependency(of: dependent, on: slot)
-    }
-
-    consuming func finish() {
-        registrations.passToParent()
+        registrations.value.append(.dependency(dependent.addDependency(on: slot)))
     }
 
     /// A context that records no dependencies, as in server rendering.
@@ -37,10 +33,8 @@ public struct _DynamicPropertyContext: ~Copyable, ~Escapable {
         var dynamicContext = _DynamicPropertyContext(
             environment: copy environment,
             dependent: nil,
-            registrations: buffer.frame()
+            registrations: &buffer
         )
-        let result = body(&dynamicContext)
-        dynamicContext.finish()
-        return result
+        return body(&dynamicContext)
     }
 }
