@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798884674277,
+  "lastUpdate": 1798886551513,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -8181,6 +8181,90 @@ window.BENCHMARK_DATA = {
           {
             "name": "09_clear1k_x8",
             "value": 45.15,
+            "unit": "ms"
+          },
+          {
+            "name": "21_ready-memory",
+            "value": 1.01,
+            "unit": "MB"
+          },
+          {
+            "name": "22_run-memory",
+            "value": 1.82,
+            "unit": "MB"
+          },
+          {
+            "name": "25_run-clear-memory",
+            "value": 1.32,
+            "unit": "MB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "52261246+sliemeobn@users.noreply.github.com",
+            "name": "Simon Leeb",
+            "username": "sliemeobn"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b64b9d6c475dc6f010c009405184da2e006e59ae",
+          "message": "fix negative filter values in overshooting animations (#202)",
+          "timestamp": "2027-01-02T11:30:03+01:00",
+          "tree_id": "837735503cde1697880f5109824e8c631122fe9e",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/b64b9d6c475dc6f010c009405184da2e006e59ae"
+        },
+        "date": 1798886550761,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "01_run1k",
+            "value": 74.44,
+            "unit": "ms"
+          },
+          {
+            "name": "02_replace1k",
+            "value": 94.29,
+            "unit": "ms"
+          },
+          {
+            "name": "03_update10th1k_x16",
+            "value": 184.82,
+            "unit": "ms"
+          },
+          {
+            "name": "04_select1k",
+            "value": 10.5,
+            "unit": "ms"
+          },
+          {
+            "name": "05_swap1k",
+            "value": 45.72,
+            "unit": "ms"
+          },
+          {
+            "name": "06_remove-one-1k",
+            "value": 34.52,
+            "unit": "ms"
+          },
+          {
+            "name": "07_create10k",
+            "value": 902.89,
+            "unit": "ms"
+          },
+          {
+            "name": "08_create1k-after1k_x2",
+            "value": 92.89,
+            "unit": "ms"
+          },
+          {
+            "name": "09_clear1k_x8",
+            "value": 48.58,
             "unit": "ms"
           },
           {
