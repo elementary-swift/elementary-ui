@@ -187,7 +187,7 @@ public struct _MountContext: ~Copyable, ~Escapable {
     ) {
         if scope.isStatic {
             let dom = dom
-            buffers.value.layoutNodes.drain(from: scope.firstLayoutNode) { nodes in
+            buffers.value.layoutNodes.consumeLast(layoutNodeCount) { nodes in
                 for index in nodes.indices {
                     dom.appendChild(nodes[unchecked: index].staticDOMNode, to: domNode)
                 }
@@ -198,7 +198,7 @@ public struct _MountContext: ~Copyable, ~Escapable {
         let container = LayoutContainer(
             domNode: domNode,
             scheduler: scheduler,
-            layoutNodes: buffers.value.layoutNodes.take(from: scope.firstLayoutNode),
+            layoutNodes: buffers.value.layoutNodes.takeLast(layoutNodeCount),
             layoutObserver: layoutModifier?.mount(on: domNode, &self),
             ownsAllChildren: ownsAllChildren
         )
@@ -213,17 +213,18 @@ public struct _MountContext: ~Copyable, ~Escapable {
     }
 
     private mutating func takeSlotRegistrations() -> SlotRegistrations {
-        switch buffers.value.registrations.count - scope.firstRegistration {
+        let count = buffers.value.registrations.count - scope.firstRegistration
+        return switch count {
         case 0: .none
         case 1: .one(buffers.value.registrations.removeLast())
-        default: .many(buffers.value.registrations.take(from: scope.firstRegistration))
+        default: .many(buffers.value.registrations.takeLast(count))
         }
     }
 
     private mutating func takeSlotLayoutNodes() -> SlotLayoutNodes {
         layoutNodeCount == 1
             ? .one(buffers.value.layoutNodes.removeLast())
-            : .many(buffers.value.layoutNodes.take(from: scope.firstLayoutNode))
+            : .many(buffers.value.layoutNodes.takeLast(layoutNodeCount))
     }
 
     // MARK: collecting

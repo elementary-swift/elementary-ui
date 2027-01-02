@@ -162,7 +162,7 @@ enum LayoutNode {
 /// The DOM entries of one layout pass, collected into a scratch buffer that
 /// is emptied once the pass has applied them.
 struct LayoutPass: ~Copyable, ~Escapable {
-    private var entries: _MutableRef<ScratchBuffer<Entry>>
+    private var entries: _MutableRef<UniqueArray<Entry>>
     var containerHandle: LayoutContainer.Handle
 
     private(set) var isAllRemovals: Bool = true
@@ -173,7 +173,7 @@ struct LayoutPass: ~Copyable, ~Escapable {
     }
 
     @_lifetime(&entries)
-    fileprivate init(layoutContainer: LayoutContainer, entries: inout ScratchBuffer<Entry>) {
+    fileprivate init(layoutContainer: LayoutContainer, entries: inout UniqueArray<Entry>) {
         self.entries = _MutableRef(&entries)
         self.containerHandle = .init(container: layoutContainer)
     }
@@ -184,7 +184,7 @@ struct LayoutPass: ~Copyable, ~Escapable {
 
     /// Hands the entries to `body`, then discards them.
     mutating func drain(_ body: (inout InputSpan<Entry>) -> Void) {
-        entries.value.drain(from: 0, body)
+        entries.value.consumeAll(consumingWith: body)
     }
 
     mutating func append(_ entry: Entry) {

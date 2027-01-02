@@ -1,3 +1,5 @@
+import BasicContainers
+
 /// What a function view's dynamic properties initialize from.
 ///
 /// While mounting, environment loads make the view depend on the loaded values.
@@ -5,13 +7,13 @@ public struct _DynamicPropertyContext: ~Copyable, ~Escapable {
     // FIXME: borrow through `Ref` once the minimum toolchain emits debug info for `Builtin.Borrow` in Embedded (crashes in 6.4.2).
     let environment: EnvironmentValues
     private let dependent: DependencyNode?
-    private var registrations: _MutableRef<ScratchBuffer<SlotRegistration>>
+    private var registrations: _MutableRef<UniqueArray<SlotRegistration>>
 
     @_lifetime(&registrations)
     init(
         environment: EnvironmentValues,
         dependent: DependencyNode?,
-        registrations: inout ScratchBuffer<SlotRegistration>
+        registrations: inout UniqueArray<SlotRegistration>
     ) {
         self.environment = environment
         self.dependent = dependent
@@ -29,7 +31,7 @@ public struct _DynamicPropertyContext: ~Copyable, ~Escapable {
         _ environment: borrowing EnvironmentValues,
         _ body: (inout _DynamicPropertyContext) -> R
     ) -> R {
-        var buffer = ScratchBuffer<SlotRegistration>(minimumCapacity: 0)
+        var buffer = UniqueArray<SlotRegistration>()
         var dynamicContext = _DynamicPropertyContext(
             environment: copy environment,
             dependent: nil,
