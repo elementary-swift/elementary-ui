@@ -339,7 +339,13 @@
             "setters" : [
 
             ],
+            "staticGetters" : [
+
+            ],
             "staticMethods" : [
+
+            ],
+            "staticSetters" : [
 
             ]
           },
@@ -396,7 +402,13 @@
             "setters" : [
 
             ],
+            "staticGetters" : [
+
+            ],
             "staticMethods" : [
+
+            ],
+            "staticSetters" : [
 
             ]
           },
@@ -429,7 +441,13 @@
             "setters" : [
 
             ],
+            "staticGetters" : [
+
+            ],
             "staticMethods" : [
+
+            ],
+            "staticSetters" : [
 
             ]
           },
@@ -455,7 +473,13 @@
                 }
               }
             ],
+            "staticGetters" : [
+
+            ],
             "staticMethods" : [
+
+            ],
+            "staticSetters" : [
 
             ]
           },
@@ -809,7 +833,13 @@
             "setters" : [
 
             ],
+            "staticGetters" : [
+
+            ],
             "staticMethods" : [
+
+            ],
+            "staticSetters" : [
 
             ]
           },
@@ -905,7 +935,13 @@
             "setters" : [
 
             ],
+            "staticGetters" : [
+
+            ],
             "staticMethods" : [
+
+            ],
+            "staticSetters" : [
 
             ]
           },
@@ -957,7 +993,13 @@
             "setters" : [
 
             ],
+            "staticGetters" : [
+
+            ],
             "staticMethods" : [
+
+            ],
+            "staticSetters" : [
 
             ]
           },
@@ -990,7 +1032,13 @@
             "setters" : [
 
             ],
+            "staticGetters" : [
+
+            ],
             "staticMethods" : [
+
+            ],
+            "staticSetters" : [
 
             ]
           }
@@ -1031,7 +1079,13 @@
             "setters" : [
 
             ],
+            "staticGetters" : [
+
+            ],
             "staticMethods" : [
+
+            ],
+            "staticSetters" : [
 
             ]
           },
@@ -1056,7 +1110,13 @@
             "setters" : [
 
             ],
+            "staticGetters" : [
+
+            ],
             "staticMethods" : [
+
+            ],
+            "staticSetters" : [
 
             ]
           },
@@ -1222,7 +1282,13 @@
             "setters" : [
 
             ],
+            "staticGetters" : [
+
+            ],
             "staticMethods" : [
+
+            ],
+            "staticSetters" : [
 
             ]
           },
@@ -1261,7 +1327,13 @@
             "setters" : [
 
             ],
+            "staticGetters" : [
+
+            ],
             "staticMethods" : [
+
+            ],
+            "staticSetters" : [
 
             ]
           }
@@ -1482,6 +1554,9 @@
             "setters" : [
 
             ],
+            "staticGetters" : [
+
+            ],
             "staticMethods" : [
               {
                 "accessLevel" : "public",
@@ -1611,6 +1686,9 @@
                   }
                 }
               }
+            ],
+            "staticSetters" : [
+
             ]
           }
         ]
