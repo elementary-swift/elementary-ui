@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798886980533,
+  "lastUpdate": 1798887687047,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -18494,6 +18494,80 @@ window.BENCHMARK_DATA = {
           {
             "name": "KeyedRows",
             "value": 131.37,
+            "unit": "kB"
+          },
+          {
+            "name": "KeyedRows (JS)",
+            "value": 6.01,
+            "unit": "kB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "52261246+sliemeobn@users.noreply.github.com",
+            "name": "Simon Leeb",
+            "username": "sliemeobn"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "cc2e0c688d847b0cac10de2c3816e848fefae7ae",
+          "message": "Avoid copies when mounting and animating (#199)\n\n* avoid copies when mounting and animating\n\n* scope nested mounts with one value instead of movable frames\n\n* use UniqueArray directly for scratch buffers",
+          "timestamp": "2027-01-02T11:51:35+01:00",
+          "tree_id": "50d61c0d9b59c0f0f41a4e576a12c51a4662302b",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/cc2e0c688d847b0cac10de2c3816e848fefae7ae"
+        },
+        "date": 1798887686112,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Animations",
+            "value": 162.64,
+            "unit": "kB"
+          },
+          {
+            "name": "Animations (JS)",
+            "value": 7.21,
+            "unit": "kB"
+          },
+          {
+            "name": "Counter",
+            "value": 92.04,
+            "unit": "kB"
+          },
+          {
+            "name": "Counter (JS)",
+            "value": 6.01,
+            "unit": "kB"
+          },
+          {
+            "name": "HelloWorld",
+            "value": 77.33,
+            "unit": "kB"
+          },
+          {
+            "name": "HelloWorld (JS)",
+            "value": 5.94,
+            "unit": "kB"
+          },
+          {
+            "name": "Inputs",
+            "value": 121.79,
+            "unit": "kB"
+          },
+          {
+            "name": "Inputs (JS)",
+            "value": 6.68,
+            "unit": "kB"
+          },
+          {
+            "name": "KeyedRows",
+            "value": 130.6,
             "unit": "kB"
           },
           {
