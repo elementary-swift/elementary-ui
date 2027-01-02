@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798884509761,
+  "lastUpdate": 1798886463943,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -18371,6 +18371,55 @@ window.BENCHMARK_DATA = {
           {
             "name": "Inputs",
             "value": 121.56,
+            "unit": "kB"
+          },
+          {
+            "name": "KeyedRows",
+            "value": 130.44,
+            "unit": "kB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "52261246+sliemeobn@users.noreply.github.com",
+            "name": "Simon Leeb",
+            "username": "sliemeobn"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b64b9d6c475dc6f010c009405184da2e006e59ae",
+          "message": "fix negative filter values in overshooting animations (#202)",
+          "timestamp": "2027-01-02T11:30:03+01:00",
+          "tree_id": "837735503cde1697880f5109824e8c631122fe9e",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/b64b9d6c475dc6f010c009405184da2e006e59ae"
+        },
+        "date": 1798886462938,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Animations",
+            "value": 163.02,
+            "unit": "kB"
+          },
+          {
+            "name": "Counter",
+            "value": 91.85,
+            "unit": "kB"
+          },
+          {
+            "name": "HelloWorld",
+            "value": 77.25,
+            "unit": "kB"
+          },
+          {
+            "name": "Inputs",
+            "value": 121.58,
             "unit": "kB"
           },
           {
