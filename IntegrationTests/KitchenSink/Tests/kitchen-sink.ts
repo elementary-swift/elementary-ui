@@ -1,15 +1,15 @@
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
 
-/** Fails any test that logs a console error or throws (including wasm traps). */
+/** Fails any test that logs a console error or warning, or throws (including wasm traps). */
 export const test = base.extend({
   page: async ({ page }, use) => {
-    const errors: string[] = [];
-    page.on("pageerror", (error) => errors.push(String(error)));
+    const problems: string[] = [];
+    page.on("pageerror", (error) => problems.push(String(error)));
     page.on("console", (message) => {
-      if (message.type() === "error") errors.push(message.text());
+      if (message.type() === "error" || message.type() === "warning") problems.push(message.text());
     });
     await use(page);
-    expect(errors, "console errors").toEqual([]);
+    expect(problems, "console errors and warnings").toEqual([]);
   },
 });
 

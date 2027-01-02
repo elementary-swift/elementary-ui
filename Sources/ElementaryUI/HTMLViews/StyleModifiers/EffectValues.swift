@@ -481,7 +481,7 @@ extension CSSFilter {
         }
 
         init(_animatableVector animatableVector: AnimatableVector) {
-            self.radius = Double(_animatableVector: animatableVector)
+            self.init(radius: Double(_animatableVector: animatableVector))
         }
 
         var animatableVector: AnimatableVector {
@@ -508,7 +508,7 @@ extension CSSFilter {
         }
 
         init(_animatableVector animatableVector: AnimatableVector) {
-            self.amount = Double(_animatableVector: animatableVector)
+            self.init(amount: Double(_animatableVector: animatableVector))
         }
 
         var animatableVector: AnimatableVector {
@@ -535,7 +535,7 @@ extension CSSFilter {
         }
 
         init(_animatableVector animatableVector: AnimatableVector) {
-            self.amount = Double(_animatableVector: animatableVector)
+            self.init(amount: Double(_animatableVector: animatableVector))
         }
 
         var animatableVector: AnimatableVector {
