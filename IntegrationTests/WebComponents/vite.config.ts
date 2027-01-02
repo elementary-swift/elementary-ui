@@ -6,7 +6,6 @@ export default defineConfig({
     swiftWasm({
       useEmbeddedSDK: true,
       linkEmbeddedUnicodeDataTables: false,
-      js: { wasiRuntime: "uwasi" },
     }),
     {
       name: "elementary-hmr-test-hook",

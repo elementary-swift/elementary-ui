@@ -6,9 +6,6 @@
     "preview": "vite preview"
   },
   "type": "module",
-  "dependencies": {
-    "uwasi": "^1.6.0"
-  },
   "devDependencies": {
     "@elementary-swift/vite-plugin-swift-wasm": "~0.3.0",
     "@types/node": "^25.9.5",

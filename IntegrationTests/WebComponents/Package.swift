@@ -15,6 +15,7 @@ let package = Package(
                 .product(name: "ElementaryUI", package: "elementary-ui"),
                 .product(name: "ElementaryWebComponents", package: "elementary-ui"),
                 .product(name: "JavaScriptKit", package: "JavaScriptKit"),
+                .product(name: "WASIShim", package: "JavaScriptKit"),
             ]
         )
     ],

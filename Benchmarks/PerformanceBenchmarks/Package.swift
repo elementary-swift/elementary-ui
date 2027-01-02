@@ -12,7 +12,8 @@ let package = Package(
         .executableTarget(
             name: "Benchmark",
             dependencies: [
-                .product(name: "ElementaryUI", package: "elementary-ui")
+                .product(name: "ElementaryUI", package: "elementary-ui"),
+                .product(name: "WASIShim", package: "JavaScriptKit"),
             ]
         )
     ],

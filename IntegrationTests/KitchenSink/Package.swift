@@ -21,6 +21,7 @@ let package = Package(
                 .product(name: "ElementaryUI", package: "elementary-ui"),
                 .product(name: "ElementaryRouter", package: "elementary-ui"),
                 .product(name: "JavaScriptEventLoop", package: "JavaScriptKit"),
+                .product(name: "WASIShim", package: "JavaScriptKit"),
             ],
             linkerSettings: [
                 .unsafeFlags(

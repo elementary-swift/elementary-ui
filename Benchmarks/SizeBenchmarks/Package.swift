@@ -12,32 +12,37 @@ let package = Package(
         .executableTarget(
             name: "HelloWorld",
             dependencies: [
-                .product(name: "ElementaryUI", package: "elementary-ui")
+                .product(name: "ElementaryUI", package: "elementary-ui"),
+                .product(name: "WASIShim", package: "JavaScriptKit"),
             ]
         ),
         .executableTarget(
             name: "Counter",
             dependencies: [
-                .product(name: "ElementaryUI", package: "elementary-ui")
+                .product(name: "ElementaryUI", package: "elementary-ui"),
+                .product(name: "WASIShim", package: "JavaScriptKit"),
             ]
         ),
         .executableTarget(
             name: "Animations",
             dependencies: [
-                .product(name: "ElementaryUI", package: "elementary-ui")
+                .product(name: "ElementaryUI", package: "elementary-ui"),
+                .product(name: "WASIShim", package: "JavaScriptKit"),
             ]
         ),
         .executableTarget(
             name: "Inputs",
             dependencies: [
-                .product(name: "ElementaryUI", package: "elementary-ui")
+                .product(name: "ElementaryUI", package: "elementary-ui"),
+                .product(name: "WASIShim", package: "JavaScriptKit"),
             ]
         ),
         // Copy of the js-framework-benchmark app (Benchmarks/PerformanceBenchmarks)
         .executableTarget(
             name: "KeyedRows",
             dependencies: [
-                .product(name: "ElementaryUI", package: "elementary-ui")
+                .product(name: "ElementaryUI", package: "elementary-ui"),
+                .product(name: "WASIShim", package: "JavaScriptKit"),
             ]
         ),
     ],
