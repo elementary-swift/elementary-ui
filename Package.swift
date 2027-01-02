@@ -18,7 +18,7 @@ let package = Package(
         ),
     ],
     dependencies: [
-        .package(url: "https://github.com/swiftwasm/JavaScriptKit", .upToNextMinor(from: "0.67.0")),
+        .package(url: "https://github.com/swiftwasm/JavaScriptKit", .upToNextMinor(from: "0.68.0")),
         .package(url: "https://github.com/elementary-swift/elementary", from: "0.9.0"),
         .package(
             url: "https://github.com/apple/swift-collections",
