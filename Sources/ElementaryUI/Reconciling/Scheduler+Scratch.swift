@@ -1,35 +1,32 @@
+import BasicContainers
+
 extension Scheduler {
-    /// Buffers reused across updates; see ``ScratchFrame``.
+    /// Buffers reused across updates: once they have grown, collecting does not allocate.
     final class ScratchStorage {
         private var mount = MountBuffers()
-        private var layoutEntries = ScratchBuffer<LayoutPass.Entry>(minimumCapacity: 16)
+        private var layoutEntries = UniqueArray<LayoutPass.Entry>(minimumCapacity: 16)
         private var diffEngine: KeyedDiffEngine = .init()
 
-        func withMountFrames<R: ~Copyable>(
-            _ body: (consuming ScratchFrame<LayoutNode>, consuming ScratchFrame<SlotRegistration>) -> R
-        ) -> R {
-            mount.withFrames(body)
+        func withMountBuffers<R: ~Copyable>(_ body: (inout MountBuffers) -> R) -> R {
+            let result = body(&mount)
+            assert(mount.layoutNodes.isEmpty && mount.registrations.isEmpty, "mount left elements without an owner")
+            return result
         }
 
-        func withLayoutEntryFrame<R: ~Copyable>(
-            _ body: (consuming ScratchFrame<LayoutPass.Entry>) -> R
-        ) -> R {
-            layoutEntries.withFrame(body)
+        func withLayoutEntries(_ body: (inout UniqueArray<LayoutPass.Entry>) -> Void) {
+            body(&layoutEntries)
+            assert(layoutEntries.isEmpty, "layout pass left entries")
         }
 
         func withDiffEngine<R: ~Copyable>(_ body: (inout KeyedDiffEngine) -> R) -> R {
             body(&diffEngine)
         }
     }
+}
 
-    private struct MountBuffers: ~Copyable {
-        var layoutNodes = ScratchBuffer<LayoutNode>(minimumCapacity: 16)
-        var registrations = ScratchBuffer<SlotRegistration>(minimumCapacity: 16)
-
-        mutating func withFrames<R: ~Copyable>(
-            _ body: (consuming ScratchFrame<LayoutNode>, consuming ScratchFrame<SlotRegistration>) -> R
-        ) -> R {
-            body(layoutNodes.frame(), registrations.frame())
-        }
-    }
+/// What a mount and all mounts nested in it collect into. Each takes only what was
+/// appended since it started.
+struct MountBuffers: ~Copyable {
+    var layoutNodes = UniqueArray<LayoutNode>(minimumCapacity: 16)
+    var registrations = UniqueArray<SlotRegistration>(minimumCapacity: 16)
 }

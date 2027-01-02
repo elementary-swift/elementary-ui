@@ -122,9 +122,10 @@ struct AnimatedValue<Value: AnimatableVectorConvertible>: ~Copyable {
     mutating func progressToTime(_ time: Double) {
         guard isAnimating else { return }
 
+        var animations = runningAnimations.mutableSpan
         let (animatedVector, completedIndexes, finishedAnimationIndex) = calculateAnimationAtTime(
             time,
-            runningAnimations: &runningAnimations[...],
+            runningAnimations: &animations
         )
 
         // Report logical completion for any animations that became logically complete at this time.
@@ -149,7 +150,7 @@ struct AnimatedValue<Value: AnimatableVectorConvertible>: ~Copyable {
     // TODO: this can't be the best shape of this function...
     func peekFutureValuesUnlessCompletedOrFinished(_ times: StrideThrough<Double>) -> [Value] {
         var results: [Value] = []
-        var runningAnimations = runningAnimations[...]
+        var runningAnimations = runningAnimations
         var base = animationBase
 
         results.reserveCapacity(times.underestimatedCount)
@@ -157,9 +158,10 @@ struct AnimatedValue<Value: AnimatableVectorConvertible>: ~Copyable {
         for time in times {
             var shouldBailEarly = false
 
+            var animations = runningAnimations.mutableSpan
             let (animatedVector, completedIndexes, removedUpToIndex) = calculateAnimationAtTime(
                 time,
-                runningAnimations: &runningAnimations,
+                runningAnimations: &animations
             )
 
             if !completedIndexes.isEmpty {
@@ -167,10 +169,10 @@ struct AnimatedValue<Value: AnimatableVectorConvertible>: ~Copyable {
             }
 
             if let removedUpToIndex {
-                for i in runningAnimations.startIndex...removedUpToIndex {
+                for i in 0...removedUpToIndex {
                     base += runningAnimations[i].target
                 }
-                runningAnimations = runningAnimations[(removedUpToIndex + 1)...]
+                runningAnimations.removeSubrange(0...removedUpToIndex)
                 shouldBailEarly = true
             }
 
@@ -202,11 +204,11 @@ struct AnimatedValue<Value: AnimatableVectorConvertible>: ~Copyable {
 
 private func calculateAnimationAtTime(
     _ time: Double,
-    runningAnimations: inout ArraySlice<RunningAnimation>
+    runningAnimations: inout MutableSpan<RunningAnimation>
 ) -> (animatedVector: AnimatableVector, completedIndexes: [Int], finishedAnimationIndex: Int?) {
     guard runningAnimations.count > 1 else {
-        assert(runningAnimations.first != nil, "Running animations should not be empty")
-        let index = runningAnimations.startIndex
+        assert(!runningAnimations.isEmpty, "Running animations should not be empty")
+        let index = 0
         if let (vector, logicallyCompleted) = runningAnimations[index].animate(time: time, additionalVector: nil) {
             return (vector, logicallyCompleted ? [index] : [], nil)
         } else {
@@ -216,14 +218,14 @@ private func calculateAnimationAtTime(
 
     var finishedAnimationIndex: Int?
     var completedIndexes: [Int] = []
-    var index = runningAnimations.startIndex
+    var index = 0
 
-    let zero = AnimatableVector.zero(runningAnimations.first!.target)
+    let zero = AnimatableVector.zero(runningAnimations[0].target)
 
     var totalAnimationVector = zero
     var carryOverVector = zero
 
-    while index < runningAnimations.endIndex {
+    while index < runningAnimations.count {
         if let (vector, logicallyCompleted) = runningAnimations[index].animate(time: time, additionalVector: carryOverVector) {
             totalAnimationVector += vector
             carryOverVector = runningAnimations[index].target - vector
@@ -236,7 +238,7 @@ private func calculateAnimationAtTime(
             carryOverVector = zero
         }
 
-        runningAnimations.formIndex(after: &index)
+        index += 1
     }
 
     return (totalAnimationVector, completedIndexes, finishedAnimationIndex)

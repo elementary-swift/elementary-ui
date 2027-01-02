@@ -108,10 +108,3 @@ private extension SlotRegistration {
         }
     }
 }
-
-extension ScratchFrame where Element == SlotRegistration {
-    /// Makes `dependent` depend on `source` until the slot these registrations end up in is dropped.
-    mutating func addDependency(of dependent: DependencyNode, on source: DependencyNode) {
-        append(.dependency(dependent.addDependency(on: source)))
-    }
-}

@@ -23,8 +23,8 @@ final class LayoutContainer {
     }
 
     func commitInitialLayout(_ context: inout _CommitContext) {
-        context.scheduler.scratch.withLayoutEntryFrame { frame in
-            var ops = LayoutPass(layoutContainer: self, entries: frame)
+        context.scheduler.scratch.withLayoutEntries { entries in
+            var ops = LayoutPass(layoutContainer: self, entries: &entries)
             layoutNodes.collect(into: &ops, context: &context, op: .added)
 
             ops.drain { entries in
@@ -56,8 +56,8 @@ final class LayoutContainer {
         guard isDirty else { return }
         isDirty = false
 
-        context.scheduler.scratch.withLayoutEntryFrame { frame in
-            var ops = LayoutPass(layoutContainer: self, entries: frame)
+        context.scheduler.scratch.withLayoutEntries { entries in
+            var ops = LayoutPass(layoutContainer: self, entries: &entries)
             layoutNodes.collect(into: &ops, context: &context, op: .unchanged)
 
             let canBatchReplace = ops.canBatchReplace
@@ -159,10 +159,10 @@ enum LayoutNode {
 
 }
 
-/// The DOM entries of one layout pass, collected into a scratch frame that
-/// is discarded once the pass has applied them.
+/// The DOM entries of one layout pass, collected into a scratch buffer that
+/// is emptied once the pass has applied them.
 struct LayoutPass: ~Copyable, ~Escapable {
-    private var frame: ScratchFrame<Entry>
+    private var entries: _MutableRef<UniqueArray<Entry>>
     var containerHandle: LayoutContainer.Handle
 
     private(set) var isAllRemovals: Bool = true
@@ -172,23 +172,23 @@ struct LayoutPass: ~Copyable, ~Escapable {
         (isAllRemovals || isAllAdditions) && count > 1
     }
 
-    @_lifetime(copy entries)
-    fileprivate init(layoutContainer: LayoutContainer, entries: consuming ScratchFrame<Entry>) {
-        self.frame = entries
+    @_lifetime(&entries)
+    fileprivate init(layoutContainer: LayoutContainer, entries: inout UniqueArray<Entry>) {
+        self.entries = _MutableRef(&entries)
         self.containerHandle = .init(container: layoutContainer)
     }
 
     var count: Int {
-        frame.count
+        entries.value.count
     }
 
     /// Hands the entries to `body`, then discards them.
     mutating func drain(_ body: (inout InputSpan<Entry>) -> Void) {
-        frame.drain(body)
+        entries.value.consumeAll(consumingWith: body)
     }
 
     mutating func append(_ entry: Entry) {
-        frame.append(entry)
+        entries.value.append(entry)
         isAllAdditions = isAllAdditions && entry.op == .added
         isAllRemovals = isAllRemovals && entry.op == .removed
     }
