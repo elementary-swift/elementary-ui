@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798886463943,
+  "lastUpdate": 1798886980533,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -18425,6 +18425,80 @@ window.BENCHMARK_DATA = {
           {
             "name": "KeyedRows",
             "value": 130.44,
+            "unit": "kB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "52261246+sliemeobn@users.noreply.github.com",
+            "name": "Simon Leeb",
+            "username": "sliemeobn"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "828ec92c3191c77cc643b591fbcda2a93bd093ea",
+          "message": "use WASIShim instead of uwasi (#200)",
+          "timestamp": "2027-01-02T11:37:29+01:00",
+          "tree_id": "fe90d6e720b48826c663fca9d580fd3192913652",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/828ec92c3191c77cc643b591fbcda2a93bd093ea"
+        },
+        "date": 1798886979184,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Animations",
+            "value": 164.26,
+            "unit": "kB"
+          },
+          {
+            "name": "Animations (JS)",
+            "value": 7.21,
+            "unit": "kB"
+          },
+          {
+            "name": "Counter",
+            "value": 93.03,
+            "unit": "kB"
+          },
+          {
+            "name": "Counter (JS)",
+            "value": 6.01,
+            "unit": "kB"
+          },
+          {
+            "name": "HelloWorld",
+            "value": 78.27,
+            "unit": "kB"
+          },
+          {
+            "name": "HelloWorld (JS)",
+            "value": 5.94,
+            "unit": "kB"
+          },
+          {
+            "name": "Inputs",
+            "value": 122.75,
+            "unit": "kB"
+          },
+          {
+            "name": "Inputs (JS)",
+            "value": 6.68,
+            "unit": "kB"
+          },
+          {
+            "name": "KeyedRows",
+            "value": 131.37,
+            "unit": "kB"
+          },
+          {
+            "name": "KeyedRows (JS)",
+            "value": 6.01,
             "unit": "kB"
           }
         ]
