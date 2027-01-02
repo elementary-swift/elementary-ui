@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798886963455,
+  "lastUpdate": 1798888564285,
   "repoUrl": "https://github.com/elementary-swift/elementary-ui",
   "entries": {
     "Benchmark": [
@@ -8349,6 +8349,90 @@ window.BENCHMARK_DATA = {
           {
             "name": "09_clear1k_x8",
             "value": 48.78,
+            "unit": "ms"
+          },
+          {
+            "name": "21_ready-memory",
+            "value": 0.97,
+            "unit": "MB"
+          },
+          {
+            "name": "22_run-memory",
+            "value": 1.78,
+            "unit": "MB"
+          },
+          {
+            "name": "25_run-clear-memory",
+            "value": 1.28,
+            "unit": "MB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "52261246+sliemeobn@users.noreply.github.com",
+            "name": "Simon Leeb",
+            "username": "sliemeobn"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "cc2e0c688d847b0cac10de2c3816e848fefae7ae",
+          "message": "Avoid copies when mounting and animating (#199)\n\n* avoid copies when mounting and animating\n\n* scope nested mounts with one value instead of movable frames\n\n* use UniqueArray directly for scratch buffers",
+          "timestamp": "2027-01-02T11:51:35+01:00",
+          "tree_id": "50d61c0d9b59c0f0f41a4e576a12c51a4662302b",
+          "url": "https://github.com/elementary-swift/elementary-ui/commit/cc2e0c688d847b0cac10de2c3816e848fefae7ae"
+        },
+        "date": 1798888563428,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "01_run1k",
+            "value": 76.07,
+            "unit": "ms"
+          },
+          {
+            "name": "02_replace1k",
+            "value": 85.91,
+            "unit": "ms"
+          },
+          {
+            "name": "03_update10th1k_x16",
+            "value": 165.56,
+            "unit": "ms"
+          },
+          {
+            "name": "04_select1k",
+            "value": 9.28,
+            "unit": "ms"
+          },
+          {
+            "name": "05_swap1k",
+            "value": 44.91,
+            "unit": "ms"
+          },
+          {
+            "name": "06_remove-one-1k",
+            "value": 29.96,
+            "unit": "ms"
+          },
+          {
+            "name": "07_create10k",
+            "value": 875.39,
+            "unit": "ms"
+          },
+          {
+            "name": "08_create1k-after1k_x2",
+            "value": 110.81,
+            "unit": "ms"
+          },
+          {
+            "name": "09_clear1k_x8",
+            "value": 43.53,
             "unit": "ms"
           },
           {
